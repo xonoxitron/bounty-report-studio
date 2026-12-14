@@ -1,6 +1,6 @@
 # Offline Web Studio & Branding Guide
 
-Power-user manual for [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) (v1.2.0, ~228 KB single-file bundle). Zero external runtime dependencies, zero network calls (`connect-src 'none'`), and full schema/profile parity with the [CLI](./CLI_REFERENCE.md) and [MCP Server](./AGENTIC_WORKFLOWS.md).
+Power-user manual for [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) (v1.2.1, ~228 KB single-file bundle). Zero external runtime dependencies, zero network calls (`connect-src 'none'`), and full schema/profile parity with the [CLI](./CLI_REFERENCE.md) and [MCP Server](./AGENTIC_WORKFLOWS.md).
 
 ---
 
@@ -21,7 +21,7 @@ Choose either launch method:
 
 ### Topbar Controls
 
-- **Live Telemetry-Free Status Strip:** Displays version (`v1.2.0`), `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%` readiness badge (red border when secret blockers `> 0`, green at `>= 85%` with `0` blockers, amber otherwise), and autosave state (`AUTOSAVED LOCAL` or `STORAGE FULL (USE SAVE JSON)`). Topbar height is tracked dynamically via `ResizeObserver` so sticky editor tabs never clip when wrapping; on narrow (`<= 1080px`) or short (`<= 560px`) viewports, the topbar unsticks automatically.
+- **Live Telemetry-Free Status Strip:** Displays version (`v1.2.1`), `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%` readiness badge (red border when secret blockers `> 0`, green at `>= 85%` with `0` blockers, amber otherwise), and autosave state (`AUTOSAVED LOCAL` or `STORAGE FULL (USE SAVE JSON)`). Topbar height is tracked dynamically via `ResizeObserver` so sticky editor tabs never clip when wrapping; on narrow (`<= 1080px`) or short (`<= 560px`) viewports, the topbar unsticks automatically.
 - **6 Domain Presets:** `Web / API` (`web_api`), `AI / VRP` (`ai_agentic`), `Binary / RE` (`re_binary`), `Crypto / ZKP` (`crypto_zkp`), `Mobile` (`mobile_app`), and `Blank` (`blank`). Selecting a preset initializes a fresh draft using your active `profile.reportPrefix` and resets the CVSS paste field.
 - **Program Adapter Selector (12 Adapters):** Grouped into `<optgroup>` categories (`Managed Platform`, `Flagship Vendor VRP`, `AI / Agentic VRP`, `Web3 & Cryptography`, `Coordinated Disclosure`) and mirrored with the **Program Adapter** select in the `Dossier` tab. See [Programs Matrix](./PROGRAMS_MATRIX.md).
 
@@ -180,14 +180,14 @@ Every visual identity parameter lives in a single portable JSON contract defined
 
 | Field | Default (`DEFAULT_PROFILE`) | Purpose |
 | :--- | :--- | :--- |
-| `name` | `"Alex Mercer"` | Masthead & footer researcher/team display name |
+| `name` | `"Jane Doe"` | Masthead & footer researcher/team display name |
 | `handle` | `"@researcher"` | Handle shown in masthead, footer, and Markdown header |
 | `role` | `"Security Researcher"` | Professional title in masthead metadata line |
 | `organization` | `"Independent"` | Displayed in masthead when set to any non-empty value other than `"Independent"` |
 | `website` | `"researcher.example.com"` | Portfolio/advisory domain in masthead, footer, and Markdown |
 | `pgp` | `"PGP: 0x0000...0000 (Encrypted Comms Available)"` | Encrypted contact note in masthead |
 | `reportPrefix` | `"BRS"` | Prefix for generated report IDs (`[A-Za-z0-9_-]`). Editing this in the `Brand` tab live-updates the active `Report ID` when it starts with the previous prefix + `-` (e.g., `BRS-2026-001` -> `ACME-2026-001`). |
-| `dossierTag` | `"ELF64 // VULNERABILITY DISCLOSURE DOSSIER"` | Top-left dossier rail label |
+| `dossierTag` | `"VULNERABILITY DISCLOSURE DOSSIER"` | Top-left dossier rail label |
 | `classification` | `"CONFIDENTIAL // PRIVATE SUBMISSION"` | Top-right & footer classification watermark |
 | `showAvatar` | `true` | Toggle researcher avatar/logo in dossier masthead |
 | `showGlider` | `true` | Toggle geometric glider emblem in dossier footer |

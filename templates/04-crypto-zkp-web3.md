@@ -1,6 +1,6 @@
 # Missing Canonical Scalar-Field Range Check in Vault.withdraw() Enables Replay of Spent Zero-Knowledge Proofs
 
-> **Report ID:** `BRS-2026-CR01` | **Date (UTC):** `2026-12-14` | **Platform:** Immunefi (Web3 / Smart Contracts / ZKP) | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
+> **Report ID:** `BRS-2026-CR01` | **Date (UTC):** `2026-12-14` | **Platform:** Immunefi (Web3 / Smart Contracts / ZKP) | **Researcher:** Jane Doe (`@researcher`) · `researcher.example.com`  
 > **Severity:** **CRITICAL (10.0)** | **Vector:** `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:H/A:H`
 
 | Field | Details |

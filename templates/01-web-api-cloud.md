@@ -1,6 +1,6 @@
 # Cross-Tenant Authorization Bypass in /v2/workspaces/{id}/exports Exposes Other Organizations' Export Archives
 
-> **Report ID:** `BRS-2026-001` | **Date (UTC):** `2026-12-14` | **Platform:** HackerOne | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
+> **Report ID:** `BRS-2026-001` | **Date (UTC):** `2026-12-14` | **Platform:** HackerOne | **Researcher:** Jane Doe (`@researcher`) · `researcher.example.com`  
 > **Severity:** **HIGH (7.7)** | **Vector:** `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N`
 
 | Field | Details |

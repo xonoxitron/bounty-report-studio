@@ -3,7 +3,7 @@ name: bounty-report-studio
 description: Compile, redact, CVSS-score, lint, and render submission-ready bug bounty & vulnerability disclosure reports across 12 major platforms (HackerOne, Bugcrowd, Intigriti, YesWeHack, Google VRP, Google AI VRP, OpenAI, Anthropic, Microsoft MSRC, Apple Security Bounty, Immunefi, ZDI/GHSA) via CLI or MCP.
 ---
 
-# Bounty Report Studio Agent Skill (`v1.2.0`)
+# Bounty Report Studio Agent Skill (`v1.2.1`)
 
 Transform raw vulnerability research notes, HTTP traces, crash dumps, Foundry fork tests, or agentic telemetry into redacted, strict-linted, submission-ready bug bounty reports (Markdown, paste-ready LLM prompts, offline zero-JS HTML, or A4 PDF).
 

@@ -8,7 +8,7 @@
 
 <p><strong>Zero-dependency, offline-first Bug Bounty &amp; Vulnerability Disclosure Workbench for manual researchers and autonomous AI agents.</strong></p>
 
-[![Version](https://img.shields.io/badge/version-1.2.0-c260ff?style=flat-square)](./VERSION)
+[![Version](https://img.shields.io/badge/version-1.2.1-c260ff?style=flat-square)](./VERSION)
 [![CI](https://github.com/xonoxitron/bounty-report-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/xonoxitron/bounty-report-studio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-44f292?style=flat-square)](./LICENSE)
 [![Runtime Deps: 0](https://img.shields.io/badge/runtime%20deps-0-48d8fc?style=flat-square)](./package.json)
@@ -27,7 +27,7 @@
 <p align="center">
   <img src="./assets/studio-dark.png" alt="Bounty Report Studio — Obsidian Dark Split Workbench" width="100%">
   <br>
-  <em><strong>Obsidian Dark Split Workbench</strong> — Real-time ELF64 dossier editor, 1-click Copy Prompt, live secret scanner &amp; 16-point triage gate.</em>
+  <em><strong>Obsidian Dark Split Workbench</strong> — Real-time vulnerability disclosure dossier editor, 1-click Copy Prompt, live secret scanner &amp; 16-point triage gate.</em>
 </p>
 
 <p align="center">

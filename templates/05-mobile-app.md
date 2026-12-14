@@ -1,6 +1,6 @@
 # Unvalidated Deep-Link Host Check in Exported WebView Activity Exposes Native JS Bridge to Arbitrary Origins
 
-> **Report ID:** `BRS-2026-MOB1` | **Date (UTC):** `2026-12-14` | **Platform:** Google VRP (Web / Cloud / Chrome / Android) | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
+> **Report ID:** `BRS-2026-MOB1` | **Date (UTC):** `2026-12-14` | **Platform:** Google VRP (Web / Cloud / Chrome / Android) | **Researcher:** Jane Doe (`@researcher`) · `researcher.example.com`  
 > **Severity:** **CRITICAL (9.3)** | **Vector:** `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:N`
 
 | Field | Details |

@@ -4,7 +4,7 @@
  * All sample presets use purely illustrative responsible-disclosure placeholders.
  */
 
-export const VERSION = '1.2.0';
+export const VERSION = '1.2.1';
 
 export const VECTORS = {
   ai:     { id: 'ai',     label: 'AI Security Research', short: '0xAI // AGENTIC',   colorDark: '#c260ff', colorLight: '#7e22ce' },
@@ -99,7 +99,7 @@ export const GLIDER_LIGHT_SVG =
   '</svg>';
 
 export const DEFAULT_PROFILE = {
-  name: 'Alex Mercer',
+  name: 'Jane Doe',
   handle: '@researcher',
   role: 'Security Researcher',
   organization: 'Independent',
@@ -107,7 +107,7 @@ export const DEFAULT_PROFILE = {
   pgp: 'PGP: 0x0000...0000 (Encrypted Comms Available)',
   reportPrefix: 'BRS',
   classification: 'CONFIDENTIAL // PRIVATE SUBMISSION',
-  dossierTag: 'ELF64 // VULNERABILITY DISCLOSURE DOSSIER',
+  dossierTag: 'VULNERABILITY DISCLOSURE DOSSIER',
   avatarStyle: 'prism_glider',
   avatarDataUrl: '',
   palette: 'v4_prism',

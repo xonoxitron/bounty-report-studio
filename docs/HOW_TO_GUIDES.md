@@ -1,6 +1,6 @@
 # How-To Cookbook (5 End-to-End Workflows)
 
-Practical, step-by-step recipes for **Bounty Report Studio v1.2.0** covering offline manual drafting, paste-anywhere AI prompting, custom researcher/team branding, autonomous MCP pipelines, and CI/CD disclosure gates. Every button label, CLI flag, exit code, and MCP tool call matches v1.2.0 verbatim.
+Practical, step-by-step recipes for **Bounty Report Studio v1.2.1** covering offline manual drafting, paste-anywhere AI prompting, custom researcher/team branding, autonomous MCP pipelines, and CI/CD disclosure gates. Every button label, CLI flag, exit code, and MCP tool call matches v1.2.1 verbatim.
 
 ## Contents
 
@@ -29,10 +29,10 @@ Choose either launch mode:
 
 ```bash
 npm run serve
-# -> Bounty Report Studio v1.2.0 running locally at http://127.0.0.1:4180/ (100% offline, zero telemetry)
+# -> Bounty Report Studio v1.2.1 running locally at http://127.0.0.1:4180/ (100% offline, zero telemetry)
 ```
 
-**Expected topbar status:** `v1.2.0`, green `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%`, and `AUTOSAVED LOCAL`.
+**Expected topbar status:** `v1.2.1`, green `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%`, and `AUTOSAVED LOCAL`.
 
 ### Step 2 — Choose a Domain Preset and Program Adapter
 

@@ -1,6 +1,6 @@
 # Programmatic API Reference (Node.js ESM)
 
-Complete reference for all **6 exported ES Module subpaths** (**40 exports**) in **Bounty Report Studio v1.2.0** ([`package.json`](../package.json)).
+Complete reference for all **6 exported ES Module subpaths** (**40 exports**) in **Bounty Report Studio v1.2.1** ([`package.json`](../package.json)).
 
 - **Runtime:** Node.js `>= 18.0.0`, native ESM (`"type": "module"`), zero external runtime dependencies.
 - **Security Posture:** Prototype-pollution immune (`Object.hasOwn()` allowlists), linear-time `O(n)` ReDoS-free parsers/scanners, and strict data-URI / Markdown / HTML escaping.
@@ -208,12 +208,12 @@ Source: [`core/presets.mjs`](../core/presets.mjs)
 
 #### Constants
 
-- **`VERSION`** — `'1.2.0'` (`string`).
+- **`VERSION`** — `'1.2.1'` (`string`).
 - **`VECTORS`** — `Record<'ai' | 'offsec' | 're_hw' | 'crypto', { id, label, short, colorDark, colorLight }>`.
 - **`PALETTES`** — `Record<'v4_prism' | 'mono_noir' | 'cobalt_corp' | 'phosphor_crt' | 'crimson_ops', { id, name, dark: PaletteTokens, light: PaletteTokens }>` where `PaletteTokens` is `{ v, a, g, c, r, prism }`.
 - **`BUILTIN_AVATARS`** — `Record<'prism_glider' | 'hex_badge' | 'minimal_shield', string>` (`data:image/svg+xml;utf8,...` URIs).
 - **`GLIDER_DARK_SVG`** / **`GLIDER_LIGHT_SVG`** — `string` inline 20×20 `<svg>` footer marks.
-- **`DEFAULT_PROFILE`** — Neutral default `Profile` object (`name: 'Alex Mercer'`, `handle: '@researcher'`, `palette: 'v4_prism'`, `avatarStyle: 'prism_glider'`, `headingFont: 'pixel'`, `reportPrefix: 'BRS'`, `showAvatar/showGlider/showCvss4/showAttestation: true`).
+- **`DEFAULT_PROFILE`** — Neutral default `Profile` object (`name: 'Jane Doe'`, `handle: '@researcher'`, `palette: 'v4_prism'`, `avatarStyle: 'prism_glider'`, `headingFont: 'pixel'`, `reportPrefix: 'BRS'`, `showAvatar/showGlider/showCvss4/showAttestation: true`).
 - **`PRESETS`** — `Record<'web_api' | 'ai_agentic' | 're_binary' | 'crypto_zkp' | 'mobile_app' | 'blank', PresetTemplate>`. Raw entries include internal keys (`id`, `label`, `defaultProgram`) stripped by `createReportFromPreset()`.
 
 | Preset ID | Vector | Default Program | Label |

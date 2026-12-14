@@ -1,6 +1,6 @@
 # CLI Reference (`bounty-studio`)
 
-Complete command, flag, exit-code, piping, PDF-export, and local-server reference for the **Bounty Report Studio v1.2.0** CLI ([`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs)).
+Complete command, flag, exit-code, piping, PDF-export, and local-server reference for the **Bounty Report Studio v1.2.1** CLI ([`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs)).
 
 - **Runtime:** Node.js `>= 18.0.0`, zero external runtime dependencies.
 - **Binaries:** `bounty-studio` (CLI) and `bounty-studio-mcp` (STDIO MCP server) declared in [`package.json`](../package.json).
@@ -69,7 +69,7 @@ The parser in [`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs) enforces stric
 
 ### Global Precedence
 
-1. **Version (`-v`, `--version`, `version`)** is evaluated first and prints `1.2.0` to `STDOUT` with exit code `0`, even when combined with another subcommand (for example `node cli/bounty-studio.mjs init --version`).
+1. **Version (`-v`, `--version`, `version`)** is evaluated first and prints `1.2.1` to `STDOUT` with exit code `0`, even when combined with another subcommand (for example `node cli/bounty-studio.mjs init --version`).
 2. **Help (`-h`, `--help`, `help`, or no arguments)** is evaluated second and prints CLI usage to `STDOUT` with exit code `0`.
 3. **Unknown subcommands** exit with code `2`.
 
@@ -119,7 +119,7 @@ node cli/bounty-studio.mjs init --preset web_api --program hackerone \
 | [`schema`](#schema) | Print strict JSON Schema (`report` or `profile`) | *(positional `report\|profile`)* |
 | [`serve`](#serve) | Launch hardened loopback-only Web Studio server | `--port` |
 | [`mcp`](#mcp) | Start native STDIO MCP server | *(none)* |
-| [`version`](#version) | Print version (`1.2.0`) | `-v`, `--version` |
+| [`version`](#version) | Print version (`1.2.1`) | `-v`, `--version` |
 
 ---
 
@@ -437,7 +437,7 @@ If `dist/bounty-report-studio.html` does not exist, `serve` exits with code `1` 
 | Path | Status | Content-Type / Response |
 | :--- | :--- | :--- |
 | `/`, `/index.html`, `/bounty-report-studio.html` | `200 OK` | `text/html; charset=utf-8` (fresh read of `dist/bounty-report-studio.html`; `500` if unreadable) |
-| `/health` | `200 OK` | `application/json; charset=utf-8` (`{"status":"ok","version":"1.2.0"}`) |
+| `/health` | `200 OK` | `application/json; charset=utf-8` (`{"status":"ok","version":"1.2.1"}`) |
 | `/favicon.ico` | `204 No Content` | Empty body |
 | Any other path | `404 Not Found` | `text/plain; charset=utf-8` (`Not Found`) |
 
@@ -468,7 +468,7 @@ bounty-studio mcp
 
 ### `version`
 
-Print the installed CLI version (`1.2.0`) to `STDOUT` and exit `0`.
+Print the installed CLI version (`1.2.1`) to `STDOUT` and exit `0`.
 
 ```bash
 node cli/bounty-studio.mjs version

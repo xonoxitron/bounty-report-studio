@@ -1,6 +1,6 @@
 # 32-bit Integer Wraparound in parse_tlv_frame() Leads to Controlled Heap Out-of-Bounds Write
 
-> **Report ID:** `BRS-2026-RE01` | **Date (UTC):** `2026-12-14` | **Platform:** Google VRP (Web / Cloud / Chrome / Android) | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
+> **Report ID:** `BRS-2026-RE01` | **Date (UTC):** `2026-12-14` | **Platform:** Google VRP (Web / Cloud / Chrome / Android) | **Researcher:** Jane Doe (`@researcher`) · `researcher.example.com`  
 > **Severity:** **CRITICAL (9.8)** | **Vector:** `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`
 
 | Field | Details |

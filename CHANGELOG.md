@@ -2,6 +2,13 @@
 
 All notable changes to **Bounty Report Studio** follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.1] - 2026-12-14
+
+### Changed — Universal Branding & Clean Default Placeholders
+- **Universal Vulnerability-Disclosure Branding (`core/presets.mjs`, `README.md`, `docs/*.md`, `dist/bounty-report-studio.html`):** Replaced cryptic `ELF64` branding across default dossier metadata (`DEFAULT_PROFILE.dossierTag` -> `'VULNERABILITY DISCLOSURE DOSSIER'`), live documentation, and rebuilt assets with clear, universal vulnerability-disclosure / `STUDIO` terminology.
+- **Universal Fictional Researcher Placeholder (`core/presets.mjs`, `templates/*.md`, `docs/*.md`, `dist/bounty-report-studio.html`):** Replaced the previous default sample researcher name in `DEFAULT_PROFILE.name` with the universal fictional placeholder `'Jane Doe'` (matching `@researcher` and `researcher.example.com`), and regenerated `dist/bounty-report-studio.html` and all 5 `templates/*.md` starters.
+- **Refreshed Brand Logos, Social Preview & Live Screenshots (`assets/`):** Updated `logo-dark.svg` / `logo-light.svg` to `v1.2.1 // STUDIO`, re-rendered the `1280x640` `social-preview.png` OpenGraph card, and recaptured all 4 showcase screenshots (`studio-dark.png`, `dossier-light.png`, `redaction-modal.png`, `cvss-brand-panel.png`) against the v1.2.1 Offline Web Studio.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added — Paste-Anywhere LLM Disclosure Prompt (`Copy Prompt`)

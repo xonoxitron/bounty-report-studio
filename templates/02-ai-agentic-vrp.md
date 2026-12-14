@@ -1,6 +1,6 @@
 # Indirect Prompt Injection in Shared Document Ingestion Triggers Unapproved Outbound Tool Action Without User Confirmation
 
-> **Report ID:** `BRS-2026-AI01` | **Date (UTC):** `2026-12-14` | **Platform:** Google AI VRP | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
+> **Report ID:** `BRS-2026-AI01` | **Date (UTC):** `2026-12-14` | **Platform:** Google AI VRP | **Researcher:** Jane Doe (`@researcher`) · `researcher.example.com`  
 > **Severity:** **HIGH (8.2)** | **Vector:** `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:L/A:N`
 
 | Field | Details |

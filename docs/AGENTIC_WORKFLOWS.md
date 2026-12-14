@@ -1,6 +1,6 @@
 # Agentic Workflows (MCP Server, CLI Piping & Structured Outputs)
 
-Bounty Report Studio (`v1.2.0`) is engineered from the ground up to operate **both manually (offline Web Studio) and autonomously inside AI security agent pipelines** using zero external runtime dependencies (Node.js `>= 18`).
+Bounty Report Studio (`v1.2.1`) is engineered from the ground up to operate **both manually (offline Web Studio) and autonomously inside AI security agent pipelines** using zero external runtime dependencies (Node.js `>= 18`).
 
 - [1. Native MCP Server Setup](#1-native-mcp-server-setup)
 - [2. MCP Tools Reference (8 Tools)](#2-mcp-tools-reference-8-tools)
@@ -397,7 +397,7 @@ Reading an unknown URI returns JSON-RPC error **`-32002`** with `data: { "uri": 
 
 | Method | Response |
 | :--- | :--- |
-| `initialize` | `{ protocolVersion, capabilities: { tools: {}, resources: {} }, serverInfo: { name: "bounty-report-studio", version: "1.2.0" } }` |
+| `initialize` | `{ protocolVersion, capabilities: { tools: {}, resources: {} }, serverInfo: { name: "bounty-report-studio", version: "1.2.1" } }` |
 | `ping` | `{}` |
 | `tools/list` | `{ tools: [ ...8 tool definitions... ] }` |
 | `tools/call` | `CallToolResult` (`{ content: [...] }` or `{ isError: true, content: [...] }`) |
