@@ -30,19 +30,26 @@ export function roundup31(input) {
 
 /**
  * Parse a CVSS:3.1/... vector string into a base metrics object.
+ * Explicitly rejects non-3.x prefixes (e.g., CVSS:4.0/ or CVSS:2.0/).
  * Returns null if invalid.
  */
 export function parseVector31(vectorStr) {
   if (typeof vectorStr !== 'string') return null;
-  const clean = vectorStr.trim().replace(/^CVSS:3\.[01]\//i, '');
+  const trimmed = vectorStr.trim();
+  if (/^CVSS:/i.test(trimmed) && !/^CVSS:3\.[01]\//i.test(trimmed)) return null;
+  const clean = trimmed.replace(/^CVSS:3\.[01]\//i, '').replace(/\/+$/, '');
   const parts = clean.split('/');
   const out = {};
   for (const part of parts) {
-    const [k, v] = part.split(':');
-    if (!k || !v) continue;
-    const K = k.toUpperCase();
-    const V = v.toUpperCase();
-    if (VALID_MAP[K] && VALID_MAP[K].has(V)) out[K] = V;
+    if (!part) continue;
+    const segs = part.split(':');
+    if (segs.length !== 2) return null;
+    const K = segs[0].toUpperCase();
+    const V = segs[1].toUpperCase();
+    if (VALID_MAP[K]) {
+      if (!VALID_MAP[K].has(V) || out[K]) return null;
+      out[K] = V;
+    }
   }
   for (const m of CVSS31_DEF) {
     if (!out[m.key]) return null;

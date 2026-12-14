@@ -15,7 +15,7 @@ import {
   PALETTES,
   VECTORS
 } from './presets.mjs';
-import { normalizeProfile, normalizeReport } from './validate.mjs';
+import { isSafeImageDataUrl, normalizeProfile, normalizeReport } from './validate.mjs';
 
 export function escHtml(s) {
   return String(s ?? '')
@@ -23,6 +23,20 @@ export function escHtml(s) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+export function escMdCell(s) {
+  return String(s ?? '')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\|/g, '\\|')
+    .trim();
+}
+
+export function fenceFor(code) {
+  const matches = String(code ?? '').match(/`{3,}/g);
+  if (!matches) return '```';
+  const maxLen = Math.max(...matches.map(m => m.length));
+  return '`'.repeat(maxLen + 1);
 }
 
 export function hexToRgba(hex, alpha) {
@@ -61,7 +75,7 @@ export function resolveThemeVars(profile, vector, theme) {
 
 export function resolveAvatarSrc(profile) {
   const p = normalizeProfile(profile);
-  if (p.avatarDataUrl && p.avatarDataUrl.startsWith('data:image/')) return p.avatarDataUrl;
+  if (p.avatarDataUrl && isSafeImageDataUrl(p.avatarDataUrl)) return p.avatarDataUrl;
   return BUILTIN_AVATARS[p.avatarStyle] || BUILTIN_AVATARS.prism_glider;
 }
 
@@ -303,13 +317,13 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
     return `<tr><td><code>${m.key}:${escHtml(val)}</code></td><td>${escHtml(m.name)} (${escHtml(lbl)})</td><td>${escHtml(note)}</td></tr>`;
   }).join('');
 
-  const evItems = r.evidence || [];
+  const evItems = (r.evidence || []).filter(ev => ev && isSafeImageDataUrl(ev.dataUrl));
   const evHtml = evItems.length ? `
     <div class="d-subh">Visual Exhibits</div>
     <div class="d-ev-grid ${evItems.length === 1 ? 'single' : ''}">
       ${evItems.map((ev, i) => `
         <figure class="d-fig">
-          <img src="${ev.dataUrl}" alt="${escHtml(ev.caption || 'Evidence exhibit')}">
+          <img src="${escHtml(ev.dataUrl)}" alt="${escHtml(ev.caption || 'Evidence exhibit')}">
           <figcaption class="d-fig-cap">
             <span><span class="d-fig-id">FIG-${String(i + 1).padStart(2, '0')}</span> ${escHtml(ev.caption || 'Verified exhibit')}</span>
             ${ev.redacted ? '<span class="d-redacted-tag">REDACTED</span>' : ''}
@@ -341,7 +355,7 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
 
     <header class="d-masthead">
       <div class="d-researcher">
-        ${p.showAvatar ? `<img class="d-avatar" src="${resolveAvatarSrc(p)}" alt="${escHtml(p.name)}">` : ''}
+        ${p.showAvatar ? `<img class="d-avatar" src="${escHtml(resolveAvatarSrc(p))}" alt="${escHtml(p.name)}">` : ''}
         <div>
           <div class="d-r-name">${escHtml(p.name)}${p.handle ? `<span class="d-r-handle">(${escHtml(p.handle)})</span>` : ''}</div>
           <div class="d-r-meta"><span>${escHtml(metaParts[0] || '')}</span>${metaParts.length > 1 ? ' &middot; ' + escHtml(metaParts.slice(1).join(' · ')) : ''}</div>
@@ -534,24 +548,25 @@ export function renderMarkdown(rawReport, rawProfile = DEFAULT_PROFILE, programI
     .map((s, i) => `${i + 1}. ${s}`).join('\n');
 
   const pocsMd = r.pocs.filter(b => String(b?.code || '').trim()).map(b => {
-    const blk = `\`\`\`${b.lang || 'text'}\n${b.code}\n\`\`\``;
+    const f = fenceFor(b.code);
+    const blk = `${f}${b.lang || 'text'}\n${b.code}\n${f}`;
     if (prog.collapsibleLongCode && b.code.split('\n').length > 18) {
-      return `<details>\n<summary><strong>${b.label || 'Proof of Concept'}</strong> (click to expand)</summary>\n\n${blk}\n\n</details>`;
+      return `<details>\n<summary><strong>${escHtml(b.label || 'Proof of Concept')}</strong> (click to expand)</summary>\n\n${blk}\n\n</details>`;
     }
     return `#### ${b.label || 'Proof of Concept'}\n${blk}`;
   }).join('\n\n');
 
   const notesMd = CVSS31_DEF.map(m => {
     const v = r.cvss[m.key];
-    return `| \`${m.key}:${v}\` | ${m.name} | ${r.cvssNotes[m.key] || '-'} |`;
+    return `| \`${m.key}:${v}\` | ${m.name} | ${escMdCell(r.cvssNotes[m.key] || '-')} |`;
   }).join('\n');
 
   const tlMd = r.timeline.filter(row => (row.date || row.event || '').trim())
-    .map(row => `| \`${row.date}\` | ${row.event} |`).join('\n');
+    .map(row => `| \`${escMdCell(row.date)}\` | ${escMdCell(row.event)} |`).join('\n');
 
   const evMd = (r.evidence || []).length
     ? '\n### Visual Exhibits\n' + r.evidence.map((ev, i) =>
-        `- **FIG-${String(i + 1).padStart(2, '0')}**${ev.redacted ? ' `[REDACTED]`' : ''}: ${ev.caption || 'Attached screenshot'} *(attach exported image)*`
+        `- **FIG-${String(i + 1).padStart(2, '0')}**${ev.redacted ? ' `[REDACTED]`' : ''}: ${escMdCell(ev.caption || 'Attached screenshot')} *(attach exported image)*`
       ).join('\n')
     : '';
 
@@ -568,21 +583,25 @@ export function renderMarkdown(rawReport, rawProfile = DEFAULT_PROFILE, programI
       ].map(([ok, t]) => `- [${ok ? 'x' : ' '}] ${t}`).join('\n')
     : '';
 
-  return `# ${r.title}
+  const boundaryFence = fenceFor(r.boundary);
+  const rcaFence = fenceFor(r.rootCauseCode);
+  const diffFence = fenceFor(r.remediationDiff);
 
-> **Report ID:** \`${r.reportId}\` | **Platform:** ${prog.name} | **Researcher:** ${p.name}${p.handle ? ` (\`${p.handle}\`)` : ''}${p.website ? ` · \`${p.website}\`` : ''}  
+  return `# ${r.title.replace(/\r?\n/g, ' ').trim()}
+
+> **Report ID:** \`${escMdCell(r.reportId)}\` | **Platform:** ${escMdCell(prog.name)} | **Researcher:** ${escMdCell(p.name)}${p.handle ? ` (\`${escMdCell(p.handle)}\`)` : ''}${p.website ? ` · \`${escMdCell(p.website)}\`` : ''}  
 > **Severity:** **${cv.tier} (${cv.score})** | **Vector:** \`${cv.vector}\`
 
 | Field | Details |
 | :--- | :--- |
-| **Program / Vendor** | ${r.program || '-'} |
-| **Domain Vector** | ${vm.label} |
-| **Affected Asset / Scope** | \`${r.asset || '-'}\` |
-| **Version / Build / Commit** | \`${r.version || '-'}\` |
-| **Vulnerability Class / CWE** | ${r.cwe || '-'} |
+| **Program / Vendor** | ${escMdCell(r.program || '-')} |
+| **Domain Vector** | ${escMdCell(vm.label)} |
+| **Affected Asset / Scope** | \`${escMdCell(r.asset || '-')}\` |
+| **Version / Build / Commit** | \`${escMdCell(r.version || '-')}\` |
+| **Vulnerability Class / CWE** | ${escMdCell(r.cwe || '-')} |
 | **CVSS v3.1** | **${cv.score} (${cv.tier})** - \`${cv.vector}\` |
-${p.showCvss4 && r.cvss4 ? `| **CVSS v4.0 Reference** | \`${r.cvss4}\` |\n` : ''}${extraRows}| **Reproducibility** | ${r.reproRate || '-'} |
-| **Blast Radius** | ${r.blastRadius || '-'} |
+${p.showCvss4 && r.cvss4 ? `| **CVSS v4.0 Reference** | \`${escMdCell(r.cvss4)}\` |\n` : ''}${extraRows}| **Reproducibility** | ${escMdCell(r.reproRate || '-')} |
+| **Blast Radius** | ${escMdCell(r.blastRadius || '-')} |
 
 ---
 
@@ -592,9 +611,9 @@ ${r.tldr}
 
 ## Security Boundary & Attack Flow
 
-\`\`\`text
+${boundaryFence}text
 ${r.boundary}
-\`\`\`
+${boundaryFence}
 
 ## Impact Analysis
 
@@ -612,7 +631,7 @@ ${notesMd}
 ## Root Cause Analysis
 
 ${r.rootCause}
-${r.rootCauseCode.trim() ? `\n\`\`\`text\n${r.rootCauseCode}\n\`\`\`\n` : ''}
+${r.rootCauseCode.trim() ? `\n${rcaFence}text\n${r.rootCauseCode}\n${rcaFence}\n` : ''}
 ## Steps to Reproduce
 
 ${r.prereqs.trim() ? `### Prerequisites\n${r.prereqs}\n\n` : ''}### Reproduction Procedure
@@ -627,7 +646,7 @@ ${evMd}
 
 ### Immediate Fix
 ${r.remediationImmediate}
-${r.remediationDiff.trim() ? `\n\`\`\`diff\n${r.remediationDiff}\n\`\`\`\n` : ''}
+${r.remediationDiff.trim() ? `\n${diffFence}diff\n${r.remediationDiff}\n${diffFence}\n` : ''}
 ${r.remediationArch.trim() ? `### Defense-in-Depth & Regression Testing\n${r.remediationArch}\n` : ''}
 ## Disclosure Timeline & Safe-Harbor Attestation
 

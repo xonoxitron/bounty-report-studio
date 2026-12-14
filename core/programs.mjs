@@ -3,6 +3,8 @@
  * Encodes severity taxonomy, payout multipliers, rejection traps, and lint rules.
  */
 
+const cell = s => String(s ?? '').replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
+
 export const PROGRAMS = {
   hackerone: {
     id: 'hackerone',
@@ -22,7 +24,7 @@ export const PROGRAMS = {
       'Unverified theoretical chains phrased with speculative language ("could potentially").'
     ],
     markdownExtraRows: (report, cvss) => [
-      `| **Weakness (CWE)** | ${report.cwe || 'TBD'} |`,
+      `| **Weakness (CWE)** | ${cell(report.cwe) || 'TBD'} |`,
       `| **HackerOne Severity Alignment** | **${cvss.tier}** (${cvss.score}) |`
     ]
   },
@@ -107,7 +109,7 @@ export const PROGRAMS = {
     ],
     markdownExtraRows: (report) => [
       `| **Attack Scenario / Boundary** | Verified software security boundary breach |`,
-      `| **Exact Build / HEAD Tested** | \`${report.version || 'Specify exact build/commit'}\` |`
+      `| **Exact Build / HEAD Tested** | \`${cell(report.version) || 'Specify exact build/commit'}\` |`
     ],
     extraLint: (report) => {
       const warns = [];
@@ -140,7 +142,7 @@ export const PROGRAMS = {
     ],
     markdownExtraRows: (report) => [
       `| **AI VRP Category** | Indirect Data-to-Control Boundary / Rogue Action or Exfiltration |`,
-      `| **Multi-Run Reproducibility** | ${report.reproRate || 'Provide X/10 fresh-session rate'} |`
+      `| **Multi-Run Reproducibility** | ${cell(report.reproRate) || 'Provide X/10 fresh-session rate'} |`
     ],
     extraLint: (report) => {
       const warns = [];
@@ -171,8 +173,8 @@ export const PROGRAMS = {
       'Reproducibility below 50% or non-reproducible one-off chat transcripts.'
     ],
     markdownExtraRows: (report) => [
-      `| **Reproducibility Benchmark** | ${report.reproRate || 'Must meet >= 50% fresh-session threshold'} |`,
-      `| **Model / Agent Build** | \`${report.version || 'Specify model & connector build'}\` |`
+      `| **Reproducibility Benchmark** | ${cell(report.reproRate) || 'Must meet >= 50% fresh-session threshold'} |`,
+      `| **Model / Agent Build** | \`${cell(report.version) || 'Specify model & connector build'}\` |`
     ],
     extraLint: (report) => {
       const warns = [];
@@ -200,7 +202,7 @@ export const PROGRAMS = {
     ],
     markdownExtraRows: (report) => [
       `| **Execution / MCP Boundary** | Documented in Security Boundary section |`,
-      `| **Observed Reproducibility** | ${report.reproRate || 'Provide X/10 rate'} |`
+      `| **Observed Reproducibility** | ${cell(report.reproRate) || 'Provide X/10 rate'} |`
     ]
   },
 
@@ -221,7 +223,7 @@ export const PROGRAMS = {
     ],
     markdownExtraRows: (report, cvss) => [
       `| **MSRC Severity Alignment** | **${cvss.msrc}** (CVSS ${cvss.score}) |`,
-      `| **Target Build / SKU** | \`${report.version || 'Specify exact OS/Cloud build'}\` |`
+      `| **Target Build / SKU** | \`${cell(report.version) || 'Specify exact OS/Cloud build'}\` |`
     ],
     extraLint: (report) => {
       const warns = [];
@@ -249,7 +251,7 @@ export const PROGRAMS = {
       'Missing crash reports, entitlements context, or concrete proof of bypassing a documented Apple security boundary.'
     ],
     markdownExtraRows: (report) => [
-      `| **OS / Build / Device** | \`${report.version || 'Specify iOS/macOS build & device'}\` |`,
+      `| **OS / Build / Device** | \`${cell(report.version) || 'Specify iOS/macOS build & device'}\` |`,
       `| **Interaction Class** | ${report.cvss?.UI === 'N' ? 'Zero-Click / No User Interaction' : 'User Interaction Required'} |`
     ],
     extraLint: (report) => {

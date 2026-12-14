@@ -9,7 +9,6 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
-import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 import { calculateCVSS31 } from '../core/cvss31.mjs';
@@ -199,13 +198,22 @@ function readResource(uri) {
   throw new Error(`Resource not found: ${uri}`);
 }
 
+let useContentLengthFraming = false;
+
 function send(obj) {
-  process.stdout.write(JSON.stringify(obj) + '\n');
+  const payload = JSON.stringify(obj);
+  if (useContentLengthFraming) {
+    const bytes = Buffer.byteLength(payload, 'utf8');
+    process.stdout.write(`Content-Length: ${bytes}\r\n\r\n${payload}`);
+  } else {
+    process.stdout.write(payload + '\n');
+  }
 }
 
 function handleMessage(msg) {
   const { id, method, params } = msg || {};
-  if (method === 'notifications/initialized' || id === undefined) return;
+  if (method && method.startsWith('notifications/')) return;
+  if (id === undefined) return;
   try {
     if (method === 'initialize') {
       send({
@@ -247,13 +255,79 @@ function handleMessage(msg) {
   }
 }
 
-const rl = readline.createInterface({ input: process.stdin, crlfDelay: Infinity });
-rl.on('line', line => {
-  const trimmed = line.trim();
-  if (!trimmed || trimmed.startsWith('Content-Length:')) return;
-  try {
-    handleMessage(JSON.parse(trimmed));
-  } catch (err) {
-    send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: ' + err.message } });
+// Dual-transport byte-buffered STDIO parser:
+// Supports BOTH newline-delimited JSON-RPC (MCP 2024-11-05 / 2025-03-26)
+// AND Content-Length: N\r\n\r\n<N bytes> LSP-style framed messages.
+let buf = Buffer.alloc(0);
+
+function drainBuffer(isEof = false) {
+  while (buf.length > 0) {
+    // Trim leading whitespace/blank lines
+    let start = 0;
+    while (start < buf.length && (buf[start] === 0x20 || buf[start] === 0x09 || buf[start] === 0x0d || buf[start] === 0x0a)) {
+      start++;
+    }
+    if (start > 0) buf = buf.subarray(start);
+    if (buf.length === 0) break;
+
+    const headSample = buf.subarray(0, Math.min(buf.length, 32)).toString('ascii');
+    if (/^Content-Length:/i.test(headSample)) {
+      useContentLengthFraming = true;
+      const sepCRLF = buf.indexOf('\r\n\r\n');
+      const sepLF = buf.indexOf('\n\n');
+      const sepIdx = sepCRLF !== -1 && (sepLF === -1 || sepCRLF < sepLF) ? sepCRLF : sepLF;
+      const sepLen = sepIdx === sepCRLF ? 4 : 2;
+      if (sepIdx === -1) break;
+      const headerStr = buf.subarray(0, sepIdx).toString('ascii');
+      const match = /Content-Length:\s*(\d+)/i.exec(headerStr);
+      if (!match) {
+        buf = buf.subarray(sepIdx + sepLen);
+        send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Malformed Content-Length header' } });
+        continue;
+      }
+      const len = Number(match[1]);
+      const bodyStart = sepIdx + sepLen;
+      if (buf.length < bodyStart + len) break;
+      const bodyStr = buf.subarray(bodyStart, bodyStart + len).toString('utf8');
+      buf = buf.subarray(bodyStart + len);
+      try {
+        handleMessage(JSON.parse(bodyStr));
+      } catch (err) {
+        send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: ' + err.message } });
+      }
+      continue;
+    }
+
+    // Newline-delimited JSON-RPC
+    const nl = buf.indexOf(0x0a);
+    if (nl === -1) {
+      if (!isEof) break;
+      const rest = buf.toString('utf8').trim();
+      buf = Buffer.alloc(0);
+      if (rest) {
+        try {
+          handleMessage(JSON.parse(rest));
+        } catch (err) {
+          send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: ' + err.message } });
+        }
+      }
+      break;
+    }
+    const lineStr = buf.subarray(0, nl).toString('utf8').trim();
+    buf = buf.subarray(nl + 1);
+    if (!lineStr) continue;
+    try {
+      handleMessage(JSON.parse(lineStr));
+    } catch (err) {
+      send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: ' + err.message } });
+    }
   }
+}
+
+process.stdin.on('data', chunk => {
+  buf = Buffer.concat([buf, chunk]);
+  drainBuffer(false);
+});
+process.stdin.on('end', () => {
+  drainBuffer(true);
 });

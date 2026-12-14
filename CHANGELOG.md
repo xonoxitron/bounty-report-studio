@@ -2,6 +2,17 @@
 
 All notable changes to **Bounty Report Studio** follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.1] - 2026-12-14
+
+### Fixed & Hardened
+- **XSS / Image URI Sanitization (`core/validate.mjs`, `core/renderers.mjs`):** Strictly allowlists base64 raster data URIs (`png/jpeg/webp/gif`) and trusted built-in SVG marks for both `evidence[].dataUrl` and `profile.avatarDataUrl`, blocking attribute injection, SVG script payloads, and external tracking pixels.
+- **PDF Export From `Edit` Focus Mode (`studio/build.mjs`):** Fixed `@media print` so printing/exporting PDF while in `Edit` view mode renders the complete dossier instead of an empty page.
+- **CLI Flag Parser (`cli/bounty-studio.mjs`):** Prevented boolean flags (`--redact`, `--strict`, `--json`, `--json-report`) from consuming a following positional file path, and added fail-fast validation for unknown `--preset` / `--program` flags and clean `HEAD` / `/favicon.ico` handling in `serve`.
+- **Dual-Transport MCP Server (`mcp/server.mjs`):** Replaced line-only stdin parsing with a byte-buffered parser supporting both newline-delimited JSON-RPC and `Content-Length` LSP-style framed messages without trailing newlines.
+- **Markdown Table & Fence Safety (`core/renderers.mjs`, `core/programs.mjs`):** Added pipe/newline escaping (`escMdCell`) for all Markdown table cells and dynamic backtick fence scaling (`fenceFor`) when PoC blocks contain triple backticks.
+- **Expanded Secret Scanner (`core/linter.mjs`):** Added detection and deterministic idempotent scrubbing for `Authorization: Basic/Token`, `x-api-key` headers, `Set-Cookie`, Stripe `sk_live_`, GitLab `glpat-`, Anthropic `sk-ant-`, and URL query-string tokens across all fields including `asset` and `timeline`.
+- **Studio UX Polish:** Grouped the 12-program dropdown into `<optgroup>` categories (zero truncation), balanced preset buttons, added `Escape` close & `touch-action: none` on the burn-in Redaction Canvas, and rejected non-v3.x prefixes in `parseVector31`.
+
 ## [1.0.0] - 2026-12-14
 
 ### Added

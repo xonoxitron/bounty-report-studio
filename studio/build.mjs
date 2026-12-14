@@ -167,7 +167,7 @@ body[data-mode="preview"] .editor-pane{display:none}
 .modal{background:#0b0b12;border:1px solid var(--acc);max-width:920px;width:100%;max-height:92vh;display:flex;flex-direction:column}
 .modal-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #262634;font-family:var(--px);font-size:12px;letter-spacing:.08em}
 .modal-body{padding:14px;overflow:auto;display:grid;place-items:center;background:#050508}
-#redactCanvas{max-width:100%;max-height:66vh;cursor:crosshair;border:1px solid #303040}
+#redactCanvas{max-width:100%;max-height:66vh;cursor:crosshair;border:1px solid #303040;touch-action:none}
 .modal-f{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid #262634;font-size:10.5px;color:var(--muted)}
 
 @media(max-width:1080px){
@@ -180,7 +180,7 @@ body[data-mode="preview"] .editor-pane{display:none}
   body[data-report-theme="light"],html[data-report-theme="light"]{background:#fff !important}
   .topbar,.editor-pane,.preview-toolbar,.toast,.modal-bg{display:none !important}
   .workspace{display:block !important;min-height:0 !important}
-  .preview-pane{padding:0 !important;background:none !important;overflow:visible !important}
+  body[data-mode="edit"] .preview-pane,.preview-pane{display:block !important;padding:0 !important;background:none !important;overflow:visible !important}
   .dossier{max-width:none !important;width:100% !important;border:none !important;box-shadow:none !important;padding:4px 6px !important;margin:0 !important}
   .d-code-wrap,.d-fig,.d-impact-card,.d-masthead,.d-title-block,.d-table,.d-prereqs-wrap,.d-attest{break-inside:avoid}
   .d-subh{break-after:avoid}
@@ -541,6 +541,11 @@ const STUDIO_APP_JS = `
   });
   $('#btnRedactUndo').addEventListener('click', () => { redBoxes.pop(); drawRedactionCanvas(null); });
   $('#btnRedactCancel').addEventListener('click', () => $('#redactModal').classList.remove('open'));
+  window.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && $('#redactModal').classList.contains('open')) {
+      $('#redactModal').classList.remove('open');
+    }
+  });
   $('#btnRedactApply').addEventListener('click', () => {
     if (redIdx >= 0 && state.evidence[redIdx]) {
       drawRedactionCanvas(null);
@@ -801,6 +806,11 @@ function buildHtml() {
     .replace('__WOFF2_JSON__', JSON.stringify(WOFF2))
     .replace('__CORE_BUNDLE__', coreBundle);
 
+  // Guard against literal </script> inside bundled JS
+  if (fullJs.toLowerCase().includes('</script>')) {
+    throw new Error('Bundled Studio JS contains unsafe literal </script> sequence');
+  }
+
   // Verify bundled JS syntax with `node --check`
   const tmp = path.join(os.tmpdir(), `brs-studio-check-${Date.now()}.js`);
   fs.writeFileSync(tmp, fullJs, 'utf8');
@@ -810,9 +820,25 @@ function buildHtml() {
     if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
   }
 
-  const progOpts = PROGRAM_LIST.map(p => `<option value="${p.id}">${p.shortName} (${p.category})</option>`).join('');
+  const groups = new Map();
+  for (const p of PROGRAM_LIST) {
+    if (!groups.has(p.category)) groups.set(p.category, []);
+    groups.get(p.category).push(p);
+  }
+  const progOpts = Array.from(groups.entries()).map(([cat, list]) =>
+    `<optgroup label="${cat}">${list.map(p => `<option value="${p.id}">${p.shortName}</option>`).join('')}</optgroup>`
+  ).join('');
+
+  const PRESET_BTN_LABELS = {
+    web_api: 'Web / API',
+    ai_agentic: 'AI / VRP',
+    re_binary: 'Binary / RE',
+    crypto_zkp: 'Crypto / ZKP',
+    mobile_app: 'Mobile',
+    blank: 'Blank'
+  };
   const presetBtns = Object.values(PRESETS).map((p, idx) =>
-    `<button type="button" class="btn px preset-btn${idx === 0 ? ' on' : ''}" data-preset="${p.id}">${p.label.split(' ')[0]}</button>`
+    `<button type="button" class="btn px preset-btn${idx === 0 ? ' on' : ''}" data-preset="${p.id}">${PRESET_BTN_LABELS[p.id] || p.label}</button>`
   ).join('');
 
   return `<!doctype html>

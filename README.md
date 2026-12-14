@@ -4,7 +4,7 @@
 
 Built in the minimalist **ELF64 / Visor-Prism** visual language, Bounty Report Studio transforms raw findings into executive-grade, triage-ready vulnerability dossiers across **all 12 major bug bounty platforms and flagship VRPs**, enforcing secret redaction, exact FIRST.org CVSS v3.1 math, and program-specific quality gates.
 
-[![Version](https://img.shields.io/badge/version-1.0.0-c260ff?style=flat-square)](./VERSION)
+[![Version](https://img.shields.io/badge/version-1.0.1-c260ff?style=flat-square)](./VERSION)
 [![License: MIT](https://img.shields.io/badge/license-MIT-44f292?style=flat-square)](./LICENSE)
 [![Dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-48d8fc?style=flat-square)](./package.json)
 [![Node >= 18](https://img.shields.io/badge/node-%3E%3D18-fcbc4e?style=flat-square)](./package.json)

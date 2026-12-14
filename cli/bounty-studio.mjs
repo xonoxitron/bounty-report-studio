@@ -12,7 +12,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { calculateCVSS31 } from '../core/cvss31.mjs';
-import { PROGRAM_LIST, getProgram } from '../core/programs.mjs';
+import { PROGRAM_LIST, PROGRAMS, getProgram } from '../core/programs.mjs';
 import { DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
 import { renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
@@ -26,12 +26,15 @@ function loadWoff2() {
   return fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim() : '';
 }
 
+const BOOLEAN_FLAGS = new Set(['json', 'strict', 'redact', 'json-report', 'help', 'version']);
+
 function parseArgs(argv) {
   const pos = [];
   const flags = {};
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '-o') {
+      if (i + 1 >= argv.length) throw new Error('Flag -o requires an output path.');
       flags.out = argv[++i];
     } else if (a.startsWith('--')) {
       const eq = a.indexOf('=');
@@ -39,12 +42,16 @@ function parseArgs(argv) {
         flags[a.slice(2, eq)] = a.slice(eq + 1);
       } else {
         const k = a.slice(2);
-        const next = argv[i + 1];
-        if (next && !next.startsWith('-')) {
-          flags[k] = next;
-          i++;
-        } else {
+        if (BOOLEAN_FLAGS.has(k)) {
           flags[k] = true;
+        } else {
+          const next = argv[i + 1];
+          if (next !== undefined && !next.startsWith('--')) {
+            flags[k] = next;
+            i++;
+          } else {
+            flags[k] = true;
+          }
         }
       }
     } else {
@@ -189,8 +196,17 @@ async function main() {
   }
 
   if (cmd === 'init') {
+    const presetId = flags.preset || 'web_api';
+    if (!PRESETS[presetId]) {
+      console.error(`Unknown preset "${presetId}". Valid presets: ${Object.keys(PRESETS).join(', ')}`);
+      process.exit(2);
+    }
+    if (flags.program && !PROGRAMS[flags.program]) {
+      console.error(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      process.exit(2);
+    }
     const profile = loadProfile(flags.profile);
-    const report = createReportFromPreset(flags.preset || 'web_api', flags.program || null, profile);
+    const report = createReportFromPreset(presetId, flags.program || null, profile);
     writeOutput(flags.out, JSON.stringify(report, null, 2) + '\n');
     return;
   }
@@ -221,6 +237,10 @@ async function main() {
   }
 
   if (cmd === 'lint') {
+    if (flags.program && !PROGRAMS[flags.program]) {
+      console.error(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      process.exit(2);
+    }
     const report = JSON.parse(readInput(args[0]));
     const schemaCheck = validateReport(report);
     const lint = lintReport(report, flags.program || null);
@@ -241,6 +261,10 @@ async function main() {
   }
 
   if (cmd === 'render') {
+    if (flags.program && !PROGRAMS[flags.program]) {
+      console.error(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      process.exit(2);
+    }
     let report = JSON.parse(readInput(args[0]));
     if (flags.redact) {
       const r = redactReport(report);
@@ -313,17 +337,34 @@ async function main() {
 
   if (cmd === 'serve') {
     const port = Number(flags.port || 4180);
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      console.error(`Invalid port: ${flags.port}`);
+      process.exit(2);
+    }
     const studioFile = path.join(ROOT, 'dist', 'bounty-report-studio.html');
     if (!fs.existsSync(studioFile)) {
       console.error('dist/bounty-report-studio.html not found. Run `npm run build` first.');
       process.exit(1);
     }
     const server = http.createServer((req, res) => {
+      if (req.url && req.url.split('?')[0] === '/favicon.ico') {
+        res.writeHead(204);
+        res.end();
+        return;
+      }
+      const body = fs.readFileSync(studioFile);
       res.writeHead(200, {
         'Content-Type': 'text/html; charset=utf-8',
+        'Content-Length': body.length,
+        'X-Content-Type-Options': 'nosniff',
         'Cache-Control': 'no-store, no-cache, must-revalidate'
       });
-      res.end(fs.readFileSync(studioFile));
+      if (req.method === 'HEAD') { res.end(); return; }
+      res.end(body);
+    });
+    server.on('error', err => {
+      console.error(`Failed to start server on 127.0.0.1:${port}: ${err.message}`);
+      process.exit(1);
     });
     server.listen(port, '127.0.0.1', () => {
       console.log(`Bounty Report Studio v${VERSION} running locally at http://127.0.0.1:${port}/ (100% offline, zero telemetry)`);

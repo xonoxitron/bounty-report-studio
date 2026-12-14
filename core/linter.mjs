@@ -33,21 +33,33 @@ const SECRET_RULES = [
   },
   {
     id: 'bearer',
-    re: /(Authorization:\s*Bearer\s+)(?!<REDACTED)[A-Za-z0-9._~+/=-]{14,}/gi,
+    re: /(Authorization:\s*(?:Bearer|Basic|Token)\s+)(?!<REDACTED)[A-Za-z0-9._~+/=-]{14,}/gi,
     placeholder: '$1<REDACTED_TOKEN>',
-    msg: 'Possible live Bearer token detected in Authorization header. Replace with <REDACTED_TOKEN>.'
+    msg: 'Possible live credential detected in Authorization header. Replace with <REDACTED_TOKEN>.'
+  },
+  {
+    id: 'header_apikey',
+    re: /((?:x-api-key|api-key|x-auth-token):\s*)(?!<REDACTED)[A-Za-z0-9._~+/=-]{14,}/gi,
+    placeholder: '$1<REDACTED_API_KEY>',
+    msg: 'Possible live API key header detected. Replace with <REDACTED_API_KEY>.'
   },
   {
     id: 'api_key',
-    re: /\b(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{14,}|AIza[0-9A-Za-z_-]{35})\b/g,
+    re: /\b(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{18,}|AKIA[0-9A-Z]{16}|sk-(?:ant-|proj-|live_)?[A-Za-z0-9_-]{20,}|sk_live_[A-Za-z0-9]{18,}|xox[baprs]-[A-Za-z0-9-]{14,}|AIza[0-9A-Za-z_-]{35})\b/g,
     placeholder: '<REDACTED_API_KEY>',
     msg: 'Possible live API key or cloud credential detected. Redact before submitting.'
   },
   {
     id: 'session_cookie',
-    re: /(Cookie:\s*[^\n]*?\b(?:session|sessionid|sid|auth|token|jwt)=)(?!<REDACTED)[A-Za-z0-9%._-]{16,}/gi,
+    re: /((?:Set-)?Cookie:\s*[^\n]*?\b(?:session|sessionid|sid|auth|token|jwt|connect\.sid)=)(?!<REDACTED)[A-Za-z0-9%._-]{16,}/gi,
     placeholder: '$1<REDACTED_COOKIE>',
     msg: 'Possible live session Cookie value detected. Redact before submitting.'
+  },
+  {
+    id: 'query_secret',
+    re: /([?&](?:access_token|id_token|api_key|apikey|client_secret|auth_token|token)=)(?!<REDACTED)[A-Za-z0-9%._~+/=-]{16,}/gi,
+    placeholder: '$1<REDACTED_SECRET>',
+    msg: 'Possible live token/secret in URL query parameter. Replace with <REDACTED_SECRET>.'
   },
   {
     id: 'private_key',
@@ -89,7 +101,7 @@ export function redactReport(report) {
   const clone = JSON.parse(JSON.stringify(report));
   let total = 0;
   const textKeys = [
-    'title', 'tldr', 'boundary', 'provenImpact', 'businessImpact',
+    'asset', 'title', 'tldr', 'boundary', 'provenImpact', 'businessImpact',
     'rootCause', 'rootCauseCode', 'prereqs',
     'remediationImmediate', 'remediationDiff', 'remediationArch'
   ];
@@ -114,6 +126,13 @@ export function redactReport(report) {
       return { ...p, code: r.text };
     });
   }
+  if (Array.isArray(clone.timeline)) {
+    clone.timeline = clone.timeline.map(row => {
+      const r = redactSecrets(row.event || '');
+      total += r.replacements;
+      return { ...row, event: r.text };
+    });
+  }
   return { report: clone, replacements: total };
 }
 
@@ -125,10 +144,11 @@ export function lintReport(report, programIdOverride = null) {
   const prog = getProgram(programIdOverride || report.programId || 'hackerone');
 
   const blob = [
-    report.title, report.tldr, report.boundary, report.provenImpact, report.businessImpact,
+    report.asset, report.title, report.tldr, report.boundary, report.provenImpact, report.businessImpact,
     report.rootCause, report.rootCauseCode, report.prereqs,
     ...(report.steps || []),
     ...(report.pocs || []).map(p => p.code || ''),
+    ...(report.timeline || []).map(row => row.event || ''),
     report.remediationImmediate, report.remediationDiff, report.remediationArch
   ].join('\n');
 

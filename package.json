@@ -1,6 +1,6 @@
 {
   "name": "bounty-report-studio",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-dependency, offline-first, customizable Bug Bounty & Vulnerability Disclosure Report Studio with 12-program adapters, FIRST.org CVSS v3.1 engine, burn-in screenshot redaction, CLI, and native MCP server for manual and agentic workflows.",
   "type": "module",
   "license": "MIT",
