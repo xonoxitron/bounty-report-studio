@@ -3,9 +3,9 @@ name: bounty-report-studio
 description: Compile, redact, CVSS-score, lint, and render submission-ready bug bounty & vulnerability disclosure reports across 12 major platforms (HackerOne, Bugcrowd, Intigriti, YesWeHack, Google VRP, Google AI VRP, OpenAI, Anthropic, Microsoft MSRC, Apple Security Bounty, Immunefi, ZDI/GHSA) via CLI or MCP.
 ---
 
-# Bounty Report Studio Agent Skill (`v1.1.1`)
+# Bounty Report Studio Agent Skill (`v1.2.0`)
 
-Transform raw vulnerability research notes, HTTP traces, crash dumps, Foundry fork tests, or agentic telemetry into redacted, strict-linted, submission-ready bug bounty reports (Markdown, offline zero-JS HTML, or A4 PDF).
+Transform raw vulnerability research notes, HTTP traces, crash dumps, Foundry fork tests, or agentic telemetry into redacted, strict-linted, submission-ready bug bounty reports (Markdown, paste-ready LLM prompts, offline zero-JS HTML, or A4 PDF).
 
 ## Valid Identifiers
 
@@ -36,10 +36,13 @@ Use MCP tools when connected to `mcp/server.mjs`, or CLI commands via `node cli/
    - Platform Markdown:
      - MCP: `render_markdown({ report, programId?, profile?, autoRedact? })` (omit optional keys rather than passing `null`; `autoRedact` defaults to `true`)
      - CLI: `node cli/bounty-studio.mjs render finding.clean.json --format md --program <id> [--profile <profile.json>] [--redact] -o submission.md`
+   - Paste-Ready LLM Disclosure Prompt (styled Markdown or strict JSON template):
+     - MCP: `render_llm_prompt({ report, programId?, profile?, mode?: "markdown"|"json", autoRedact?, includeRawSlot? })` (`autoRedact` and `includeRawSlot` default to `true`)
+     - CLI: `node cli/bounty-studio.mjs render finding.clean.json --format prompt --program <id> [--prompt-mode markdown|json] [--raw-slot=false] [--profile <profile.json>] [--redact=false] -o prompt.md`
    - Standalone Offline HTML / A4 PDF Dossier (or enriched `--format json` bundle via CLI):
      - MCP: `render_html_dossier({ report, programId?, theme?: "dark"|"light", profile?, autoRedact? })`
      - CLI: `node cli/bounty-studio.mjs render finding.clean.json --format html|pdf|json --program <id> --theme dark|light [--profile <profile.json>] [--redact] -o dossier.html|dossier.pdf|bundle.json`
-     - Note: CLI `--format pdf` requires `-o <output.pdf>` and local Chrome/Chromium (`CHROME_PATH`). CLI `render` only redacts when `--redact` is passed; MCP `render_*` auto-redacts by default (`autoRedact: true`).
+     - Note: CLI `--format pdf` requires `-o <output.pdf>` and local Chrome/Chromium (`CHROME_PATH`). CLI `render --format prompt` auto-redacts by default (pass `--redact=false` to disable), while `md|html|pdf|json` require `--redact`; MCP `render_*` auto-redacts by default (`autoRedact: true`).
 
 ## Strict Report Quality Rules (First-Pass Strict Lint)
 

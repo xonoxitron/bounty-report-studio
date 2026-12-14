@@ -10,8 +10,8 @@ import { fileURLToPath } from 'node:url';
 import { calculateCVSS31, parseVector31 } from '../core/cvss31.mjs';
 import { PROGRAM_LIST, PROGRAMS, getProgram } from '../core/programs.mjs';
 import { BUILTIN_AVATARS, DEFAULT_PROFILE, PALETTES, PRESETS, VECTORS, VERSION, createReportFromPreset } from '../core/presets.mjs';
-import { lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
-import { escMdCell, escMdCode, fenceFor, formatCodeHtml, renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
+import { GATE_ITEMS, lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
+import { escMdCell, escMdCode, fenceFor, formatCodeHtml, renderLlmPrompt, renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
 import { isSafeImageDataUrl, normalizeProfile, normalizeReport, sanitizeCodeLang, validateProfile, validateReport } from '../core/validate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -295,6 +295,93 @@ test('Markdown breakout hardening: lang injection, label newline, CR, backslash-
   assert.ok(emptyHtml.includes('No timeline entries recorded.'));
 });
 
+test('renderLlmPrompt: markdown/json modes, program override, default auto-redaction, includeRawSlot, dynamic fence & null safety', () => {
+  const dirty = createReportFromPreset('web_api', 'hackerone', DEFAULT_PROFILE);
+  const origProven = 'Leaked Authorization: Bearer syntheticPromptBearer1234567890abcd and eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.sigPrompt12345 and ghp_syntheticPromptGitHub1234567890abcd';
+  dirty.provenImpact = origProven;
+  dirty.pocs = [{
+    label: 'Nested Backtick PoC',
+    lang: 'bash',
+    code: 'echo "````nested fence````"\n```js\nconsole.log("x-api-key: syntheticPromptApiKey1234567890")\n```'
+  }];
+
+  const customProfile = {
+    ...DEFAULT_PROFILE,
+    name: 'Elena Vance',
+    handle: '@evance',
+    organization: 'Prism Research',
+    reportPrefix: 'PRISM'
+  };
+
+  // 1. Default Markdown mode + programIdOverride + auto-redaction ON by default + raw slot ON
+  const mdPrompt = renderLlmPrompt(dirty, customProfile, 'google_ai_vrp');
+  assert.ok(mdPrompt.startsWith('# BOUNTY REPORT STUDIO — LLM / AGENT VULNERABILITY DISCLOSURE PROMPT'));
+  assert.ok(mdPrompt.includes('**Output Mode:** `MARKDOWN`'));
+  assert.ok(mdPrompt.includes('ENABLED (4 secret(s) scrubbed)'), 'Expected 4 scrubbed secrets in status header');
+  assert.ok(mdPrompt.includes('Google AI VRP') && mdPrompt.includes('`google_ai_vrp`'));
+  assert.ok(mdPrompt.includes(PROGRAMS.google_ai_vrp.payoutMultipliers[0]));
+  assert.ok(mdPrompt.includes(PROGRAMS.google_ai_vrp.rejectionTraps[0]));
+  assert.ok(mdPrompt.includes('Elena Vance') && mdPrompt.includes('`@evance`') && mdPrompt.includes('`PRISM`'));
+  assert.ok(mdPrompt.includes(`16. ${GATE_ITEMS[15]}`), 'All 16 GATE_ITEMS must be embedded');
+  assert.ok(!mdPrompt.includes('syntheticPrompt'), 'Default redact: true must scrub all live secrets');
+  assert.ok(mdPrompt.includes('<REDACTED_TOKEN>'));
+  assert.ok(mdPrompt.includes('<REDACTED_JWT>'));
+  assert.ok(mdPrompt.includes('<REDACTED_API_KEY>'));
+  assert.ok(mdPrompt.includes('## RAW FINDING NOTES & EVIDENCE TO TRANSFORM'));
+  assert.ok(mdPrompt.includes('<<< PASTE YOUR RAW NOTES, HTTP TRACES, CRASH DUMPS, CODE SNIPPETS, OR AGENT LOGS HERE >>>'));
+  // Must NOT mutate caller's report
+  assert.equal(dirty.provenImpact, origProven, 'renderLlmPrompt must not mutate input report');
+  assert.equal(dirty.programId, 'hackerone', 'renderLlmPrompt must not mutate input report.programId');
+
+  // Dynamic outer fence must strictly exceed inner backticks (inner PoC has 4 backticks -> renderMarkdown uses 5 -> outer uses 6)
+  const mdFenceMatch = mdPrompt.match(/\n(`{4,})markdown\n([\s\S]*?)\n\1(?:\n|$)/);
+  assert.ok(mdFenceMatch, 'Markdown reference template must be wrapped in a matching dynamic fence');
+  assert.ok(mdFenceMatch[1].length >= 6, `Expected outer fence >= 6 backticks for nested 4-tick PoC, got ${mdFenceMatch[1].length}`);
+  assert.ok(mdFenceMatch[2].includes('# ' + dirty.title), 'Reference template must contain rendered report markdown');
+
+  // 2. JSON mode + includeRawSlot: false + programIdOverride ('immunefi')
+  const jsonPrompt = renderLlmPrompt(dirty, customProfile, 'immunefi', {
+    mode: 'json',
+    includeRawSlot: false
+  });
+  assert.ok(jsonPrompt.includes('**Output Mode:** `JSON`'));
+  assert.ok(jsonPrompt.includes('Immunefi'));
+  assert.ok(!jsonPrompt.includes('## RAW FINDING NOTES & EVIDENCE TO TRANSFORM'));
+  assert.ok(!jsonPrompt.includes('<<< PASTE YOUR RAW'));
+  assert.ok(!jsonPrompt.includes('syntheticPrompt'), 'JSON mode must also auto-redact by default');
+  const jsonFenceMatch = jsonPrompt.match(/\n(`{4,})json\n([\s\S]*?)\n\1(?:\n|$)/);
+  assert.ok(jsonFenceMatch, 'JSON reference template must be wrapped in a matching dynamic fence');
+  assert.ok(jsonFenceMatch[1].length >= 5, `Expected JSON outer fence >= 5 backticks, got ${jsonFenceMatch[1].length}`);
+  const parsedTpl = JSON.parse(jsonFenceMatch[2]);
+  assert.equal(parsedTpl.programId, 'immunefi');
+  assert.equal(validateReport(parsedTpl).valid, true);
+
+  // 3. Explicit redact: false preserves raw secrets and warns DISABLED
+  const unredacted = renderLlmPrompt(dirty, DEFAULT_PROFILE, 'hackerone', { redact: false });
+  assert.ok(unredacted.includes('DISABLED (verify zero live secrets before sharing externally)'));
+  assert.ok(unredacted.includes('syntheticPromptBearer1234567890abcd'));
+
+  // 4. Null, undefined, array, prototype-key & invalid-option resilience (must never throw)
+  const fromNull = renderLlmPrompt(null);
+  assert.ok(fromNull.includes('# BOUNTY REPORT STUDIO'));
+  assert.ok(fromNull.includes('**Output Mode:** `MARKDOWN`'));
+  assert.ok(fromNull.includes('HackerOne'));
+
+  const fromMalformed = renderLlmPrompt(
+    { steps: 'not-an-array', pocs: 42, cvss: null, programId: 'constructor' },
+    null,
+    '__proto__',
+    null
+  );
+  assert.ok(fromMalformed.includes('HackerOne'));
+  assert.ok(fromMalformed.includes('**Output Mode:** `MARKDOWN`'));
+
+  const fromBadMode = renderLlmPrompt(dirty, [], 'hackerone', { mode: 'xml', redact: 'not-false', includeRawSlot: 'not-false' });
+  assert.ok(fromBadMode.includes('**Output Mode:** `MARKDOWN`'), 'Invalid mode must fall back to markdown');
+  assert.ok(!fromBadMode.includes('syntheticPrompt'), 'Non-false redact must default to true');
+  assert.ok(fromBadMode.includes('<<< PASTE YOUR RAW'), 'Non-false includeRawSlot must default to true');
+});
+
 test('OpenAI Bug Bounty numeric >=50% reproducibility check & version validation', () => {
   const rep = createReportFromPreset('ai_agentic', 'openai_bounty', DEFAULT_PROFILE);
   rep.reproRate = '25% (1/4 trials)';
@@ -342,6 +429,45 @@ test('CLI end-to-end: --version precedence, --, --bool=false, unknown flags, --p
     });
     assert.equal(pipeRes.status, 0, pipeRes.stderr);
     assert.ok(pipeRes.stdout.includes('Bugcrowd'));
+
+    // CLI render --format prompt: STDIN piping, default auto-redaction, --prompt-mode json, --raw-slot=false, --redact=false & exit 2 errors
+    const dirtyObj = JSON.parse(stdinData);
+    dirtyObj.provenImpact = 'Captured Authorization: Bearer syntheticCliPromptToken1234567890abcd and ghp_syntheticCliGitHubKey1234567890abcd';
+    const dirtyJson = JSON.stringify(dirtyObj);
+
+    const promptPipe = spawnSync(process.execPath, [CLI, 'render', '--format', 'prompt', '--program', 'openai_bounty', '-'], {
+      input: dirtyJson,
+      encoding: 'utf8'
+    });
+    assert.equal(promptPipe.status, 0, promptPipe.stderr);
+    assert.ok(promptPipe.stdout.includes('# BOUNTY REPORT STUDIO'));
+    assert.ok(promptPipe.stdout.includes('OpenAI Safety & Security Bug Bounty'));
+    assert.ok(promptPipe.stdout.includes('**Output Mode:** `MARKDOWN`'));
+    assert.ok(promptPipe.stdout.includes('<<< PASTE YOUR RAW'));
+    assert.ok(!promptPipe.stdout.includes('syntheticCliPromptToken'), 'CLI --format prompt must auto-redact by default');
+    assert.ok(!promptPipe.stdout.includes('syntheticCliGitHubKey'), 'CLI --format prompt must scrub API keys by default');
+    assert.ok(promptPipe.stderr.includes('Auto-redacted 2 secret(s) prior to prompt render.'), 'Expected redaction stderr summary');
+
+    const promptJsonNoSlot = spawnSync(process.execPath, [CLI, 'render', '--format', 'prompt', '--prompt-mode', 'json', '--raw-slot=false', '-'], {
+      input: dirtyJson,
+      encoding: 'utf8'
+    });
+    assert.equal(promptJsonNoSlot.status, 0, promptJsonNoSlot.stderr);
+    assert.ok(promptJsonNoSlot.stdout.includes('**Output Mode:** `JSON`'));
+    assert.ok(!promptJsonNoSlot.stdout.includes('<<< PASTE YOUR RAW'));
+    assert.ok(!promptJsonNoSlot.stdout.includes('syntheticCliPromptToken'));
+
+    const promptUnredacted = spawnSync(process.execPath, [CLI, 'render', '--format', 'prompt', '--redact=false', '-'], {
+      input: dirtyJson,
+      encoding: 'utf8'
+    });
+    assert.equal(promptUnredacted.status, 0, promptUnredacted.stderr);
+    assert.ok(promptUnredacted.stdout.includes('syntheticCliPromptToken1234567890abcd'), '--redact=false must disable prompt redaction');
+    assert.ok(promptUnredacted.stdout.includes('DISABLED (verify zero live secrets'));
+
+    // Invalid --prompt-mode and --raw-slot values must exit 2
+    assert.equal(spawnSync(process.execPath, [CLI, 'render', '--format', 'prompt', '--prompt-mode', 'yaml', tmpFile], { encoding: 'utf8' }).status, 2);
+    assert.equal(spawnSync(process.execPath, [CLI, 'render', '--format', 'prompt', '--raw-slot=maybe', tmpFile], { encoding: 'utf8' }).status, 2);
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
@@ -391,8 +517,10 @@ test('CLI serve hardening: ephemeral --port 0, security headers, 405 POST, 403 b
 
 test('MCP STDIO server: JSON-RPC batch, error codes, multi-header Content-Length, protocol negotiation & HTML programId', async () => {
   const sample = createReportFromPreset('web_api', 'hackerone', DEFAULT_PROFILE);
+  const dirtySample = structuredClone(sample);
+  dirtySample.provenImpact = 'Observed Authorization: Bearer syntheticMcpPromptToken1234567890abcd during canary check.';
 
-  // 1. Newline-delimited JSON-RPC + batch + protocol error codes (-32600, -32601, -32602, -32002)
+  // 1. Newline-delimited JSON-RPC + batch + protocol error codes (-32600, -32601, -32602, -32002) + render_llm_prompt
   const requests = [
     { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-03-26' } },
     { jsonrpc: '2.0', method: 'notifications/initialized' },
@@ -405,7 +533,13 @@ test('MCP STDIO server: JSON-RPC batch, error codes, multi-header Content-Length
     { jsonrpc: '2.0', id: 8, method: 'resources/read', params: { uri: 'bounty://does-not-exist' } },
     { jsonrpc: '2.0', id: 9, method: 12345 },
     [],
-    [{ jsonrpc: '2.0', id: 10, method: 'ping' }, { jsonrpc: '2.0', id: 11, method: 'resources/list' }]
+    [{ jsonrpc: '2.0', id: 10, method: 'ping' }, { jsonrpc: '2.0', id: 11, method: 'resources/list' }],
+    { jsonrpc: '2.0', id: 12, method: 'tools/call', params: { name: 'render_llm_prompt', arguments: { report: dirtySample, programId: 'google_ai_vrp', mode: 'markdown' } } },
+    { jsonrpc: '2.0', id: 13, method: 'tools/call', params: { name: 'render_llm_prompt', arguments: { report: sample, programId: 'immunefi', mode: 'json', includeRawSlot: false } } },
+    { jsonrpc: '2.0', id: 14, method: 'tools/call', params: { name: 'render_llm_prompt', arguments: { report: sample, mode: 'xml' } } },
+    { jsonrpc: '2.0', id: 15, method: 'tools/call', params: { name: 'render_llm_prompt', arguments: { report: sample, programId: 'constructor' } } },
+    { jsonrpc: '2.0', id: 16, method: 'tools/call', params: { name: 'render_llm_prompt', arguments: { report: sample, autoRedact: 'false' } } },
+    { jsonrpc: '2.0', id: 17, method: 'tools/call', params: { name: 'render_llm_prompt', arguments: { report: sample, includeRawSlot: 0 } } }
   ];
   const res1 = spawnSync(process.execPath, [MCP], {
     input: requests.map(r => JSON.stringify(r)).join('\n') + '\n',
@@ -413,10 +547,11 @@ test('MCP STDIO server: JSON-RPC batch, error codes, multi-header Content-Length
   });
   assert.equal(res1.status, 0, res1.stderr);
   const lines = res1.stdout.trim().split('\n').map(l => JSON.parse(l));
-  assert.equal(lines.length, 11);
+  assert.equal(lines.length, 17);
   assert.equal(lines[0].result.protocolVersion, '2025-03-26');
   assert.equal(lines[0].result.serverInfo.version, VERSION);
-  assert.equal(lines[1].result.tools.length, 7);
+  assert.equal(lines[1].result.tools.length, 8);
+  assert.ok(lines[1].result.tools.some(t => t.name === 'render_llm_prompt'), 'tools/list must expose render_llm_prompt');
   assert.equal(lines[2].result.isError, true);
   assert.equal(lines[3].result.isError, true);
   assert.ok(lines[4].result.content[0].text.includes('MSRC'), 'MCP render_html_dossier must honor programId');
@@ -426,6 +561,24 @@ test('MCP STDIO server: JSON-RPC batch, error codes, multi-header Content-Length
   assert.equal(lines[8].error.code, -32600, 'Non-string method must return -32600');
   assert.equal(lines[9].error.code, -32600, 'Empty batch array must return -32600');
   assert.ok(Array.isArray(lines[10]) && lines[10].length === 2, 'Valid batch must return JSON array');
+
+  const mcpMdPrompt = lines[11].result.content[0].text;
+  assert.equal(lines[11].result.isError, undefined);
+  assert.ok(mcpMdPrompt.includes('Google AI VRP'));
+  assert.ok(mcpMdPrompt.includes('**Output Mode:** `MARKDOWN`'));
+  assert.ok(!mcpMdPrompt.includes('syntheticMcpPromptToken'), 'MCP render_llm_prompt must auto-redact by default');
+  assert.ok(mcpMdPrompt.includes('<REDACTED_TOKEN>'));
+
+  const mcpJsonPrompt = lines[12].result.content[0].text;
+  assert.equal(lines[12].result.isError, undefined);
+  assert.ok(mcpJsonPrompt.includes('Immunefi'));
+  assert.ok(mcpJsonPrompt.includes('**Output Mode:** `JSON`'));
+  assert.ok(!mcpJsonPrompt.includes('<<< PASTE YOUR RAW'));
+
+  assert.equal(lines[13].result.isError, true, 'Invalid mode must return { isError: true }');
+  assert.equal(lines[14].result.isError, true, 'Invalid programId must return { isError: true }');
+  assert.equal(lines[15].result.isError, true, 'Non-boolean autoRedact must return { isError: true }');
+  assert.equal(lines[16].result.isError, true, 'Non-boolean includeRawSlot must return { isError: true }');
 
   // 2. Multi-header (Content-Type BEFORE Content-Length) + split mid-UTF8 4-byte emoji
   const child = spawn(process.execPath, [MCP], { stdio: ['pipe', 'pipe', 'pipe'] });
@@ -478,11 +631,12 @@ test('Built dist/bounty-report-studio.html enforces strict SHA-256 script-src CS
   assert.ok(html.includes('data:font/woff2;base64,'));
   assert.ok(html.includes('body[data-mode="edit"] .preview-pane,.preview-pane{display:block !important'));
   assert.ok(html.includes('<optgroup label="AI / Agentic VRP">'));
+  assert.ok(html.includes('id="btnCopyPrompt"'), 'Built Web Studio must include Copy Prompt button');
   assert.ok(html.includes('aria-selected="true"'));
   assert.ok(html.includes(`v${VERSION}`));
 });
 
-test('Documentation link integrity across all Markdown docs and README docs/* hub coverage', () => {
+test('Documentation link & README media integrity across all Markdown docs and 8-guide docs/* hub coverage', () => {
   const stripInlineCode = line => {
     let out = '';
     let i = 0;
@@ -542,17 +696,39 @@ test('Documentation link integrity across all Markdown docs and README docs/* hu
     return targets;
   };
 
+  const extractHtmlMediaTargets = md => {
+    const cleaned = stripMarkdownCode(md);
+    const targets = [];
+    const imgSrcRe = /<img\b[^>]*?\bsrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+    const sourceSrcsetRe = /<source\b[^>]*?\bsrcset\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi;
+    for (const m of cleaned.matchAll(imgSrcRe)) {
+      const val = (m[1] ?? m[2] ?? m[3] ?? '').trim();
+      if (val) targets.push(val);
+    }
+    for (const m of cleaned.matchAll(sourceSrcsetRe)) {
+      const rawSet = (m[1] ?? m[2] ?? m[3] ?? '').trim();
+      for (const candidate of rawSet.split(',')) {
+        const url = candidate.trim().split(/\s+/)[0];
+        if (url) targets.push(url);
+      }
+    }
+    return targets;
+  };
+
   const docsDir = path.join(ROOT, 'docs');
   const skillsDir = path.join(ROOT, 'agent-skills');
   const docFiles = fs.readdirSync(docsDir).filter(f => f.endsWith('.md')).sort();
   const skillFiles = fs.readdirSync(skillsDir).filter(f => f.endsWith('.md')).sort();
-  assert.ok(docFiles.length > 0, 'Expected at least one docs/*.md file');
+  assert.equal(docFiles.length, 8, `Expected 8 docs/*.md guides, found ${docFiles.length}: ${docFiles.join(', ')}`);
+  assert.ok(docFiles.includes('HOW_TO_GUIDES.md'), 'Expected docs/HOW_TO_GUIDES.md in docs/');
 
   const mdFiles = [
     path.join(ROOT, 'README.md'),
     path.join(ROOT, 'CONTRIBUTING.md'),
+    path.join(ROOT, 'CODE_OF_CONDUCT.md'),
     path.join(ROOT, 'SECURITY.md'),
     path.join(ROOT, 'CHANGELOG.md'),
+    path.join(ROOT, '.github', 'PULL_REQUEST_TEMPLATE.md'),
     ...docFiles.map(f => path.join(docsDir, f)),
     ...skillFiles.map(f => path.join(skillsDir, f))
   ];
@@ -588,12 +764,40 @@ test('Documentation link integrity across all Markdown docs and README docs/* hu
     }
   }
 
+  // Verify every local <img src="..."> and <source srcset="..."> path in README.md resolves to a real file
+  const readmeRaw = fs.readFileSync(readmePath, 'utf8');
+  const brokenMedia = [];
+  let localReadmeMediaCount = 0;
+  for (const rawMedia of extractHtmlMediaTargets(readmeRaw)) {
+    if (rawMedia.startsWith('#') || rawMedia.startsWith('//') || /^[a-z][a-z0-9+.-]*:/i.test(rawMedia)) continue;
+    const withoutHash = rawMedia.split('#')[0].split('?')[0];
+    if (!withoutHash) continue;
+    localReadmeMediaCount++;
+    let decoded;
+    try {
+      decoded = decodeURIComponent(withoutHash);
+    } catch (_) {
+      brokenMedia.push(`README.md media -> ${rawMedia} (invalid URI encoding)`);
+      continue;
+    }
+    const resolved = path.resolve(ROOT, decoded);
+    if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) {
+      brokenMedia.push(`README.md media -> ${rawMedia} (escapes repository root)`);
+      continue;
+    }
+    if (!fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+      brokenMedia.push(`README.md media -> ${rawMedia}`);
+    }
+  }
+
+  assert.ok(localReadmeMediaCount >= 6, `Expected >=6 local <img src>/<source srcset> refs in README.md, found ${localReadmeMediaCount}`);
+  assert.deepEqual(brokenMedia, [], `Broken README.md HTML media paths:\n  ${brokenMedia.join('\n  ')}`);
   assert.deepEqual(broken, [], `Broken relative Markdown links:\n  ${broken.join('\n  ')}`);
 
   const missingInReadme = docFiles.filter(f => !readmeResolvedTargets.has(path.join(docsDir, f)));
   assert.deepEqual(
     missingInReadme,
     [],
-    `README.md must link every docs/*.md file; missing: ${missingInReadme.join(', ')}`
+    `README.md must link all ${docFiles.length} docs/*.md files; missing: ${missingInReadme.join(', ')}`
   );
 });

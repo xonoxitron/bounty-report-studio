@@ -1,6 +1,6 @@
 # CLI Reference (`bounty-studio`)
 
-Complete command, flag, exit-code, piping, PDF-export, and local-server reference for the **Bounty Report Studio v1.1.1** CLI ([`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs)).
+Complete command, flag, exit-code, piping, PDF-export, and local-server reference for the **Bounty Report Studio v1.2.0** CLI ([`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs)).
 
 - **Runtime:** Node.js `>= 18.0.0`, zero external runtime dependencies.
 - **Binaries:** `bounty-studio` (CLI) and `bounty-studio-mcp` (STDIO MCP server) declared in [`package.json`](../package.json).
@@ -61,15 +61,15 @@ The parser in [`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs) enforces stric
 
 | Syntax | Supported Flags | Behavior |
 | :--- | :--- | :--- |
-| Boolean flags | `--json`, `--strict`, `--redact`, `--json-report`, `--help` (`-h`), `--version` (`-v`) | Bare `--flag` sets `true`. Explicit `--flag=true` or `--flag=false` is supported. Any other value after `=` (for example `--strict=yes`) exits with code `2`. Boolean flags never consume a following positional argument. |
-| Value flags | `--preset`, `--program`, `--profile`, `--format`, `--theme`, `--port`, `--out` (`-o`) | Accepts `--flag <value>` or `--flag=<value>`. In space-separated form (`--flag <value>` or `-o <path>`), the value must be non-empty and must not start with `-`. In `=` form (`--flag=<value>`), the value must be non-empty. `-o` accepts space-separated syntax only. |
+| Boolean flags | `--json`, `--strict`, `--redact`, `--raw-slot`, `--json-report`, `--help` (`-h`), `--version` (`-v`) | Bare `--flag` sets `true`. Explicit `--flag=true` or `--flag=false` is supported. Any other value after `=` (for example `--strict=yes` or `--raw-slot=no`) exits with code `2`. Boolean flags never consume a following positional argument. |
+| Value flags | `--preset`, `--program`, `--profile`, `--format`, `--prompt-mode`, `--theme`, `--port`, `--out` (`-o`) | Accepts `--flag <value>` or `--flag=<value>`. In space-separated form (`--flag <value>` or `-o <path>`), the value must be non-empty and must not start with `-`. In `=` form (`--flag=<value>`), the value must be non-empty. `-o` accepts space-separated syntax only. |
 | End-of-options | `--` | Stops flag parsing; every subsequent token is treated as a positional argument (useful for filenames starting with `-`, such as `lint --strict -- -finding.json`). |
 | STDIN token | `-` | Treated as a positional argument (not a flag) indicating `STDIN` on `redact`, `lint`, and `render`. |
 | Unknown flags | Any unrecognized `--*` or `-*` | Immediately exits with code `2`. |
 
 ### Global Precedence
 
-1. **Version (`-v`, `--version`, `version`)** is evaluated first and prints `1.1.1` to `STDOUT` with exit code `0`, even when combined with another subcommand (for example `node cli/bounty-studio.mjs init --version`).
+1. **Version (`-v`, `--version`, `version`)** is evaluated first and prints `1.2.0` to `STDOUT` with exit code `0`, even when combined with another subcommand (for example `node cli/bounty-studio.mjs init --version`).
 2. **Help (`-h`, `--help`, `help`, or no arguments)** is evaluated second and prints CLI usage to `STDOUT` with exit code `0`.
 3. **Unknown subcommands** exit with code `2`.
 
@@ -83,7 +83,7 @@ Flags may be placed before or after the subcommand and positional file argument 
 | :--- | :--- | :--- |
 | `0` | Success | Command completed cleanly. For `lint`: schema valid, zero secret blockers (`passed === true`), and zero warnings when `--strict` is set (`strictPassed === true`). For `serve`: graceful `SIGINT`/`SIGTERM` shutdown. For `mcp`: child server exited `0`. |
 | `1` | Gate, validation, or runtime failure | `lint` schema/blocker/strict-warning failure; `render` schema validation failure or Chrome headless PDF failure; `cvss` invalid CVSS v3.1 vector string; `redact --json-report` non-object JSON; invalid `--profile` JSON; unreadable file or malformed JSON; `serve` missing `dist/bounty-report-studio.html` or bind error (`EADDRINUSE`); `mcp` spawn failure, signal termination, or non-zero child exit (child exit code is forwarded when available). |
-| `2` | CLI usage or prerequisite error | Unknown command or flag; missing value for `-o`/value flag; invalid `--bool=<val>` (not `true`/`false`); unknown `--preset`, `--program`, `--format`, `--theme`, or `schema` target; invalid `--port` (outside integer `0..65535`); missing vector on `cvss`; no file and interactive TTY `STDIN` on `redact`/`lint`/`render`; `render --format pdf` missing `-o` or missing local Chrome/Chromium binary. |
+| `2` | CLI usage or prerequisite error | Unknown command or flag; missing value for `-o`/value flag; invalid `--bool=<val>` (not `true`/`false`); unknown `--preset`, `--program`, `--format`, `--prompt-mode`, `--theme`, or `schema` target; invalid `--port` (outside integer `0..65535`); missing vector on `cvss`; no file and interactive TTY `STDIN` on `redact`/`lint`/`render`; `render --format pdf` missing `-o` or missing local Chrome/Chromium binary. |
 
 ---
 
@@ -91,8 +91,8 @@ Flags may be placed before or after the subcommand and positional file argument 
 
 - **Input (`[file|-]`):** `redact`, `lint`, and `render` accept a file path, `-`, or no file argument when data is piped on `STDIN`.
 - **Interactive TTY Guard:** If no file path is given (or `-` is passed) and `process.stdin.isTTY` is true, the CLI exits immediately with code `2` rather than hanging.
-- **Clean `STDOUT`:** Generated JSON, Markdown, HTML, schemas, and `--json` lint output are written cleanly to `STDOUT` whenever `-o` / `--out` is omitted.
-- **Diagnostic `STDERR`:** Status lines (`Wrote <path> (<bytes> bytes)`, `Redacted <N> sensitive pattern(s)...`, `Auto-redacted <N> secret(s) prior to render.`) and error messages always write to `STDERR` so pipelines stay machine-parseable.
+- **Clean `STDOUT`:** Generated JSON, Markdown, LLM prompts, HTML, schemas, and `--json` lint output are written cleanly to `STDOUT` whenever `-o` / `--out` is omitted.
+- **Diagnostic `STDERR`:** Status lines (`Wrote <path> (<bytes> bytes)`, `Redacted <N> sensitive pattern(s)...`, `Auto-redacted <N> secret(s) prior to render.`, `Auto-redacted <N> secret(s) prior to prompt render.`) and error messages always write to `STDERR` so pipelines stay machine-parseable.
 - **Auto-mkdir on `-o` / `--out`:** Parent directories for the output path are created automatically (`fs.mkdirSync(..., { recursive: true })`).
 
 ```bash
@@ -113,13 +113,13 @@ node cli/bounty-studio.mjs init --preset web_api --program hackerone \
 | [`cvss`](#cvss) | Compute FIRST.org CVSS v3.1 score and platform mappings | *(positional vector)* |
 | [`redact`](#redact) | Scrub credentials from plain text or finding JSON | `--json-report`, `-o` |
 | [`lint`](#lint) | Validate schema + run secret, tone, and program triage gate | `--program`, `--strict`, `--json` |
-| [`render`](#render) | Compile finding JSON to Markdown, HTML, A4 PDF, or enriched JSON | `--format`, `--program`, `--theme`, `--profile`, `--redact`, `-o` |
+| [`render`](#render) | Compile finding JSON to Markdown, HTML, A4 PDF, enriched JSON, or LLM prompt | `--format`, `--program`, `--theme`, `--prompt-mode`, `--raw-slot`, `--profile`, `--redact`, `-o` |
 | [`programs`](#programs) | List all 12 supported bug bounty platform adapters | `--json` |
 | [`presets`](#presets) | List all 6 domain presets | `--json` |
 | [`schema`](#schema) | Print strict JSON Schema (`report` or `profile`) | *(positional `report\|profile`)* |
 | [`serve`](#serve) | Launch hardened loopback-only Web Studio server | `--port` |
 | [`mcp`](#mcp) | Start native STDIO MCP server | *(none)* |
-| [`version`](#version) | Print version (`1.1.1`) | `-v`, `--version` |
+| [`version`](#version) | Print version (`1.2.0`) | `-v`, `--version` |
 
 ---
 
@@ -260,28 +260,31 @@ node cli/bounty-studio.mjs lint --program google_ai_vrp --strict=true --json -- 
 
 ### `render`
 
-Compile a finding JSON into platform-native Markdown, a zero-JS standalone HTML dossier, an A4 PDF, or an enriched JSON bundle.
+Compile a finding JSON into platform-native Markdown, a zero-JS standalone HTML dossier, an A4 PDF, an enriched JSON bundle, or a paste-ready, auto-redacted LLM vulnerability disclosure prompt.
 
 ```text
-bounty-studio render [file|-] [--format md|html|pdf|json] [--program <id>] [--theme dark|light] [--profile <file.json>] [--redact] [-o <out>]
+bounty-studio render [file|-] [--format md|html|pdf|json|prompt] [--program <id>] [--theme dark|light] [--prompt-mode markdown|json] [--raw-slot=false] [--profile <file.json>] [--redact|--redact=false] [-o <out>]
 ```
 
 | Flag | Default | Allowed Values / Notes |
 | :--- | :--- | :--- |
-| `--format <fmt>` | `md` | `md` (alias `markdown`), `html`, `pdf`, `json`. Unknown values exit `2`. |
-| `--program <id>` | `report.programId` | Overrides `report.programId` across **all** formats (`md`, `html`, `pdf`, and `json`), updating program badges, severity mappings, metadata rows, and collapsible code behavior. Unknown IDs exit `2`. |
+| `--format <fmt>` | `md` | `md` (alias `markdown`), `html`, `pdf`, `json`, `prompt`. Unknown values exit `2`. |
+| `--program <id>` | `report.programId` | Overrides `report.programId` across **all** formats (`md`, `html`, `pdf`, `json`, and `prompt`), updating program badges, severity mappings, metadata rows, payout multipliers, rejection traps, and collapsible code behavior. Unknown IDs exit `2`. |
 | `--theme <mode>` | `dark` | `dark` (Obsidian Dark) or `light` (Boardroom Light). Applies to `html` and `pdf`. Unknown values exit `2`. |
-| `--profile <file>` | `DEFAULT_PROFILE` | Researcher branding JSON (validated & normalized before render). |
-| `--redact` | `false` | Runs `redactReport()` **before** schema validation and rendering; logs count to `STDERR` if `> 0`. Accepts `--redact=true\|false`. |
+| `--prompt-mode <mode>` | `markdown` | `markdown` or `json` (case-insensitive). Applies to `--format prompt`: `markdown` embeds the complete styled Markdown report template; `json` embeds the normalized JSON template conforming to `schema/report.schema.json`. Unknown values exit `2`. |
+| `--raw-slot` | `true` | Boolean (`--raw-slot=true\|false`). Applies to `--format prompt`: includes the `## RAW FINDING NOTES & EVIDENCE TO TRANSFORM` paste-slot marker by default; pass `--raw-slot=false` to omit it. Non-boolean values exit `2`. |
+| `--profile <file>` | `DEFAULT_PROFILE` | Researcher branding JSON (validated & normalized before render; invalid profile exits `1`). |
+| `--redact` | `false` (`true` for `--format prompt`) | Boolean (`--redact=true\|false`). For `md`, `html`, `pdf`, and `json`, opt-in: runs `redactReport()` **before** schema validation and logs `Auto-redacted <N> secret(s) prior to render.` to `STDERR` if `> 0`. For `--format prompt`, **enabled by default** (`flags.redact !== false`) so live credentials are scrubbed automatically before pasting into external LLMs (logs `Auto-redacted <N> secret(s) prior to prompt render.` to `STDERR` if `> 0`); pass `--redact=false` to disable explicitly. |
 | `-o, --out <file>` | `STDOUT` | Output file path. **Required** when `--format pdf` (omitting exits `2`). |
 
 **Processing Pipeline:**
-1. Validates `--program` and `--theme`.
+1. Validates `--program`, `--format`, `--prompt-mode`, and `--theme` (invalid values exit `2`).
 2. Reads and parses finding JSON from `[file|-]`.
-3. If `--redact` is enabled, scrubs secrets before validation and export.
+3. For non-`prompt` formats, if `--redact` is enabled, scrubs secrets before validation and export.
 4. Validates finding JSON with `validateReport()` — invalid reports print schema errors to `STDERR` and exit `1`.
-5. Loads and validates `--profile` (if provided).
+5. Loads and validates `--profile` (if provided; invalid profiles exit `1`).
 6. Applies `--program` override to `effectiveReport` and renders the requested format:
+   - `prompt`: Paste-ready LLM / agent disclosure prompt (`renderLlmPrompt()`), auto-redacting secrets by default unless `--redact=false`, honoring `--prompt-mode markdown|json` and `--raw-slot=true|false`.
    - `md` / `markdown`: Platform-native Markdown (`renderMarkdown()`).
    - `html`: Zero-JS offline HTML dossier (`renderStandaloneHtml()`) with embedded `DotGothic16` WOFF2 font (from `studio/dotgothic16.woff2.b64` when present) and strict offline CSP.
    - `json`: Enriched bundle `{ report, cvss, lint, program }` (where `program` is the adapter's display name).
@@ -291,6 +294,14 @@ bounty-studio render [file|-] [--format md|html|pdf|json] [--program <id>] [--th
 # Platform Markdown via STDIN -> STDOUT
 cat agent-skills/prompt-templates/example-finding.json \
   | node cli/bounty-studio.mjs render --program hackerone --format md -
+
+# Paste-ready, auto-redacted LLM prompt + styled Markdown report template
+node cli/bounty-studio.mjs render agent-skills/prompt-templates/example-finding.json \
+  --format prompt --program google_ai_vrp -o prompt.md
+
+# Pipe a preset straight into a strict JSON-mode LLM prompt without the raw paste slot
+node cli/bounty-studio.mjs init --preset web_api \
+  | node cli/bounty-studio.mjs render --format prompt --prompt-mode json --raw-slot=false -
 
 # Standalone zero-JS Light HTML dossier with auto-redaction and custom program
 node cli/bounty-studio.mjs render agent-skills/prompt-templates/example-finding.json \
@@ -426,7 +437,7 @@ If `dist/bounty-report-studio.html` does not exist, `serve` exits with code `1` 
 | Path | Status | Content-Type / Response |
 | :--- | :--- | :--- |
 | `/`, `/index.html`, `/bounty-report-studio.html` | `200 OK` | `text/html; charset=utf-8` (fresh read of `dist/bounty-report-studio.html`; `500` if unreadable) |
-| `/health` | `200 OK` | `application/json; charset=utf-8` (`{"status":"ok","version":"1.1.1"}`) |
+| `/health` | `200 OK` | `application/json; charset=utf-8` (`{"status":"ok","version":"1.2.0"}`) |
 | `/favicon.ico` | `204 No Content` | Empty body |
 | Any other path | `404 Not Found` | `text/plain; charset=utf-8` (`Not Found`) |
 
@@ -451,13 +462,13 @@ bounty-studio mcp
 ```
 
 - Forwards `SIGINT` and `SIGTERM` to the child process and mirrors its exit status (`0` on clean exit, child exit code or `1` on signal/spawn error).
-- See [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) for host configs (Claude Code, Claude Desktop, Cursor, Codex, Antigravity, Windsurf), all 7 tools, 3 resources, and framing/error contracts.
+- See [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) for host configs (Claude Code, Claude Desktop, Cursor, Codex, Antigravity, Windsurf), all 8 tools, 3 resources, and framing/error contracts.
 
 ---
 
 ### `version`
 
-Print the installed CLI version (`1.1.1`) to `STDOUT` and exit `0`.
+Print the installed CLI version (`1.2.0`) to `STDOUT` and exit `0`.
 
 ```bash
 node cli/bounty-studio.mjs version

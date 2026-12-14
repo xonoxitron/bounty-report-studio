@@ -1,9 +1,9 @@
 # Agentic Workflows (MCP Server, CLI Piping & Structured Outputs)
 
-Bounty Report Studio (`v1.1.1`) is engineered from the ground up to operate **both manually (offline Web Studio) and autonomously inside AI security agent pipelines** using zero external runtime dependencies (Node.js `>= 18`).
+Bounty Report Studio (`v1.2.0`) is engineered from the ground up to operate **both manually (offline Web Studio) and autonomously inside AI security agent pipelines** using zero external runtime dependencies (Node.js `>= 18`).
 
 - [1. Native MCP Server Setup](#1-native-mcp-server-setup)
-- [2. MCP Tools Reference (7 Tools)](#2-mcp-tools-reference-7-tools)
+- [2. MCP Tools Reference (8 Tools)](#2-mcp-tools-reference-8-tools)
 - [3. MCP Resources Reference (3 Resources)](#3-mcp-resources-reference-3-resources)
 - [4. MCP Protocol and Error Contract](#4-mcp-protocol-and-error-contract)
 - [5. End-to-End CLI Pipeline (Agents and CI Gates)](#5-end-to-end-cli-pipeline-agents-and-ci-gates)
@@ -138,7 +138,7 @@ printf '%s\n' \
 
 ---
 
-## 2. MCP Tools Reference (7 Tools)
+## 2. MCP Tools Reference (8 Tools)
 
 Every successful `tools/call` returns an MCP `CallToolResult`:
 
@@ -149,7 +149,7 @@ Every successful `tools/call` returns an MCP `CallToolResult`:
 ```
 
 - Tools 1–5 return pretty-printed JSON inside `content[0].text`.
-- `render_markdown` and `render_html_dossier` return raw Markdown and standalone HTML strings directly inside `content[0].text`.
+- `render_markdown`, `render_html_dossier`, and `render_llm_prompt` return raw Markdown, standalone HTML, and paste-ready LLM prompt strings directly inside `content[0].text`.
 - Domain or argument validation errors inside a known tool return `{ "isError": true, "content": [{ "type": "text", "text": "<error message>" }] }` rather than a JSON-RPC protocol error.
 
 ### Quick Summary
@@ -163,6 +163,7 @@ Every successful `tools/call` returns an MCP `CallToolResult`:
 | `lint_report` | `report` | `programId` (`report.programId` or `"hackerone"`) | JSON schema + lint gate report |
 | `render_markdown` | `report` | `programId`, `profile` (`DEFAULT_PROFILE`), `autoRedact` (`true`) | Raw platform-native Markdown |
 | `render_html_dossier` | `report` | `programId`, `theme` (`"dark"`), `profile` (`DEFAULT_PROFILE`), `autoRedact` (`true`) | Raw standalone zero-JS HTML |
+| `render_llm_prompt` | `report` | `programId`, `profile` (`DEFAULT_PROFILE`), `mode` (`"markdown"`), `autoRedact` (`true`), `includeRawSlot` (`true`) | Raw paste-ready LLM prompt |
 
 Valid `programId` enum (12): `hackerone`, `bugcrowd`, `intigriti`, `yeswehack`, `google_vrp`, `google_ai_vrp`, `openai_bounty`, `anthropic_vrp`, `msrc`, `apple_bounty`, `immunefi`, `zdi_ghsa`. See [`PROGRAMS_MATRIX.md`](./PROGRAMS_MATRIX.md) for full adapter behavior.
 
@@ -344,6 +345,26 @@ Complete `<!doctype html>` document enforcing strict offline CSP (`default-src '
 
 ---
 
+### 2.8 `render_llm_prompt`
+
+Generate a self-contained, paste-ready, auto-redacted LLM / agent vulnerability disclosure prompt bundling target-program payout multipliers, rejection traps, 12 strict triage rules, the 16-point `GATE_ITEMS` checklist, active researcher branding, and a carefully styled Markdown or JSON report template.
+
+| Parameter | Type | Required | Default | Constraints |
+| :--- | :--- | :--- | :--- | :--- |
+| `report` | `object` | **Required** | — | Plain JSON finding object (baseline or in-progress finding passing `validateReport()`) |
+| `programId` | `string` | Optional | `report.programId` | Enum of 12 valid program IDs (`Object.keys(PROGRAMS)`); overrides target program rules and template adaptation |
+| `profile` | `object` | Optional | `DEFAULT_PROFILE` | Plain object conforming to [`schema/profile.schema.json`](../schema/profile.schema.json) |
+| `mode` | `string` | Optional | `"markdown"` | Enum: `"markdown"` (styled Markdown report template) or `"json"` (strict `schema/report.schema.json` JSON template) |
+| `autoRedact` | `boolean` | Optional | `true` | Strict boolean when provided; scrubs live secrets via `redactReport()` before embedding unless explicitly set to `false` |
+| `includeRawSlot` | `boolean` | Optional | `true` | Strict boolean when provided; appends `## RAW FINDING NOTES & EVIDENCE TO TRANSFORM` paste-slot marker unless set to `false` |
+
+**Return payload (`content[0].text`, raw prompt string):**
+Complete prompt starting with `# BOUNTY REPORT STUDIO — LLM / AGENT VULNERABILITY DISCLOSURE PROMPT` and wrapping the reference template inside a dynamically sized `fenceFor()` code fence so nested triple backticks never break the prompt.
+
+**Tool errors (`isError: true`):** Non-object `report`, unknown `programId` (`Object.hasOwn` checked), invalid `profile` (`"Profile errors: ..."`), `mode` other than `"markdown"`/`"json"`, non-boolean `autoRedact`, non-boolean `includeRawSlot`, or invalid `report` (`"Validation errors: ..."`).
+
+---
+
 ## 3. MCP Resources Reference (3 Resources)
 
 Discover via `resources/list` and read via `resources/read` with `params: { "uri": "<uri>" }`. Each read returns:
@@ -376,9 +397,9 @@ Reading an unknown URI returns JSON-RPC error **`-32002`** with `data: { "uri": 
 
 | Method | Response |
 | :--- | :--- |
-| `initialize` | `{ protocolVersion, capabilities: { tools: {}, resources: {} }, serverInfo: { name: "bounty-report-studio", version: "1.1.1" } }` |
+| `initialize` | `{ protocolVersion, capabilities: { tools: {}, resources: {} }, serverInfo: { name: "bounty-report-studio", version: "1.2.0" } }` |
 | `ping` | `{}` |
-| `tools/list` | `{ tools: [ ...7 tool definitions... ] }` |
+| `tools/list` | `{ tools: [ ...8 tool definitions... ] }` |
 | `tools/call` | `CallToolResult` (`{ content: [...] }` or `{ isError: true, content: [...] }`) |
 | `resources/list` | `{ resources: [ ...3 resource descriptors... ] }` |
 | `resources/read` | `{ contents: [{ uri, mimeType, text }] }` |
@@ -409,7 +430,7 @@ Reading an unknown URI returns JSON-RPC error **`-32002`** with `data: { "uri": 
 
 Bounty Report Studio strictly separates **recoverable tool-level errors** from **JSON-RPC transport/protocol errors**:
 
-- **Structured Tool Errors (`result.isError: true`):** Returned inside a normal JSON-RPC `result` when a known tool receives invalid domain input (e.g., unknown `preset`, unknown `programId`, malformed CVSS vector, missing `text`/`report` on `redact_secrets`, invalid `theme`, or report/profile schema validation failures on `render_*`). LLM agents can read `result.content[0].text` and retry without tearing down the MCP session.
+- **Structured Tool Errors (`result.isError: true`):** Returned inside a normal JSON-RPC `result` when a known tool receives invalid domain input (e.g., unknown `preset`, unknown `programId`, malformed CVSS vector, missing `text`/`report` on `redact_secrets`, invalid `theme`, invalid `mode` / non-boolean `autoRedact` or `includeRawSlot` on `render_llm_prompt`, or report/profile schema validation failures on `render_*`). LLM agents can read `result.content[0].text` and retry without tearing down the MCP session.
 - **JSON-RPC Protocol Errors (`error.code`):** Returned as a top-level JSON-RPC `error` object for framing, syntax, routing, or structural parameter failures:
 
 | JSON-RPC Code | Meaning | Triggered In `mcp/server.mjs` When |
@@ -444,6 +465,11 @@ cat finding.clean.json | node cli/bounty-studio.mjs render --program hackerone -
 
 # 5. Compile a standalone zero-JS Obsidian Dark HTML dossier (with optional --redact)
 node cli/bounty-studio.mjs render finding.clean.json --format html --theme dark --profile profile.json --redact -o dossier.html
+
+# 6. Export a paste-ready, auto-redacted LLM disclosure prompt (Markdown or strict JSON mode)
+node cli/bounty-studio.mjs render finding.clean.json --format prompt --program google_ai_vrp --profile profile.json -o prompt.md
+node cli/bounty-studio.mjs init --preset web_api \
+  | node cli/bounty-studio.mjs render --format prompt --prompt-mode json --raw-slot=false - -o prompt-json.md
 ```
 
 To export a full-bleed A4 PDF from CLI (requires local Chrome/Chromium or `CHROME_PATH` and `-o <file.pdf>`; see [`CLI_REFERENCE.md`](./CLI_REFERENCE.md)):
@@ -452,7 +478,7 @@ To export a full-bleed A4 PDF from CLI (requires local Chrome/Chromium or `CHROM
 node cli/bounty-studio.mjs render finding.clean.json --format pdf --theme light --profile profile.json -o dossier.pdf
 ```
 
-> **Redaction default difference (MCP vs. CLI):** MCP `render_markdown` and `render_html_dossier` run `redactReport()` **by default** (`autoRedact: true`). CLI `render` does **not** auto-redact unless you pass `--redact` or run `redact --json-report` beforehand.
+> **Redaction default difference (MCP vs. CLI):** MCP `render_markdown`, `render_html_dossier`, and `render_llm_prompt` all run `redactReport()` **by default** (`autoRedact: true`). In the CLI, `render --format prompt` also auto-redacts **by default** (pass `--redact=false` to disable), whereas `md`, `html`, `pdf`, and `json` only redact when you pass `--redact` or run `redact --json-report` beforehand.
 
 For direct Node.js library embedding (ESM), see [`API_REFERENCE.md`](./API_REFERENCE.md).
 
@@ -476,4 +502,4 @@ Use [`schema/report.schema.json`](../schema/report.schema.json) together with [`
 3. Seed a valid structure with `get_report_template` and verify exact CVSS math via `calculate_cvss31`.
 4. Populate all fields following [`agent-skills/SKILL.md`](../agent-skills/SKILL.md) and [`PLAYBOOK.md`](./PLAYBOOK.md) (impact-first title, explicit security boundary, proven vs. business impact split, deep root cause, atomic steps, concrete patch diff).
 5. Call `lint_report` (or `bounty-studio lint --strict`) and iterate until `schema.valid === true`, `errCount === 0`, and `warnCount === 0` (`strictPassed === true`).
-6. Compile final deliverables with `render_markdown` and/or `render_html_dossier` (or CLI `render`).
+6. Compile final deliverables with `render_markdown`, `render_html_dossier`, and/or `render_llm_prompt` (or CLI `render --format md|html|pdf|prompt`). For human-in-the-loop drafting inside any external LLM chat UI, generate a self-contained prompt directly with `render_llm_prompt` (MCP), `bounty-studio render --format prompt` (CLI), or the Web Studio's 1-click **`Copy Prompt`** button.

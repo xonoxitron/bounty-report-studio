@@ -281,7 +281,7 @@ const STUDIO_APP_JS = `
   const topbarEl = $('.topbar');
   function syncTopbarHeight() {
     if (topbarEl) {
-      document.documentElement.style.setProperty('--topbar-h', topbarEl.offsetHeight + 'px');
+      document.documentElement.style.setProperty('--topbar-h', Math.ceil(topbarEl.getBoundingClientRect().height) + 'px');
     }
   }
   if (typeof ResizeObserver !== 'undefined' && topbarEl) {
@@ -981,14 +981,61 @@ const STUDIO_APP_JS = `
     setTimeout(restore, 3000);
     window.print();
   });
+  async function copyTextToClipboard(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (_) {}
+    }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '-9999px';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    const prevFocus = document.activeElement;
+    ta.focus({ preventScroll: true });
+    ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (_) {}
+    let ok = false;
+    try {
+      ok = document.execCommand('copy');
+    } catch (_) {
+      ok = false;
+    }
+    ta.remove();
+    if (prevFocus && typeof prevFocus.focus === 'function' && document.contains(prevFocus)) {
+      prevFocus.focus({ preventScroll: true });
+    }
+    return ok;
+  }
   $('#btnCopyMd').addEventListener('click', async () => {
     const md = renderMarkdown(state, profile, state.programId);
-    try {
-      await navigator.clipboard.writeText(md);
+    const copied = await copyTextToClipboard(md);
+    if (copied) {
       warnIfSecretsPresent('Copied ' + getProgram(state.programId).shortName + ' Markdown');
-    } catch (_) {
+    } else {
       downloadFile(safeSlug() + '.md', md, 'text/markdown;charset=utf-8');
       warnIfSecretsPresent('Downloaded ' + safeSlug() + '.md');
+    }
+  });
+  $('#btnCopyPrompt').addEventListener('click', async () => {
+    const redCount = redactReport(state).replacements;
+    const promptText = renderLlmPrompt(state, profile, state.programId, { mode: 'markdown', redact: true, includeRawSlot: true });
+    const progShort = getProgram(state.programId).shortName;
+    const copied = await copyTextToClipboard(promptText);
+    if (copied) {
+      toast(redCount > 0
+        ? 'Copied LLM prompt (' + progShort + ') - ' + redCount + ' secret(s) auto-redacted'
+        : 'Copied paste-ready LLM prompt (' + progShort + ')');
+    } else {
+      downloadFile(safeSlug() + '_prompt.md', promptText, 'text/markdown;charset=utf-8');
+      toast(redCount > 0
+        ? 'Downloaded LLM prompt (' + progShort + ') - ' + redCount + ' secret(s) auto-redacted'
+        : 'Downloaded paste-ready LLM prompt (' + progShort + ')');
     }
   });
   $('#btnDownloadMd').addEventListener('click', () => {
@@ -1031,6 +1078,7 @@ const STUDIO_APP_JS = `
     parseVector31,
     lintReport: (r, p) => lintReport(r || state, p || state.programId),
     renderMarkdown: (p) => renderMarkdown(state, profile, p || state.programId),
+    renderLlmPrompt: (p, opts) => renderLlmPrompt(state, profile, p || state.programId, opts),
     renderStandaloneHtml: (t) => renderStandaloneHtml(state, profile, { theme: t || reportTheme, woff2Base64: WOFF2_B64 }),
     getState: () => state,
     getProfile: () => profile
@@ -1125,6 +1173,7 @@ ${DOSSIER_CSS}
     <button type="button" class="btn sm theme-btn on" data-rtheme="dark" aria-pressed="true">Dark</button>
     <button type="button" class="btn sm theme-btn" data-rtheme="light" aria-pressed="false">Light</button>
     <button type="button" class="btn primary" id="btnCopyMd">Copy MD</button>
+    <button type="button" class="btn primary" id="btnCopyPrompt" title="Copy paste-ready LLM prompt + carefully styled report template for any AI agent">Copy Prompt</button>
     <button type="button" class="btn" id="btnDownloadMd">.MD</button>
     <button type="button" class="btn primary" id="btnPrintPdf">Export PDF</button>
     <button type="button" class="btn" id="btnExportHtml">.HTML</button>

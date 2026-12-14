@@ -1,6 +1,6 @@
 # Programmatic API Reference (Node.js ESM)
 
-Complete reference for all **6 exported ES Module subpaths** in **Bounty Report Studio v1.1.1** ([`package.json`](../package.json)).
+Complete reference for all **6 exported ES Module subpaths** (**40 exports**) in **Bounty Report Studio v1.2.0** ([`package.json`](../package.json)).
 
 - **Runtime:** Node.js `>= 18.0.0`, native ESM (`"type": "module"`), zero external runtime dependencies.
 - **Security Posture:** Prototype-pollution immune (`Object.hasOwn()` allowlists), linear-time `O(n)` ReDoS-free parsers/scanners, and strict data-URI / Markdown / HTML escaping.
@@ -32,7 +32,7 @@ Complete reference for all **6 exported ES Module subpaths** in **Bounty Report 
 | `bounty-report-studio/core/presets` | [`core/presets.mjs`](../core/presets.mjs) | `VERSION`, 6 domain presets, 4 vectors, 5 palettes, 3 SVG avatars, `DEFAULT_PROFILE`, and preset factory |
 | `bounty-report-studio/core/linter` | [`core/linter.mjs`](../core/linter.mjs) | 16-point triage gate, linear-time credential scrubber, and program-aware report linter |
 | `bounty-report-studio/core/validate` | [`core/validate.mjs`](../core/validate.mjs) | Schema-parity validators, normalizers, image data-URI allowlist, and code language sanitizer |
-| `bounty-report-studio/core/renderers` | [`core/renderers.mjs`](../core/renderers.mjs) | Platform Markdown, standalone zero-JS HTML, inner dossier HTML, theme resolver, and escaping helpers |
+| `bounty-report-studio/core/renderers` | [`core/renderers.mjs`](../core/renderers.mjs) | Platform Markdown, paste-ready LLM disclosure prompts, standalone zero-JS HTML, inner dossier HTML, theme resolver, and escaping helpers |
 
 ### Import Styles
 
@@ -41,7 +41,7 @@ When installed as an npm package (or executed inside the repository via Node's n
 ```js
 import { calculateCVSS31 } from 'bounty-report-studio/core/cvss31';
 import { lintReport, redactReport } from 'bounty-report-studio/core/linter';
-import { renderMarkdown, renderStandaloneHtml } from 'bounty-report-studio/core/renderers';
+import { renderLlmPrompt, renderMarkdown, renderStandaloneHtml } from 'bounty-report-studio/core/renderers';
 ```
 
 When importing directly from a local git clone outside the package root, use relative file URLs/paths to `core/*.mjs`:
@@ -59,7 +59,7 @@ import { calculateCVSS31 } from './core/cvss31.mjs';
 | `calculateCVSS31(metricsOrVector)` | **Throws `Error`** on invalid vector string, non-object input, missing/invalid Scope `S`, or missing/out-of-range base/CIA metric. |
 | `parseVector31(vectorStr)` | Returns `null` on invalid input (never throws). |
 | `validateReport(input)` / `validateProfile(input)` | Returns `{ valid: false, errors: string[] }` (never throws). |
-| `normalizeReport`, `normalizeProfile`, `getProgram`, `createReportFromPreset`, `redactSecrets`, `redactReport`, `lintReport`, and `renderers` functions | **Never throw** on `null`, `undefined`, arrays, missing keys, or `Object.prototype` keys (`constructor`, `__proto__`, `toString`); safely fall back to defaults or empty strings. *(Exception: `renderStandaloneHtml`'s optional 3rd `options` argument must be an object or omitted/`undefined`; passing explicit `null` throws `TypeError`.)* |
+| `normalizeReport`, `normalizeProfile`, `getProgram`, `createReportFromPreset`, `redactSecrets`, `redactReport`, `lintReport`, and `renderers` functions | **Never throw** on `null`, `undefined`, arrays, missing keys, or `Object.prototype` keys (`constructor`, `__proto__`, `toString`); safely fall back to defaults or empty strings. *(Exception: `renderStandaloneHtml`'s optional 3rd `options` argument must be an object or omitted/`undefined`; passing explicit `null` throws `TypeError`. By contrast, `renderLlmPrompt` safely handles `null`, arrays, or non-object `options`.)* |
 
 ---
 
@@ -208,7 +208,7 @@ Source: [`core/presets.mjs`](../core/presets.mjs)
 
 #### Constants
 
-- **`VERSION`** — `'1.1.1'` (`string`).
+- **`VERSION`** — `'1.2.0'` (`string`).
 - **`VECTORS`** — `Record<'ai' | 'offsec' | 're_hw' | 'crypto', { id, label, short, colorDark, colorLight }>`.
 - **`PALETTES`** — `Record<'v4_prism' | 'mono_noir' | 'cobalt_corp' | 'phosphor_crt' | 'crimson_ops', { id, name, dark: PaletteTokens, light: PaletteTokens }>` where `PaletteTokens` is `{ v, a, g, c, r, prism }`.
 - **`BUILTIN_AVATARS`** — `Record<'prism_glider' | 'hex_badge' | 'minimal_shield', string>` (`data:image/svg+xml;utf8,...` URIs).
@@ -410,6 +410,16 @@ Source: [`core/renderers.mjs`](../core/renderers.mjs)
 - **`renderMarkdown(rawReport, rawProfile = DEFAULT_PROFILE, programIdOverride = null): string`**  
   Normalizes report & profile, resolves `getProgram(programIdOverride || report.programId)`, computes CVSS v3.1, and renders platform-native Markdown with pipe/newline-safe tables, dynamically scaled code fences, `H3` PoC headings (or `<details><summary>` collapsible blocks when `program.collapsibleLongCode === true` and `poc.code.split('\n').length > 18`), program extra rows, exhibit index (`FIG-01..N`), timeline, and optional safe-harbor attestation.
 
+- **`renderLlmPrompt(rawReport, rawProfile = DEFAULT_PROFILE, programIdOverride = null, options = {}): string`**  
+  Compiles the active finding/template into a paste-anywhere, program-aware LLM / AI-agent vulnerability disclosure prompt (ChatGPT, Claude, Cursor, Codex, Antigravity, Gemini) embedding the target program's severity scale, CVSS v3.1 reference, payout multipliers, instant rejection traps, 12 strict engineering rules, 16-point `GATE_ITEMS` triage checklist, researcher branding table, and a carefully styled reference report template wrapped in a dynamic `fenceFor()` code block (preventing nested triple-backtick breakouts).
+  - **Null & Malformed Safety:** Never throws on `null`, `undefined`, arrays, or non-object `rawReport`, `rawProfile`, or `options`; never mutates `rawReport`; prototype-safe `programIdOverride` lookup via `getProgram()`.
+  - **`options` (optional object):**
+    - `options.mode`: `'markdown'` (default; any invalid value safely falls back to `'markdown'`) or `'json'`.
+      - `'markdown'` embeds the complete styled `renderMarkdown()` reference template and instructs the LLM to output **only** the completed disclosure report matching the exact layout.
+      - `'json'` embeds the normalized report JSON and instructs the LLM to output **only** a single valid JSON object conforming to [`schema/report.schema.json`](../schema/report.schema.json) ready for `Load JSON` or `bounty-studio render`.
+    - `options.redact`: `boolean` (default `true`). Runs `redactReport(normalized)` before embedding so live JWTs, Bearer tokens, cookies, API keys, and private keys are scrubbed to `<REDACTED_*>` before pasting into an external LLM. Pass `{ redact: false }` to disable scrubbing.
+    - `options.includeRawSlot`: `boolean` (default `true`). Appends `## RAW FINDING NOTES & EVIDENCE TO TRANSFORM` ending with `<<< PASTE YOUR RAW NOTES, HTTP TRACES, CRASH DUMPS, CODE SNIPPETS, OR AGENT LOGS HERE >>>`. Pass `{ includeRawSlot: false }` to omit it.
+
 - **`renderStandaloneHtml(rawReport, rawProfile = DEFAULT_PROFILE, options = {}): string`**  
   Renders a complete zero-JS offline `<!doctype html>` dossier with strict CSP `<meta>` (`default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline';`), `noindex,nofollow`, `DOSSIER_CSS`, and A4 `@media print` styling.
   - `options` (optional object; omit or pass `undefined` for defaults — do not pass `null`):
@@ -449,6 +459,7 @@ import {
   formatCodeHtml,
   hexToRgba,
   renderDossierInnerHtml,
+  renderLlmPrompt,
   renderMarkdown,
   renderStandaloneHtml,
   resolveAvatarSrc,
@@ -457,6 +468,15 @@ import {
 
 const report = createReportFromPreset('web_api', 'hackerone');
 const md = renderMarkdown(report, DEFAULT_PROFILE, 'bugcrowd');
+const mdPrompt = renderLlmPrompt(report, DEFAULT_PROFILE, 'google_ai_vrp', {
+  mode: 'markdown',
+  redact: true,
+  includeRawSlot: true
+});
+const jsonPrompt = renderLlmPrompt(report, DEFAULT_PROFILE, 'hackerone', {
+  mode: 'json',
+  includeRawSlot: false
+});
 const inner = renderDossierInnerHtml(report, DEFAULT_PROFILE);
 const html = renderStandaloneHtml(report, DEFAULT_PROFILE, { theme: 'light' });
 const vars = resolveThemeVars(DEFAULT_PROFILE, 'offsec', 'dark');
@@ -464,6 +484,8 @@ const styleAttr = buildThemeStyleAttr(DEFAULT_PROFILE, 'offsec', 'dark');
 
 console.log({
   mdHasBugcrowd: md.includes('Bugcrowd'),
+  mdPromptReady: mdPrompt.includes('Google AI VRP') && mdPrompt.includes('<<< PASTE YOUR RAW'),
+  jsonPromptClean: jsonPrompt.includes('Output Mode:** `JSON`') && !jsonPrompt.includes('<<< PASTE YOUR RAW'),
   innerHasMasthead: inner.includes('d-masthead'),
   htmlHasCsp: html.includes("default-src 'none'"),
   cssLength: DOSSIER_CSS.length,
@@ -491,7 +513,7 @@ import { getProgram } from 'bounty-report-studio/core/programs';
 import { DEFAULT_PROFILE, createReportFromPreset } from 'bounty-report-studio/core/presets';
 import { lintReport, redactReport } from 'bounty-report-studio/core/linter';
 import { normalizeProfile, validateProfile, validateReport } from 'bounty-report-studio/core/validate';
-import { renderMarkdown, renderStandaloneHtml } from 'bounty-report-studio/core/renderers';
+import { renderLlmPrompt, renderMarkdown, renderStandaloneHtml } from 'bounty-report-studio/core/renderers';
 
 // 1. Validate & normalize a custom researcher profile
 const rawProfile = { ...DEFAULT_PROFILE, name: 'Jordan Lee', handle: '@jlee', palette: 'cobalt_corp', reportPrefix: 'SEC' };
@@ -517,6 +539,7 @@ if (!schemaCheck.valid || !postLint.strictPassed) {
 const cvss = calculateCVSS31(cleanReport.cvss);
 const program = getProgram(cleanReport.programId);
 const markdown = renderMarkdown(cleanReport, profile, program.id);
+const llmPrompt = renderLlmPrompt(cleanReport, profile, program.id, { mode: 'markdown', redact: true });
 const htmlDossier = renderStandaloneHtml(cleanReport, profile, { theme: 'dark' });
 
 console.log({
@@ -527,6 +550,7 @@ console.log({
   secretsScrubbed: replacements,
   postLintReadiness: postLint.readiness,
   markdownBytes: Buffer.byteLength(markdown, 'utf8'),
+  promptBytes: Buffer.byteLength(llmPrompt, 'utf8'),
   htmlBytes: Buffer.byteLength(htmlDossier, 'utf8')
 });
 ```
@@ -536,7 +560,7 @@ console.log({
 ## Related Documentation
 
 - [`CLI_REFERENCE.md`](./CLI_REFERENCE.md) — Command-line flags, exit codes, piping, PDF export, and `serve` hardening
-- [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) — Native STDIO MCP server (7 tools, 3 resources) and agent workflows
+- [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) — Native STDIO MCP server (8 tools, 3 resources) and agent workflows
 - [`WEB_STUDIO_GUIDE.md`](./WEB_STUDIO_GUIDE.md) — Offline browser workbench and `profile.json` customization guide
 - [`SECURITY_REDACTION.md`](./SECURITY_REDACTION.md) — Offline CSP, XSS defenses, and credential-redaction rulebook
 - [`PROGRAMS_MATRIX.md`](./PROGRAMS_MATRIX.md) — 12 bug bounty platform adapters and `extraLint` rules

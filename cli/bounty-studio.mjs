@@ -15,7 +15,7 @@ import { calculateCVSS31 } from '../core/cvss31.mjs';
 import { PROGRAM_LIST, PROGRAMS, getProgram } from '../core/programs.mjs';
 import { DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
-import { renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
+import { renderLlmPrompt, renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
 import { normalizeProfile, validateProfile, validateReport } from '../core/validate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -26,8 +26,8 @@ function loadWoff2() {
   return fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim() : '';
 }
 
-const BOOLEAN_FLAGS = new Set(['json', 'strict', 'redact', 'json-report', 'help', 'version']);
-const VALUE_FLAGS = new Set(['preset', 'program', 'profile', 'format', 'theme', 'port', 'out']);
+const BOOLEAN_FLAGS = new Set(['json', 'strict', 'redact', 'raw-slot', 'json-report', 'help', 'version']);
+const VALUE_FLAGS = new Set(['preset', 'program', 'profile', 'format', 'prompt-mode', 'theme', 'port', 'out']);
 
 function usageError(msg) {
   const err = new Error(msg);
@@ -183,9 +183,10 @@ COMMANDS:
   lint          Validate schema + run secret-leak, hype & program-specific triage gate
                 [file|-] [--program <id>] [--strict] [--json]
 
-  render        Compile finding JSON to platform Markdown, standalone HTML, or A4 PDF
-                [file|-] [--format md|html|pdf|json] [--program <id>]
-                [--theme dark|light] [--profile <profile.json>] [--redact] [-o out]
+  render        Compile finding JSON to platform Markdown, standalone HTML, A4 PDF, JSON, or LLM prompt
+                [file|-] [--format md|html|pdf|json|prompt] [--program <id>]
+                [--theme dark|light] [--prompt-mode markdown|json] [--raw-slot=false]
+                [--profile <profile.json>] [--redact|--redact=false] [-o out]
 
   programs      List all 12 supported bug bounty platforms & VRP adapters [--json]
   presets       List all 6 domain presets [--json]
@@ -199,6 +200,8 @@ EXAMPLES:
   bounty-studio lint --strict finding.json
   cat finding.json | bounty-studio render --program hackerone --format md -o report.md
   bounty-studio render finding.json --format html --theme dark --profile my.json -o report.html
+  bounty-studio render finding.json --format prompt --program google_ai_vrp -o prompt.txt
+  bounty-studio init --preset web_api | bounty-studio render --format prompt --prompt-mode json --raw-slot=false
 `);
 }
 
@@ -323,12 +326,20 @@ async function main() {
     if (flags.program && !Object.hasOwn(PROGRAMS, flags.program)) {
       throw usageError(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
     }
+    const fmt = String(flags.format || 'md').toLowerCase();
+    if (!['md', 'markdown', 'html', 'pdf', 'json', 'prompt'].includes(fmt)) {
+      throw usageError(`Unknown format "${fmt}". Expected md, html, pdf, json, or prompt.`);
+    }
+    const promptMode = flags['prompt-mode'] === undefined ? 'markdown' : String(flags['prompt-mode']).toLowerCase();
+    if (promptMode !== 'markdown' && promptMode !== 'json') {
+      throw usageError(`Unknown prompt mode "${flags['prompt-mode']}". Expected "markdown" or "json".`);
+    }
     const theme = flags.theme === undefined ? 'dark' : String(flags.theme).toLowerCase();
     if (theme !== 'dark' && theme !== 'light') {
       throw usageError(`Unknown theme "${flags.theme}". Expected "dark" or "light".`);
     }
     let report = JSON.parse(await readInput(args[0]));
-    if (flags.redact) {
+    if (fmt !== 'prompt' && flags.redact) {
       const r = redactReport(report);
       report = r.report;
       if (r.replacements > 0) console.error(`Auto-redacted ${r.replacements} secret(s) prior to render.`);
@@ -339,10 +350,23 @@ async function main() {
       process.exit(1);
     }
     const profile = loadProfile(flags.profile);
-    const fmt = String(flags.format || 'md').toLowerCase();
     const progId = flags.program || report.programId;
     const effectiveReport = { ...report, programId: progId };
 
+    if (fmt === 'prompt') {
+      const shouldRedact = flags.redact !== false;
+      const includeRawSlot = flags['raw-slot'] !== false;
+      if (shouldRedact) {
+        const redCount = redactReport(effectiveReport).replacements;
+        if (redCount > 0) console.error(`Auto-redacted ${redCount} secret(s) prior to prompt render.`);
+      }
+      writeOutput(flags.out, renderLlmPrompt(effectiveReport, profile, progId, {
+        mode: promptMode,
+        redact: shouldRedact,
+        includeRawSlot
+      }));
+      return;
+    }
     if (fmt === 'md' || fmt === 'markdown') {
       writeOutput(flags.out, renderMarkdown(effectiveReport, profile, progId));
       return;
@@ -392,7 +416,6 @@ async function main() {
       }
       return;
     }
-    throw usageError(`Unknown format "${fmt}". Expected md, html, pdf, or json.`);
   }
 
   if (cmd === 'serve') {

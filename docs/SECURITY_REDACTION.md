@@ -1,6 +1,6 @@
 # Security Architecture & Secret-Redaction Rulebook
 
-Authoritative security model, offline Content Security Policy (CSP), XSS/breakout hardening, linear-time `O(n)` ReDoS guarantees, and complete credential-redaction specification for **Bounty Report Studio v1.1.1**.
+Authoritative security model, offline Content Security Policy (CSP), XSS/breakout hardening, linear-time `O(n)` ReDoS guarantees, and complete credential-redaction specification for **Bounty Report Studio v1.2.0**.
 
 For vulnerability disclosure instructions regarding Bounty Report Studio itself, see [`SECURITY.md`](../SECURITY.md).
 
@@ -76,6 +76,17 @@ Every scanner, parser, and Markdown escaper is designed for deterministic linear
 
 [`core/linter.mjs`](../core/linter.mjs) uses the **exact same unified engines** (`scrubPemKeys`, `scrubCookieLines`, `INLINE_SECRET_RULES`) in both `lintReport()` and `redactSecrets()` / `redactReport()`. Every secret flagged as a blocker by `lintReport()` is deterministically scrubbed by `redactReport()` to `0` secret blockers.
 
+### Default-On Redaction Before External LLM Prompting
+
+Because researchers routinely paste generated disclosure prompts into external AI models (ChatGPT, Claude, Cursor, Codex, Antigravity, Gemini), **all four LLM-prompt surfaces auto-redact secrets by default** via `redactReport()` before emitting the prompt:
+
+| Surface | Invocation | Default Redaction Behavior |
+| :--- | :--- | :--- |
+| **Offline Web Studio** | **`Copy Prompt`** button (`#btnCopyPrompt`) | Always runs `redactReport()` before copying; toast explicitly reports how many secret(s) were auto-redacted. |
+| **Unix CLI** | `bounty-studio render --format prompt` | Redacts automatically by default (`--redact` defaults to `true` for `--format prompt`; pass `--redact=false` to disable explicitly). |
+| **Native MCP Server** | `render_llm_prompt` tool | `autoRedact` defaults to `true` (pass `autoRedact: false` to disable explicitly). |
+| **Programmatic ESM** | `renderLlmPrompt(report, profile, programId, options)` | `options.redact` defaults to `true` (pass `{ redact: false }` to disable explicitly). |
+
 ### Execution Order & Scanned Report Fields
 
 1. **Engine order in `redactSecrets()`:** (1) `scrubPemKeys()` -> (2) `scrubCookieLines()` -> (3) `INLINE_SECRET_RULES` (`jwt`, `bearer`, `header_apikey`, `api_key`, `query_secret`). Replacements use a function callback (`() => args[1]`) so literal `$&`/`$1` sequences in captured prefixes never corrupt text.
@@ -148,7 +159,7 @@ Automated secret scanning and canvas masking eliminate the most common disclosur
 2. **PII & Proprietary Context:** Customer names, email addresses, phone numbers, internal IP addresses/hostnames, tenant UUIDs, or proprietary source code excerpts are domain-dependent and never auto-scrubbed.
 3. **Pixels Inside Screenshots (No OCR):** `lintReport()` and `redactReport()` scan `evidence[].caption`, **not** image pixels in `evidence[].dataUrl`. Inspect every screenshot visually and permanently burn black boxes using the Web Studio's [Burn-In Obsidian Mask](./WEB_STUDIO_GUIDE.md#burn-in-obsidian-mask-modal) (or an offline image editor before CLI/MCP ingestion).
 4. **Local Storage & Export Files at Rest:** Browser `localStorage` (`bounty_report_studio_v1_draft`) and saved `.json`/`.md`/`.html`/`.pdf` artifacts are stored unencrypted on local disk. Keep drafts inside gitignored `drafts/` or `private/` directories, use full-disk encryption, and clear browser storage on shared machines.
-5. **Non-Blocking Web Studio Exports:** Clicking export in the Browser Studio warns via toast when `errCount > 0` rather than hard-blocking, so work-in-progress drafts remain saveable. For automated enforcement in scripts and agents, run `bounty-studio lint --strict` (exits `1` on any blocker or advisory) and keep MCP's `autoRedact: true` default enabled.
+5. **Non-Blocking Web Studio Exports vs. Prompt Auto-Redaction:** Clicking `Copy MD`, `.MD`, `.HTML`, or `Export PDF` in the Browser Studio warns via toast when `errCount > 0` rather than hard-blocking, so work-in-progress drafts remain saveable. By contrast, **`Copy Prompt`**, CLI **`render --format prompt`**, MCP **`render_llm_prompt`**, and ESM **`renderLlmPrompt()`** scrub detected secrets automatically by default before prompt export (while human review still applies for unprefixed secrets and PII above). For automated enforcement in scripts and agents, run `bounty-studio lint --strict` (exits `1` on any blocker or advisory) and keep MCP's `autoRedact: true` default enabled.
 6. **Headless Chrome `--no-sandbox` in Containers:** `bounty-studio render --format pdf` adds `--no-sandbox` when `CI=true`, `BRS_CHROME_NO_SANDBOX=1`, UID `0`, or `/.dockerenv` is present ([`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs)). In untrusted multi-tenant environments, render `--format html` instead and print via a sandboxed browser.
 
 ---

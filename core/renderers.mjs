@@ -3,6 +3,7 @@
  *  1. Platform-Native Markdown (all 12 bug bounty programs, table/fence/inline-code safe)
  *  2. Customizable V4 Dossier Inner HTML & CSS (Dark/Light, 5 Palettes + Custom Accent, 3 Fonts, Mobile & Print Safe)
  *  3. Standalone Zero-JS Offline HTML Dossier (printable directly to full-bleed A4 PDF)
+ *  4. Program-Aware LLM / Agent Vulnerability Disclosure Prompt (Markdown & JSON modes, redaction-first)
  */
 
 import { CVSS31_DEF, calculateCVSS31 } from './cvss31.mjs';
@@ -16,6 +17,7 @@ import {
   VECTORS
 } from './presets.mjs';
 import { isSafeImageDataUrl, normalizeProfile, normalizeReport, sanitizeCodeLang } from './validate.mjs';
+import { GATE_ITEMS, redactReport } from './linter.mjs';
 
 export function escHtml(s) {
   return String(s ?? '')
@@ -701,5 +703,146 @@ ${r.remediationDiff.trim() ? `\n${diffFence}diff\n${r.remediationDiff}\n${diffFe
 ${r.remediationArch.trim() ? `### Defense-in-Depth & Regression Testing\n${r.remediationArch}\n` : ''}
 ## Disclosure Timeline & Safe-Harbor Attestation
 ${tlMd ? `\n| Timestamp (UTC) | Event |\n| :--- | :--- |\n${tlMd}\n` : '\n_No timeline entries recorded._\n'}${attMd}
+`;
+}
+
+export function renderLlmPrompt(rawReport, rawProfile = DEFAULT_PROFILE, programIdOverride = null, options = {}) {
+  const opts = options && typeof options === 'object' && !Array.isArray(options) ? options : {};
+  const mode = opts.mode === 'json' ? 'json' : 'markdown';
+  const shouldRedact = opts.redact !== false;
+  const includeRawSlot = opts.includeRawSlot !== false;
+
+  const normalized = normalizeReport(rawReport);
+  const p = normalizeProfile(rawProfile);
+  const prog = getProgram(programIdOverride || normalized.programId);
+  const redResult = shouldRedact ? redactReport(normalized) : { report: normalized, replacements: 0 };
+  const rep = redResult.report;
+  rep.programId = prog.id;
+
+  const cv = calculateCVSS31(rep.cvss);
+  const vec = Object.hasOwn(VECTORS, rep.vector) ? VECTORS[rep.vector] : VECTORS.offsec;
+
+  const cellOrDash = (v) => escMdCell(v) || '-';
+  const codeOrDash = (v) => {
+    const clean = String(v ?? '').replace(/[\r\n]+/g, ' ').trim();
+    return clean ? escMdCode(clean) : '-';
+  };
+
+  const multipliers = Array.isArray(prog.payoutMultipliers) && prog.payoutMultipliers.length
+    ? prog.payoutMultipliers.map(item => `- ${item}`).join('\n')
+    : '- Demonstrate a concrete, verifiable security boundary impact with minimal sanitized evidence.';
+
+  const traps = Array.isArray(prog.rejectionTraps) && prog.rejectionTraps.length
+    ? prog.rejectionTraps.map(item => `- ${item}`).join('\n')
+    : '- Unverified theoretical claims, automated scanner dumps, or unredacted sensitive data.';
+
+  const gateChecklist = GATE_ITEMS.map((item, i) => `${i + 1}. ${item}`).join('\n');
+
+  const cvss4Ref = p.showCvss4 && rep.cvss4.trim()
+    ? ` | CVSS v4.0: ${codeOrDash(rep.cvss4)}`
+    : '';
+
+  const redactStatus = shouldRedact
+    ? (redResult.replacements > 0 ? `ENABLED (${redResult.replacements} secret(s) scrubbed)` : 'ENABLED (<REDACTED_*>)')
+    : 'DISABLED (verify zero live secrets before sharing externally)';
+
+  const prefixClean = String(p.reportPrefix || 'BRS').replace(/[^A-Za-z0-9_-]/g, '') || 'BRS';
+
+  let outputSection;
+  if (mode === 'json') {
+    const jsonTemplate = JSON.stringify(rep, null, 2);
+    const jsonFence = fenceFor(jsonTemplate);
+    outputSection = `## 5. Output Instructions & Styled JSON Template
+
+Transform the raw finding notes into **ONLY a single valid JSON object** conforming strictly to \`schema/report.schema.json\` — zero conversational preamble, zero commentary, no comments, and no trailing commas — ready to import directly into Bounty Report Studio (\`Load JSON\`) or render via \`bounty-studio render\`.
+
+- **Required Keys:** \`title\` (>= 10 chars), \`programId\` (\`"${prog.id}"\`), \`vector\` (\`"ai" | "offsec" | "re_hw" | "crypto"\`), \`tldr\`, \`cvss\` (uppercase FIRST.org codes \`AV\`, \`AC\`, \`PR\`, \`UI\`, \`S\`, \`C\`, \`I\`, \`A\`), and \`steps\` (array of strings).
+- **Schema Constraints:** \`dateUtc\` in \`YYYY-MM-DD\`; \`pocs\` items \`{ label, lang, code }\` with \`lang\` in \`http|bash|python|json|solidity|c|diff|text|javascript|typescript|rust|go|sql|yaml\`; \`cvssNotes\` with a 1-line factual justification per base metric; \`evidence\` as \`[]\` unless preserving verified base64 PNG/JPEG/WebP/GIF data URIs (never fabricate \`dataUrl\`); \`timeline\` items \`{ date, event }\` in UTC; \`attest\` booleans \`{ scope, minimal, noPii, cleanup }\`; \`gateChecks\` array of 16 booleans aligned 1:1 to the triage gate above.
+
+### Reference JSON Template (\`schema/report.schema.json\`)
+
+${jsonFence}json
+${jsonTemplate}
+${jsonFence}`;
+  } else {
+    const mdTemplate = renderMarkdown(rep, p, prog.id).trimEnd();
+    const mdFence = fenceFor(mdTemplate);
+    const pocFoldRule = prog.collapsibleLongCode
+      ? `wrap PoC blocks over 18 lines in \`<details><summary><strong>Label</strong> (click to expand)</summary>\` as supported by ${escMdCell(prog.shortName)}`
+      : `keep all PoC code blocks inline without \`<details>\` folding for ${escMdCell(prog.shortName)}`;
+    outputSection = `## 5. Output Instructions & Carefully Styled Report Template
+
+Transform the raw finding notes into **ONLY the completed, carefully styled vulnerability disclosure report** — zero conversational preamble, zero commentary, and no outer markdown wrapper fence around your final reply. Match the **EXACT** Markdown layout, metadata blockquote, key-value metadata table, section cadence (\`0x00\` Summary -> \`0x01\` Security Boundary & Attack Flow -> \`0x02\` Impact Analysis & CVSS v3.1 Metric Rationale table -> \`0x03\` Root Cause Analysis -> \`0x04\` Steps to Reproduce -> \`0x05\` Proof of Concept & Evidence -> \`0x06\` Recommended Remediation -> \`0x07\` Disclosure Timeline -> \`0x08\` Safe-Harbor Attestation), exact headings, PoC code formatting (${pocFoldRule}), unified diff block, and safe-harbor attestation shown in the reference template below.
+
+### Reference Report Template (Exact Target Layout)
+
+${mdFence}markdown
+${mdTemplate}
+${mdFence}`;
+  }
+
+  const rawSlotSection = includeRawSlot
+    ? `\n\n## RAW FINDING NOTES & EVIDENCE TO TRANSFORM
+
+Replace the marker below with your raw notes, sanitized HTTP traces, crash dumps, code snippets, or agent execution logs before sending this prompt:
+
+<<< PASTE YOUR RAW NOTES, HTTP TRACES, CRASH DUMPS, CODE SNIPPETS, OR AGENT LOGS HERE >>>`
+    : '';
+
+  return `# BOUNTY REPORT STUDIO — LLM / AGENT VULNERABILITY DISCLOSURE PROMPT
+
+> **Output Mode:** \`${mode.toUpperCase()}\` | **Draft Secret Redaction:** \`${redactStatus}\` | **Paste Target:** ChatGPT · Claude · Cursor · Codex · Antigravity · Gemini
+
+## 1. Role & Target Program
+
+Act as a **principal security researcher** preparing a submission-ready vulnerability disclosure report for **${escMdCell(prog.name)}** (\`${prog.id}\` · ${escMdCell(prog.category)}). Align every technical claim, severity rationale, and formatting choice to:
+
+- **Severity Scale:** ${escMdCell(prog.severityScale)}
+- **Active Domain Vector:** ${escMdCell(vec.label)} (\`${vec.id}\` · ${escMdCell(vec.short)})
+- **CVSS v3.1 Reference:** **${cv.score} (${cv.tier})** — \`${cv.vector}\` (Bugcrowd VRT: ${escMdCode(cv.vrt)} | MSRC: ${escMdCode(cv.msrc)} | Intigriti: ${escMdCode(cv.intigriti)}${cvss4Ref}) — recompute strictly from verified evidence whenever the actual finding differs from the baseline template.
+
+## 2. Program Payout Multipliers & Rejection Traps
+
+### Payout Multipliers (Optimize For)
+${multipliers}
+
+### Instant Rejection Traps (Strictly Avoid)
+${traps}
+
+## 3. Strict Engineering & Triage Rules
+
+1. **Impact-First Title Formula:** Use \`[Vulnerability Class] in [Component / Parameter] Allows [Concrete Proven Impact]\` (>= 28 chars, specific, zero vague labels).
+2. **15-Second Executive TL;DR:** Open with 2–3 crisp sentences stating what failed, exact affected component/boundary, and proven blast radius (zero generic OWASP definitions).
+3. **Explicit Security Boundary & ASCII Flow:** Name the exact security/trust boundary crossed and include a compact ASCII attack flow with every line \`<= 66\` characters so it never wraps in portals or A4 PDFs.
+4. **Proven Impact vs. Business Risk Separation:** Restrict *Proven Impact* strictly to what was verified on researcher-owned canary/test accounts or offline local forks; state objective CIA, tenant blast radius, compliance, or quantifiable funds-at-risk consequences separately under *Business & Security Impact*.
+5. **Deep Root Cause Analysis (RCA):** Explain **why** the code, parser, auth guard, protocol, circuit, or agent orchestrator fails (include minimal vulnerable/decompiled logic when known), not just the symptom.
+6. **Deterministic Cold-Start Reproduction:** List exact prerequisites (roles, isolated test accounts, build/version/commit/model IDs, local fork setup) followed by atomic numbered steps requiring zero triager guesswork. Quantify multi-run reproducibility (e.g., \`9/10 fresh sessions (90%)\`) for AI/agentic or timing issues.
+7. **Minimal Sanitized PoCs:** Provide copy-pasteable HTTP requests, cURL commands, minimal reproducer scripts, or offline Foundry/Hardhat fork tests. Never stop at \`alert(1)\` or unchained banners.
+8. **Exact FIRST.org CVSS v3.1 Rationale:** Include the exact \`CVSS:3.1/...\` vector plus a 1-line factual justification for every base metric (\`AV\`, \`AC\`, \`PR\`, \`UI\`, \`S\`, \`C\`, \`I\`, \`A\`). Explicitly justify Scope (\`S:C\` vs \`S:U\`) and name both security authorities whenever \`S:C\`.
+9. **Calm Peer-to-Peer Engineering Tone:** Never use speculative hype words (\`"could potentially"\`, \`"catastrophic"\`, \`"devastating"\`, \`"apocalyptic"\`, \`"total pwnage"\`, \`"obviously critical"\`) and never demand a specific bounty dollar figure.
+10. **Zero-Leak \`<REDACTED_*>\` Hygiene:** Never emit live JWTs, \`Authorization\` headers, API keys, session cookies, PEM/PGP/OpenSSH private keys, or third-party PII. Replace every secret with a closed placeholder (\`<REDACTED_JWT>\`, \`<REDACTED_TOKEN>\`, \`<REDACTED_API_KEY>\`, \`<REDACTED_COOKIE>\`, \`<REDACTED_SECRET>\`, \`<REDACTED_PRIVATE_KEY>\`).
+11. **Concrete Remediation & Hardening:** Provide a targeted immediate fix, a unified patch diff (\`--- a/...\` / \`+++ b/...\`), and architectural defense-in-depth + regression test guidance.
+12. **Evidence Integrity:** Never invent endpoints, commit hashes, crash addresses, session IDs, or unverified test results; insert \`[TODO: VERIFY_<DETAIL>]\` where raw evidence is missing.
+
+### Mandatory 16-Point Pre-Submission Triage Gate
+${gateChecklist}
+
+## 4. Researcher Branding & Style Contract
+
+Preserve this exact researcher identity, report ID prefix (${codeOrDash(prefixClean + '-YYYY-NNN')}), classification watermark, and dossier metadata consistently:
+
+| Field | Active Value |
+| :--- | :--- |
+| **Researcher Name** | ${cellOrDash(p.name)} |
+| **Handle** | ${codeOrDash(p.handle)} |
+| **Role** | ${cellOrDash(p.role)} |
+| **Organization** | ${cellOrDash(p.organization)} |
+| **Website** | ${codeOrDash(p.website)} |
+| **PGP / Encrypted Contact** | ${codeOrDash(p.pgp)} |
+| **Report ID Prefix** | ${codeOrDash(p.reportPrefix)} |
+| **Classification** | ${codeOrDash(p.classification)} |
+| **Dossier Tag** | ${codeOrDash(p.dossierTag)} |
+
+${outputSection}${rawSlotSection}
 `;
 }

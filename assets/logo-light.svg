@@ -1,0 +1,133 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="200" viewBox="0 0 860 200" role="img" aria-label="Bounty Report Studio — Zero-Dependency Offline Bug Bounty Workbench">
+  <defs>
+    <linearGradient id="bannerBgL" x1="0" y1="0" x2="860" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="prismLineL" x1="0" y1="0" x2="860" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="45%" stop-color="#0284c7"/>
+      <stop offset="85%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#d97706"/>
+    </linearGradient>
+    <linearGradient id="prismBorderL" x1="0" y1="0" x2="860" y2="200" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.52"/>
+      <stop offset="48%" stop-color="#0284c7" stop-opacity="0.46"/>
+      <stop offset="100%" stop-color="#059669" stop-opacity="0.48"/>
+    </linearGradient>
+    <linearGradient id="dividerGradL" x1="176" y1="0" x2="824" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="32%" stop-color="#0284c7"/>
+      <stop offset="64%" stop-color="#059669"/>
+      <stop offset="86%" stop-color="#d97706" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#d97706" stop-opacity="0.1"/>
+    </linearGradient>
+    <linearGradient id="emblemStrokeL" x1="0" y1="0" x2="116" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7c3aed"/>
+      <stop offset="50%" stop-color="#0284c7"/>
+      <stop offset="100%" stop-color="#059669"/>
+    </linearGradient>
+    <linearGradient id="shieldFillL" x1="58" y1="15" x2="58" y2="103" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <radialGradient id="glowTLL" cx="0.11" cy="0.45" r="0.32">
+      <stop offset="0%" stop-color="#7c3aed" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#7c3aed" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowTRL" cx="0.88" cy="0.22" r="0.34">
+      <stop offset="0%" stop-color="#0284c7" stop-opacity="0.07"/>
+      <stop offset="100%" stop-color="#0284c7" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBRL" cx="0.62" cy="0.95" r="0.36">
+      <stop offset="0%" stop-color="#059669" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#059669" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dotGridL" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="12" cy="12" r="0.85" fill="#64748b" fill-opacity="0.16"/>
+    </pattern>
+    <clipPath id="bannerClipL">
+      <rect x="2" y="2" width="856" height="196" rx="14"/>
+    </clipPath>
+  </defs>
+
+  <!-- Crisp Light Banner Surface -->
+  <g clip-path="url(#bannerClipL)">
+    <rect x="2" y="2" width="856" height="196" rx="14" fill="url(#bannerBgL)"/>
+    <rect x="2" y="2" width="856" height="196" fill="url(#dotGridL)"/>
+    <rect x="2" y="2" width="856" height="196" fill="url(#glowTLL)"/>
+    <rect x="2" y="2" width="856" height="196" fill="url(#glowTRL)"/>
+    <rect x="2" y="2" width="856" height="196" fill="url(#glowBRL)"/>
+    <!-- Top Prism Visor Strip -->
+    <rect x="2" y="2" width="856" height="3.2" fill="url(#prismLineL)"/>
+    <!-- Subtle Architectural Grid Rule -->
+    <line x1="164" y1="24" x2="164" y2="176" stroke="#0f172a" stroke-opacity="0.08" stroke-width="1"/>
+  </g>
+
+  <!-- Outer Prism Contour Border -->
+  <rect x="2" y="2" width="856" height="196" rx="14" fill="none" stroke="url(#prismBorderL)" stroke-width="1.5"/>
+
+  <!-- Subtle Inner HUD Corner Ticks -->
+  <path d="M16 28 V18 H26" fill="none" stroke="#7c3aed" stroke-opacity="0.65" stroke-width="1.5"/>
+  <path d="M834 18 H844 V28" fill="none" stroke="#0284c7" stroke-opacity="0.65" stroke-width="1.5"/>
+  <path d="M16 172 V182 H26" fill="none" stroke="#059669" stroke-opacity="0.65" stroke-width="1.5"/>
+  <path d="M834 182 H844 V172" fill="none" stroke="#d97706" stroke-opacity="0.65" stroke-width="1.5"/>
+
+  <!-- Left Emblem Mark (116x116, Crisp Light Architectural Edition) -->
+  <g transform="translate(32, 42)">
+    <rect x="0" y="0" width="116" height="116" rx="22" fill="#ffffff" stroke="url(#emblemStrokeL)" stroke-width="1.9"/>
+    <rect x="5" y="5" width="106" height="106" rx="18" fill="none" stroke="#0f172a" stroke-opacity="0.06" stroke-width="1"/>
+    <!-- Architectural Shield -->
+    <polygon points="36,15 80,15 97,27 97,70 81,91 58,103 35,91 19,70 19,27" fill="url(#shieldFillL)" stroke="url(#emblemStrokeL)" stroke-width="1.6"/>
+    <rect x="46" y="22" width="24" height="2" rx="1" fill="url(#prismLineL)"/>
+    <!-- 3x3 Glider Matrix Inactive Cells -->
+    <rect x="35.5" y="33" width="13" height="13" rx="2" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.8"/>
+    <rect x="67.5" y="33" width="13" height="13" rx="2" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.8"/>
+    <rect x="35.5" y="49" width="13" height="13" rx="2" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.8"/>
+    <rect x="51.5" y="49" width="13" height="13" rx="2" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.8"/>
+    <!-- 5 Active Light-Mode Prism Cells -->
+    <rect x="51.5" y="33" width="13" height="13" rx="2" fill="#0f172a"/>
+    <rect x="67.5" y="49" width="13" height="13" rx="2" fill="#7c3aed"/>
+    <rect x="35.5" y="65" width="13" height="13" rx="2" fill="#059669"/>
+    <rect x="51.5" y="65" width="13" height="13" rx="2" fill="#0284c7"/>
+    <rect x="67.5" y="65" width="13" height="13" rx="2" fill="#d97706"/>
+    <!-- Apex Accent -->
+    <polygon points="58,86 61.5,89.5 58,93 54.5,89.5" fill="#0284c7" fill-opacity="0.85"/>
+  </g>
+
+  <!-- Eyebrow Technical Kicker -->
+  <text x="180" y="56" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" letter-spacing="1.8" fill="#475569">
+    <tspan fill="#7c3aed">0x00</tspan><tspan fill="#94a3b8"> // </tspan>VULNERABILITY DISCLOSURE WORKBENCH
+  </text>
+
+  <!-- Right Version Badge: v1.2.0 // ELF64 -->
+  <g transform="translate(664, 34)">
+    <rect x="0" y="0" width="160" height="30" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>
+    <rect x="1" y="1" width="158" height="1.5" rx="0.75" fill="url(#prismLineL)" fill-opacity="0.7"/>
+    <circle cx="15" cy="15" r="3.5" fill="#059669"/>
+    <text x="89" y="19" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="0.8" fill="#334155">
+      <tspan fill="#0284c7">v1.2.0</tspan><tspan fill="#94a3b8"> // </tspan><tspan fill="#0f172a">ELF64</tspan>
+    </text>
+  </g>
+
+  <!-- Main Title -->
+  <text x="178" y="106" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="36" font-weight="800" letter-spacing="1.6" fill="#0f172a">BOUNTY REPORT STUDIO</text>
+
+  <!-- Prism Accent Divider -->
+  <rect x="180" y="122" width="644" height="2.4" rx="1.2" fill="url(#dividerGradL)"/>
+  <rect x="180" y="120.3" width="14" height="5.8" rx="1" fill="#7c3aed"/>
+
+  <!-- Subtitle Strip -->
+  <text x="180" y="152" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="0.9" fill="#334155">
+    ZERO-DEP<tspan fill="#7c3aed"> · </tspan>OFFLINE-FIRST<tspan fill="#0284c7"> · </tspan>12 VRPs<tspan fill="#059669"> · </tspan>COPY PROMPT<tspan fill="#d97706"> · </tspan>CLI<tspan fill="#0284c7"> · </tspan>MCP
+  </text>
+
+  <!-- Subtle Right Spectrum Telemetry Ticks -->
+  <g transform="translate(764, 141)">
+    <rect x="0" y="2" width="12" height="4" rx="1" fill="#7c3aed" fill-opacity="0.85"/>
+    <rect x="16" y="2" width="12" height="4" rx="1" fill="#0284c7" fill-opacity="0.85"/>
+    <rect x="32" y="2" width="12" height="4" rx="1" fill="#059669" fill-opacity="0.85"/>
+    <rect x="48" y="2" width="12" height="4" rx="1" fill="#d97706" fill-opacity="0.85"/>
+  </g>
+</svg>

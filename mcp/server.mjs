@@ -16,7 +16,7 @@ import { calculateCVSS31 } from '../core/cvss31.mjs';
 import { PROGRAM_LIST, PROGRAMS } from '../core/programs.mjs';
 import { DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
-import { renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
+import { renderLlmPrompt, renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
 import { normalizeProfile, validateProfile, validateReport } from '../core/validate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -116,6 +116,22 @@ const TOOLS = [
         theme: { type: 'string', enum: ['dark', 'light'], default: 'dark' },
         profile: { type: 'object', description: 'Optional researcher branding, palette, and font profile' },
         autoRedact: { type: 'boolean', default: true }
+      }
+    }
+  },
+  {
+    name: 'render_llm_prompt',
+    description: 'Generate a self-contained, paste-ready, auto-redacted LLM / agent prompt bundling target-program payout multipliers, rejection traps, the 16-point triage gate, researcher branding, and a carefully styled Markdown or JSON report template.',
+    inputSchema: {
+      type: 'object',
+      required: ['report'],
+      properties: {
+        report: { type: 'object', description: 'Structured report JSON object (baseline or in-progress finding)' },
+        programId: { type: 'string', enum: Object.keys(PROGRAMS), description: 'Optional bug bounty program adapter override' },
+        profile: { type: 'object', description: 'Optional researcher branding and customization profile' },
+        mode: { type: 'string', enum: ['markdown', 'json'], default: 'markdown', description: 'Output template mode: styled Markdown report or strict JSON object' },
+        autoRedact: { type: 'boolean', default: true, description: 'Auto-redact live secrets before prompt export (default: true)' },
+        includeRawSlot: { type: 'boolean', default: true, description: 'Append raw finding notes paste-slot marker (default: true)' }
       }
     }
   }
@@ -242,6 +258,38 @@ function callTool(name, args = {}) {
         woff2Base64: loadWoff2()
       });
       return { content: [{ type: 'text', text: html }] };
+    }
+    case 'render_llm_prompt': {
+      if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
+      if (args.programId !== undefined && (typeof args.programId !== 'string' || !Object.hasOwn(PROGRAMS, args.programId))) {
+        return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      }
+      if (args.profile !== undefined) {
+        const pCheck = validateProfile(args.profile);
+        if (!pCheck.valid) return toolErr('Profile errors: ' + pCheck.errors.join('; '));
+      }
+      const mode = args.mode === undefined ? 'markdown' : args.mode;
+      if (mode !== 'markdown' && mode !== 'json') {
+        return toolErr(`Invalid mode "${args.mode}". Expected "markdown" or "json".`);
+      }
+      if (args.autoRedact !== undefined && typeof args.autoRedact !== 'boolean') {
+        return toolErr('Argument "autoRedact" must be a boolean.');
+      }
+      if (args.includeRawSlot !== undefined && typeof args.includeRawSlot !== 'boolean') {
+        return toolErr('Argument "includeRawSlot" must be a boolean.');
+      }
+      const autoRedact = args.autoRedact !== false;
+      const includeRawSlot = args.includeRawSlot !== false;
+      const check = validateReport(args.report);
+      if (!check.valid) return toolErr('Validation errors: ' + check.errors.join('; '));
+      const prof = normalizeProfile(args.profile);
+      const progId = args.programId || null;
+      return {
+        content: [{
+          type: 'text',
+          text: renderLlmPrompt(args.report, prof, progId, { mode, redact: autoRedact, includeRawSlot })
+        }]
+      };
     }
     default:
       throw rpcErr(-32602, `Unknown tool: ${name}`);

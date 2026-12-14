@@ -1,0 +1,89 @@
+name: Bug Report
+description: Report a functional bug in the Web Studio, CLI, MCP Server, Core Engine, or documentation.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        > **Reporting a security vulnerability in Bounty Report Studio?**
+        > Do **not** open a public issue. Report it privately via [GitHub Security Advisories](https://github.com/xonoxitron/bounty-report-studio/security/advisories/new) (see `SECURITY.md`).
+        >
+        > **Privacy Notice:** Never paste real undisclosed target vulnerabilities, live customer/PII data, or active tokens/credentials. Use purely synthetic placeholders (`example.com`, `<REDACTED_TOKEN>`).
+
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      description: Select the primary component affected (`dist/bounty-report-studio.html`, `cli/`, `mcp/`, `core/`, or `docs/` & `templates/`).
+      options:
+        - Web Studio
+        - CLI
+        - MCP Server
+        - Core Engine
+        - Docs
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Bounty Report Studio Version
+      description: Output of `node cli/bounty-studio.mjs --version`, the Web Studio header version, or the `VERSION` file / commit SHA.
+      placeholder: "e.g. 1.2.0"
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Node.js / Browser / OS Version
+      description: Include Node.js version (requires >= 18), browser and version (if reporting a Web Studio or PDF export issue), and operating system.
+      placeholder: "e.g. Node v22.12.0 · Chromium 131 · Ubuntu 24.04 / macOS 15"
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction Steps
+      description: Minimal step-by-step instructions, CLI command, MCP JSON-RPC payload, or benign synthetic finding JSON needed to reproduce the bug.
+      placeholder: |
+        1. Run `node cli/bounty-studio.mjs ...` (or open `dist/bounty-report-studio.html`)
+        2. Use the following synthetic input ...
+        3. Trigger ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: Contrast what you expected to happen with what actually happened.
+      placeholder: |
+        **Expected:** ...
+
+        **Actual:** ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Sanitized Error Output / Logs (Optional)
+      description: Paste any relevant terminal output, browser console errors, or failing `npm test` output. Scrub local paths or sensitive values first.
+      render: text
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy_attestation
+    attributes:
+      label: Privacy & Responsible Disclosure Check
+      description: Confirm both items before submitting this public issue.
+      options:
+        - label: I confirm this issue contains NO real undisclosed target vulnerabilities, live credentials, tokens, cookies, or personal/customer data — only benign synthetic placeholders.
+          required: true
+        - label: I confirm this is a functional bug and NOT an undisclosed security vulnerability in Bounty Report Studio itself (which must be reported privately via GitHub Security Advisories).
+          required: true

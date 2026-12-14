@@ -1,6 +1,6 @@
 # Supported Bug Bounty Programs Matrix (12 Adapters)
 
-Bounty Report Studio (`v1.1.1`) adapts Markdown headers, metadata rows, collapsible PoC formatting, HTML dossier sub-badges, and program-specific triage lint checks for **all 12 major global bug bounty platforms and flagship vendor VRPs** (source of truth: [`core/programs.mjs`](../core/programs.mjs)).
+Bounty Report Studio (`v1.2.0`) adapts Markdown headers, metadata rows, collapsible PoC formatting, HTML dossier sub-badges, paste-ready LLM disclosure prompts, and program-specific triage lint checks for **all 12 major global bug bounty platforms and flagship vendor VRPs** (source of truth: [`core/programs.mjs`](../core/programs.mjs)).
 
 - [1. Master Comparison Matrix (12 Adapters)](#1-master-comparison-matrix-12-adapters)
 - [2. Exact Program-Specific Validation Rules (`extraLint`)](#2-exact-program-specific-validation-rules-extralint)
@@ -26,7 +26,7 @@ Bounty Report Studio (`v1.1.1`) adapts Markdown headers, metadata rows, collapsi
 | `immunefi` | **Immunefi (Web3 / Smart Contracts / ZKP)** | Web3 & Cryptography | Immunefi Impact Tier (`Critical` / `High` / `Medium` / `Low` by Funds at Risk) | No (inline) | **2 rules** (offline local fork, funds-at-risk terms) | `crypto_zkp` *(default)* |
 | `zdi_ghsa` | **ZDI / GitHub Security Advisory / Private Disclosure** | Coordinated Disclosure | CVSS v3.1 + Coordinated Disclosure SLA (90-Day Standard) | **Yes** (`<details>`) | Universal rules only | `re_binary`, `web_api`, `crypto_zkp` |
 
-> Query live `payoutMultipliers` and `rejectionTraps` for all 12 adapters at any time via `node cli/bounty-studio.mjs programs --json` or the MCP `list_programs` tool.
+> Query live `payoutMultipliers` and `rejectionTraps` for all 12 adapters at any time via `node cli/bounty-studio.mjs programs --json`, the MCP `list_programs` tool, or automatically embedded inside `Copy Prompt`, `render --format prompt`, `render_llm_prompt`, and `renderLlmPrompt()`.
 
 ---
 

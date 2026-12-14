@@ -1,0 +1,105 @@
+name: Program Adapter Request
+description: Request or propose a new Bug Bounty Program / VRP adapter for core/programs.mjs.
+title: "[Program Adapter]: "
+labels:
+  - enhancement
+  - program-adapter
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Propose a new platform or vendor VRP adapter beyond the **12 built-in programs** (`hackerone`, `bugcrowd`, `intigriti`, `yeswehack`, `google_vrp`, `google_ai_vrp`, `openai_bounty`, `anthropic_vrp`, `msrc`, `apple_bounty`, `immunefi`, `zdi_ghsa`).
+
+        See `core/programs.mjs` and `CONTRIBUTING.md` for how program adapters, `schema/report.schema.json`, and `extraLint` rules are structured.
+
+  - type: input
+    id: program_name
+    attributes:
+      label: Program Name & Suggested ID
+      description: Official bug bounty platform or VRP name, plus a suggested `snake_case` identifier for `core/programs.mjs`.
+      placeholder: "e.g. Meta Bug Bounty (`meta_bounty`) or AWS VRP (`aws_vrp`)"
+    validations:
+      required: true
+
+  - type: input
+    id: program_url
+    attributes:
+      label: Official Program / Policy URL
+      description: Link to the public program rules, severity table, or submission guidelines.
+      placeholder: "https://example.com/security/bug-bounty"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Program Category
+      description: Closest registry category in `core/programs.mjs`.
+      options:
+        - Managed Platform
+        - AI / Agentic VRP
+        - Flagship Vendor VRP
+        - Web3 & Cryptography
+        - Coordinated Disclosure
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: severity_scale
+    attributes:
+      label: Severity Scale & Metadata Requirements
+      description: Describe the program's severity taxonomy (e.g., CVSS v3.1, custom tiers, Funds-at-Risk, attack scenario matrix) and any required Markdown metadata rows (`markdownExtraRows`) or collapsible code block preferences.
+      placeholder: |
+        - Severity tiers: Critical / High / Medium / Low mapped to concrete security boundaries
+        - Required metadata: affected asset tier, exact build/commit hash, interaction class
+    validations:
+      required: true
+
+  - type: textarea
+    id: payout_multipliers
+    attributes:
+      label: Payout Multipliers & Triage Expectations
+      description: What proof, reproducer format, or impact framing earns top-bracket payouts and single-pass triage? (Maps to `payoutMultipliers`.)
+      placeholder: |
+        - Minimal standalone reproducer verified on latest release / HEAD
+        - Clear proof of crossed security boundary or quantifiable business impact
+        - Root cause analysis and deterministic remediation guidance
+    validations:
+      required: true
+
+  - type: textarea
+    id: rejection_traps
+    attributes:
+      label: Common Rejection Traps
+      description: What pitfalls most often lead to Informative / N/A closures or severity downgrades? (Maps to `rejectionTraps`.)
+      placeholder: |
+        - Theoretical claims without a deterministic PoC
+        - Testing out-of-scope assets or prohibited live networks
+        - Missing prerequisite account roles or reproducibility metrics
+    validations:
+      required: true
+
+  - type: textarea
+    id: custom_lint_rules
+    attributes:
+      label: Proposed Custom Lint Rules (`extraLint`)
+      description: Optional deterministic lint warnings to catch missing program-specific requirements before submission (must remain zero-dependency and linear-time O(n)).
+      placeholder: |
+        - Warn if `report.version` is empty or shorter than 4 characters
+        - Warn if `report.reproRate` does not quantify multi-run consistency (e.g., `>= 50%`)
+        - Warn if `report.boundary` does not state the violated security boundary
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: adapter_checks
+    attributes:
+      label: Scope & Privacy Check
+      options:
+        - label: I confirmed this program is not already covered by the 12 built-in adapters in `core/programs.mjs`.
+          required: true
+        - label: I confirmed this request uses only public program guidelines and contains NO confidential private-program rules, live credentials, or undisclosed vulnerability data.
+          required: true
+        - label: I am willing to submit a Pull Request implementing this adapter (optional).
+          required: false

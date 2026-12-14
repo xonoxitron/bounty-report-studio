@@ -1,6 +1,6 @@
 # Offline Web Studio & Branding Guide
 
-Power-user manual for [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) (v1.1.1, ~215 KB single-file bundle). Zero external runtime dependencies, zero network calls (`connect-src 'none'`), and full schema/profile parity with the [CLI](./CLI_REFERENCE.md) and [MCP Server](./AGENTIC_WORKFLOWS.md).
+Power-user manual for [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) (v1.2.0, ~228 KB single-file bundle). Zero external runtime dependencies, zero network calls (`connect-src 'none'`), and full schema/profile parity with the [CLI](./CLI_REFERENCE.md) and [MCP Server](./AGENTIC_WORKFLOWS.md).
 
 ---
 
@@ -10,7 +10,7 @@ Choose either launch method:
 
 | Method | Command / Action | Notes |
 | :--- | :--- | :--- |
-| **Direct `file://`** | Double-click [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) in any modern browser | Zero Node.js required; runs strictly offline. If clipboard write is blocked on `file://`, `Copy MD` automatically falls back to downloading `.md`. |
+| **Direct `file://`** | Double-click [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) in any modern browser | Zero Node.js required; runs strictly offline. `Copy MD` and `Copy Prompt` try `navigator.clipboard.writeText()`, fall back to `document.execCommand('copy')` on `file://`, and finally fall back to downloading `<slug>.md` / `<slug>_prompt.md` if clipboard access is blocked. |
 | **Local Loopback Server** | `npm run serve` (or `node cli/bounty-studio.mjs serve --port 4180`) | Serves on `http://127.0.0.1:4180/` with `X-Frame-Options: DENY`, `frame-ancestors 'none'`, `Host` validation, and `Cache-Control: no-store`. |
 
 > **Origin note:** Browser `localStorage` is isolated per origin (`file://` vs. `http://127.0.0.1:4180`). Use **Save JSON** / **Load JSON** and **Brand -> Export / Import** to move drafts and profiles across origins or machines.
@@ -21,7 +21,7 @@ Choose either launch method:
 
 ### Topbar Controls
 
-- **Live Telemetry-Free Status Strip:** Displays version (`v1.1.1`), `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%` readiness badge (red border when secret blockers `> 0`, green at `>= 85%` with `0` blockers, amber otherwise), and autosave state (`AUTOSAVED LOCAL` or `STORAGE FULL (USE SAVE JSON)`). Topbar height is tracked dynamically via `ResizeObserver` so sticky editor tabs never clip when wrapping; on narrow (`<= 1080px`) or short (`<= 560px`) viewports, the topbar unsticks automatically.
+- **Live Telemetry-Free Status Strip:** Displays version (`v1.2.0`), `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%` readiness badge (red border when secret blockers `> 0`, green at `>= 85%` with `0` blockers, amber otherwise), and autosave state (`AUTOSAVED LOCAL` or `STORAGE FULL (USE SAVE JSON)`). Topbar height is tracked dynamically via `ResizeObserver` so sticky editor tabs never clip when wrapping; on narrow (`<= 1080px`) or short (`<= 560px`) viewports, the topbar unsticks automatically.
 - **6 Domain Presets:** `Web / API` (`web_api`), `AI / VRP` (`ai_agentic`), `Binary / RE` (`re_binary`), `Crypto / ZKP` (`crypto_zkp`), `Mobile` (`mobile_app`), and `Blank` (`blank`). Selecting a preset initializes a fresh draft using your active `profile.reportPrefix` and resets the CVSS paste field.
 - **Program Adapter Selector (12 Adapters):** Grouped into `<optgroup>` categories (`Managed Platform`, `Flagship Vendor VRP`, `AI / Agentic VRP`, `Web3 & Cryptography`, `Coordinated Disclosure`) and mirrored with the **Program Adapter** select in the `Dossier` tab. See [Programs Matrix](./PROGRAMS_MATRIX.md).
 
@@ -50,7 +50,8 @@ All export filenames use a sanitized slug: `<dateUtc>_<reportId>_<programId>_<TI
 
 | Action | Output | Behavior & Guardrails |
 | :--- | :--- | :--- |
-| **`Copy MD`** | Platform-native Markdown (clipboard) | Copies tailored Markdown for the selected program adapter; falls back to downloading `<slug>.md` if clipboard API is unavailable. |
+| **`Copy MD`** | Platform-native Markdown (clipboard) | Copies tailored Markdown for the selected program adapter (via Clipboard API -> `execCommand('copy')` fallback); falls back to downloading `<slug>.md` if both fail. |
+| **`Copy Prompt`** | Paste-ready LLM disclosure prompt + styled template (clipboard) | Right next to `Copy MD` (`#btnCopyPrompt`). Runs `redactReport()` automatically, compiles `renderLlmPrompt(state, profile, state.programId, { mode: 'markdown', redact: true, includeRawSlot: true })`, copies to clipboard (or downloads `<slug>_prompt.md` if blocked), and shows live toast feedback including any auto-redacted secret count. |
 | **`.MD`** | `<slug>.md` | Downloads platform-native Markdown with safe table/fence escaping and program-specific `<details>` collapsing where supported. |
 | **`Export PDF`** | Native Browser Print-to-PDF (A4) | Triggers `window.print()` with full-bleed A4 CSS (`@page { size: A4; margin: 10mm; }` and `print-color-adjust: exact`). Temporarily sets `document.title` to `<slug>` for a clean default PDF filename, restoring it on `afterprint` (or after 3 s). |
 | **`.HTML`** | `<slug>.html` | Downloads a standalone, **zero-JS** offline HTML dossier (`default-src 'none'`, no `script-src`) with embedded `DotGothic16` WOFF2 font, active Dark/Light theme, and current branding profile. |
@@ -63,6 +64,23 @@ All export filenames use a sanitized slug: `<dateUtc>_<reportId>_<programId>_<TI
 - **Print Dialog Tip:** Enable **Background graphics** (and disable browser headers/footers) to preserve Obsidian Dark pages and shaded impact cards.
 - **Pagination:** Section containers switch to block flow (`display: block !important`) in print so long PoC code blocks paginate cleanly without blank-page jumps, while `break-inside: avoid` protects figures, impact cards, masthead, title block, prerequisites, and attestation lists.
 - **Non-Blocking Secret Warning:** `Copy MD`, `.MD`, `.HTML`, and `Export PDF` run `lintReport()` first. If any secret blockers exist (`errCount > 0`), a warning toast alerts you to review the `Gate` tab and click **`Auto-Redact Secrets`**.
+
+### 1-Click `Copy Prompt` (Paste-Anywhere AI Agent Workflow)
+
+Click **`Copy Prompt`** (`#btnCopyPrompt`, right beside `Copy MD` in `.action-bar`) whenever you want an external LLM or AI coding agent (**ChatGPT, Claude, Cursor, Codex, Antigravity, Gemini**) to transform messy raw research notes into a finished, platform-aligned report matching Bounty Report Studio's exact formatting:
+
+1. **Select Preset, Program & Brand:** Pick your target platform (e.g., `Google AI VRP`, `HackerOne`, `Immunefi`), optional domain preset, and active researcher profile (`Brand` tab).
+2. **Click `Copy Prompt`:** The Studio runs `redactReport(state)` automatically (without mutating your in-memory draft) and builds the full prompt via `renderLlmPrompt(state, profile, state.programId, { mode: 'markdown', redact: true, includeRawSlot: true })` containing:
+   - Target program severity scale, CVSS v3.1 reference, payout multipliers, and instant rejection traps.
+   - 12 strict engineering/triage rules + the 16-point `GATE_ITEMS` checklist.
+   - Active researcher branding table (`name`, `handle`, `role`, `organization`, `website`, `pgp`, `reportPrefix`, `classification`, `dossierTag`).
+   - Complete styled Markdown reference template wrapped in a dynamic `fenceFor()` code fence (nested triple backticks never break the prompt).
+   - A raw evidence intake slot (`<<< PASTE YOUR RAW NOTES, HTTP TRACES, CRASH DUMPS, CODE SNIPPETS, OR AGENT LOGS HERE >>>`).
+3. **Verify Toast Feedback:**
+   - Clean draft: `Copied paste-ready LLM prompt (<shortName>)`
+   - Draft contained live secrets: `Copied LLM prompt (<shortName>) - <N> secret(s) auto-redacted`
+   - Restricted clipboard fallback (downloads `<slug>_prompt.md`): `Downloaded paste-ready LLM prompt (<shortName>)` or `Downloaded LLM prompt (<shortName>) - <N> secret(s) auto-redacted`
+4. **Paste Anywhere:** Paste directly into your AI assistant, replace the `<<< PASTE YOUR RAW NOTES... >>>` marker with your sanitized raw notes/traces, and receive a publication-ready disclosure report matching the exact layout. *(Need structured JSON output to re-import via `Load JSON`? Use CLI `render --format prompt --prompt-mode json` or MCP `render_llm_prompt` with `mode: "json"`.)*
 
 ---
 
@@ -224,7 +242,7 @@ The repository [`.gitignore`](../.gitignore) automatically excludes `profiles/*.
    node cli/bounty-studio.mjs init --preset web_api --profile profiles/me.local.json -o drafts/finding.json
    node cli/bounty-studio.mjs render drafts/finding.json --format html --theme light --profile profiles/me.local.json -o drafts/dossier.html
    ```
-4. **Reuse in MCP:** Pass the parsed `profiles/me.local.json` object as the `profile` argument to `render_markdown` or `render_html_dossier` (see [Agentic Workflows](./AGENTIC_WORKFLOWS.md)).
+4. **Reuse in MCP:** Pass the parsed `profiles/me.local.json` object as the `profile` argument to `render_markdown`, `render_html_dossier`, or `render_llm_prompt` (see [Agentic Workflows](./AGENTIC_WORKFLOWS.md)).
 
 ---
 

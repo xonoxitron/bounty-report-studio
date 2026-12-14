@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a Security Vulnerability (Private)
+    url: https://github.com/xonoxitron/bounty-report-studio/security/advisories/new
+    about: Report XSS in HTML exports, secret-redaction bypasses, or CLI/MCP safety issues privately via GitHub Security Advisories — never open a public issue.
+  - name: Questions, Ideas & Community Discussions
+    url: https://github.com/xonoxitron/bounty-report-studio/discussions
+    about: Ask general questions, discuss disclosure workflows, or propose new domain presets, redaction rules, and agentic integrations.
+  - name: Documentation & How-To Guides
+    url: https://github.com/xonoxitron/bounty-report-studio#documentation
+    about: Read the Offline Web Studio guide, CLI reference, ESM API docs, MCP setup, and step-by-step How-To Guides.

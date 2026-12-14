@@ -2,6 +2,22 @@
 
 All notable changes to **Bounty Report Studio** follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-14
+
+### Added — Paste-Anywhere LLM Disclosure Prompt (`Copy Prompt`)
+- **Program-Aware LLM Prompt Engine (`core/renderers.mjs`):** Added the 40th core ESM export `renderLlmPrompt(rawReport, rawProfile, programIdOverride, options)` compiling the active finding/template, target program severity scale, payout multipliers, rejection traps, 12 strict triage rules, 16-point `GATE_ITEMS` checklist, researcher branding table, and styled reference template into a paste-anywhere prompt for ChatGPT, Claude, Cursor, Codex, Antigravity, Gemini, or custom AI agents. Supports `mode: 'markdown' | 'json'`, default-on `redact: true` secret scrubbing, `includeRawSlot: true` raw-notes intake block, dynamic `fenceFor()` backtick protection, and null/malformed-input resilience.
+- **1-Click `Copy Prompt` in Offline Web Studio (`studio/build.mjs`, `dist/bounty-report-studio.html`):** Added `Copy Prompt` (`#btnCopyPrompt`) alongside `Copy MD` in `.action-bar` with default-on secret auto-redaction, toast count feedback, clipboard fallback, and strict build-time SHA-256 `script-src` CSP.
+- **CLI `--format prompt` Export (`cli/bounty-studio.mjs`):** Extended `bounty-studio render` with `--format prompt`, `--prompt-mode markdown|json`, `--raw-slot=false`, and automatic secret redaction by default (`--redact=false` to disable explicitly).
+- **8th Native MCP Tool (`mcp/server.mjs`):** Added `render_llm_prompt` (`report`, optional `programId`, `profile`, `mode`, `autoRedact`, `includeRawSlot`) with full parameter validation and structured `{ isError: true }` errors.
+- **Documentation & Automated Test Coverage (`README.md`, `docs/*.md`, `agent-skills/SKILL.md`, `tests/test.mjs`):** Synchronized all manuals, skill instructions, screenshots, and automated unit/CLI/MCP/CSP/link tests for v1.2.0.
+
+### Added — Brand Identity, Visual Tour, How-To Cookbook & Community Scaffolding
+- **Theme-Adaptive Brand Identity & Social Preview (`assets/`):** Added self-contained pure-vector logos (`logo-dark.svg`, `logo-light.svg`, `logo-mark.svg`) and a `1280x640` GitHub OpenGraph card (`social-preview.png`) in the ELF64 / Visor-Prism visual language.
+- **Expanded Visual Tour Screenshots (`assets/`):** Added live Playwright showcase captures for the Burn-In Obsidian Mask Redaction Modal (`redaction-modal.png`) and the Live FIRST.org CVSS v3.1 Calculator & Cryptography/ZKP Prism theme (`cvss-brand-panel.png`).
+- **Step-by-Step How-To Cookbook (`docs/HOW_TO_GUIDES.md`):** Added 5 end-to-end recipes covering Offline Web Studio submission, 1-click `Copy Prompt` + `--prompt-mode json` round-tripping, `profile.json` researcher/team branding, native MCP autonomous pipelines, and CI/CD disclosure gates.
+- **GitHub Community Scaffolding (`.github/`, `CODE_OF_CONDUCT.md`):** Added structured GitHub Issue Forms (`.github/ISSUE_TEMPLATE/bug_report.yml`, `program_adapter.yml`, `config.yml`), `.github/PULL_REQUEST_TEMPLATE.md`, and `CODE_OF_CONDUCT.md`.
+- **Flagship `README.md` & Media/Link Integrity Tests (`README.md`, `tests/test.mjs`):** Redesigned `README.md` with theme-adaptive `<picture>` hero branding, expanded visual tour showcase, `Copy LLM Prompt` spotlight, and 8-guide documentation hub; extended `tests/test.mjs` to verify all local `<img src>` / `<source srcset>` paths, `CODE_OF_CONDUCT.md`, `docs/HOW_TO_GUIDES.md`, and full 8-guide hub coverage.
+
 ## [1.1.1] - 2026-12-14
 
 ### Documentation & Quality Assurance
