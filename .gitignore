@@ -1,0 +1,13 @@
+# Dependencies & local runtime
+node_modules/
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# Private researcher branding profiles & local report drafts (never commit)
+profiles/*.local.json
+*.local.json
+drafts/
+private/
+*.pdf
+tmp/

@@ -1,0 +1,19 @@
+# Changelog
+
+All notable changes to **Bounty Report Studio** follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-12-14
+
+### Added
+- **Single-File Offline Web Studio** (`dist/bounty-report-studio.html`) styled in the `01 · SHELL ZERO / ELF64` V4 aesthetic with embedded `DotGothic16` font, zero external dependencies, strict CSP (`connect-src 'none'`), and zero telemetry.
+- **12 Bug Bounty Program Adapters:** HackerOne, Bugcrowd (VRT), Intigriti, YesWeHack, Google VRP, Google AI VRP, OpenAI Safety & Security Bug Bounty, Anthropic VRP, Microsoft MSRC, Apple Security Bounty, Immunefi, and ZDI / GitHub Security Advisory.
+- **6 Clean Domain Presets:** Web/API/Cloud, AI/Agentic VRP, Binary/RE/Hardware, Cryptography/ZKP/Web3, Mobile (iOS/Android), and Blank Skeleton.
+- **Official FIRST.org CVSS v3.1 Engine** (`core/cvss31.mjs`) with Appendix A integer `Roundup`, vector quick-parser, and cross-platform VRT / MSRC / Intigriti mappings.
+- **Full User Brand & Theme Customizer:** Researcher identity, custom avatar/logo uploader (auto-resized to 128px WebP) + 3 built-in SVG marks, 5 palette presets + custom hex color picker, 3 heading typography modes (`DotGothic16`, `Monospace`, `Editorial Sans`), custom classification banners, and `profile.json` import/export shared across Web, CLI, and MCP.
+- **Live Secret-Leak Scanner, Deterministic Scrubber & 16-Point Triage Gate** (`core/linter.mjs`).
+- **Burn-In Exhibit Screenshot Redaction Canvas** inside the Web Studio.
+- **4 Export Formats:** Full-bleed Obsidian Dark & Boardroom Light A4 PDF, 12-program Markdown, Standalone Zero-JS HTML Dossier, and JSON Drafts.
+- **Dual-Mode Agentic Architecture:**
+  - Zero-dependency CLI (`cli/bounty-studio.mjs`) with full Unix STDIN/STDOUT support.
+  - Native JSON-RPC 2.0 STDIO MCP Server (`mcp/server.mjs`) exposing 7 tools & 3 resources.
+  - Strict JSON Schemas (`schema/report.schema.json`, `schema/profile.schema.json`) and drop-in Agent Skill (`agent-skills/SKILL.md`).

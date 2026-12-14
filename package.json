@@ -1,0 +1,61 @@
+{
+  "name": "bounty-report-studio",
+  "version": "1.0.0",
+  "description": "Zero-dependency, offline-first, customizable Bug Bounty & Vulnerability Disclosure Report Studio with 12-program adapters, FIRST.org CVSS v3.1 engine, burn-in screenshot redaction, CLI, and native MCP server for manual and agentic workflows.",
+  "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "Matteo Pisani (@xonoxitron)",
+    "url": "https://matteopisani.com"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xonoxitron/bounty-report-studio.git"
+  },
+  "homepage": "https://github.com/xonoxitron/bounty-report-studio#readme",
+  "bugs": {
+    "url": "https://github.com/xonoxitron/bounty-report-studio/issues"
+  },
+  "keywords": [
+    "bug-bounty",
+    "vulnerability-disclosure",
+    "security-report",
+    "cvss",
+    "hackerone",
+    "bugcrowd",
+    "google-vrp",
+    "immunefi",
+    "mcp",
+    "agentic-security",
+    "offsec",
+    "red-team"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "bin": {
+    "bounty-studio": "./cli/bounty-studio.mjs",
+    "bounty-studio-mcp": "./mcp/server.mjs"
+  },
+  "files": [
+    "VERSION",
+    "LICENSE",
+    "OFL-DotGothic16.txt",
+    "README.md",
+    "core/",
+    "cli/",
+    "mcp/",
+    "schema/",
+    "studio/",
+    "dist/",
+    "templates/",
+    "agent-skills/",
+    "docs/"
+  ],
+  "scripts": {
+    "build": "node studio/build.mjs",
+    "test": "node --test tests/test.mjs",
+    "serve": "node cli/bounty-studio.mjs serve",
+    "mcp": "node mcp/server.mjs"
+  }
+}

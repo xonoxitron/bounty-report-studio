@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/xonoxitron/bounty-report-studio/schema/report.schema.json",
+  "title": "BountyReportStudioFinding",
+  "description": "Structured vulnerability disclosure report contract for manual editors, CLI pipelines, MCP servers, and autonomous security agents.",
+  "type": "object",
+  "required": ["title", "programId", "vector", "tldr", "cvss", "steps"],
+  "properties": {
+    "reportId": { "type": "string", "description": "Unique local report identifier (e.g., BRS-2026-001)" },
+    "dateUtc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Submission date in YYYY-MM-DD (UTC)" },
+    "programId": {
+      "type": "string",
+      "enum": [
+        "hackerone", "bugcrowd", "intigriti", "yeswehack",
+        "google_vrp", "google_ai_vrp", "openai_bounty", "anthropic_vrp",
+        "msrc", "apple_bounty", "immunefi", "zdi_ghsa"
+      ],
+      "description": "Target bug bounty platform or flagship VRP adapter ID"
+    },
+    "program": { "type": "string", "description": "Vendor or program display name" },
+    "vector": {
+      "type": "string",
+      "enum": ["ai", "offsec", "re_hw", "crypto"],
+      "description": "Technical domain vector (controls accent styling and categorization)"
+    },
+    "asset": { "type": "string", "description": "Exact in-scope endpoint, repository, binary, or contract address" },
+    "version": { "type": "string", "description": "Affected build, release tag, OS version, model ID, or commit SHA" },
+    "cwe": { "type": "string", "description": "CWE / OWASP vulnerability classification" },
+    "reproRate": { "type": "string", "description": "Deterministic or multi-run reproducibility rate (e.g., 9/10 fresh sessions)" },
+    "blastRadius": { "type": "string", "description": "Scope of affected users, tenants, or protocol assets" },
+    "title": { "type": "string", "minLength": 10, "description": "Impact-first title: [Vuln Class] in [Component] Allows [Concrete Impact]" },
+    "tldr": { "type": "string", "description": "2-3 sentence executive summary answering what, where, and proven blast radius" },
+    "boundary": { "type": "string", "description": "Explicit security/trust boundary crossed and ASCII attack flow" },
+    "provenImpact": { "type": "string", "description": "Strictly what was verified using researcher-owned test accounts or canary data" },
+    "businessImpact": { "type": "string", "description": "Objective confidentiality, integrity, availability, financial, or compliance risk" },
+    "rootCause": { "type": "string", "description": "Deep technical explanation of WHY the vulnerability occurs" },
+    "rootCauseCode": { "type": "string", "description": "Optional vulnerable code, decompiled snippet, or circuit constraint excerpt" },
+    "prereqs": { "type": "string", "description": "Exact test accounts, roles, build flags, or local fork prerequisites" },
+    "steps": {
+      "type": "array",
+      "items": { "type": "string" },
+      "minItems": 1,
+      "description": "Ordered, atomic, cold-start reproduction steps"
+    },
+    "pocs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["label", "code"],
+        "properties": {
+          "label": { "type": "string" },
+          "lang": { "type": "string", "enum": ["http", "bash", "python", "json", "solidity", "c", "diff", "text"] },
+          "code": { "type": "string" }
+        }
+      },
+      "description": "Sanitized, minimal proof-of-concept blocks (HTTP, cURL, Foundry test, reproducer)"
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["dataUrl", "caption"],
+        "properties": {
+          "dataUrl": { "type": "string" },
+          "caption": { "type": "string" },
+          "redacted": { "type": "boolean" }
+        }
+      }
+    },
+    "remediationImmediate": { "type": "string", "description": "Targeted immediate fix description" },
+    "remediationDiff": { "type": "string", "description": "Optional unified diff patch" },
+    "remediationArch": { "type": "string", "description": "Defense-in-depth hardening and regression test guidance" },
+    "cvss": {
+      "type": "object",
+      "required": ["AV", "AC", "PR", "UI", "S", "C", "I", "A"],
+      "properties": {
+        "AV": { "type": "string", "enum": ["N", "A", "L", "P"] },
+        "AC": { "type": "string", "enum": ["L", "H"] },
+        "PR": { "type": "string", "enum": ["N", "L", "H"] },
+        "UI": { "type": "string", "enum": ["N", "R"] },
+        "S":  { "type": "string", "enum": ["U", "C"] },
+        "C":  { "type": "string", "enum": ["N", "L", "H"] },
+        "I":  { "type": "string", "enum": ["N", "L", "H"] },
+        "A":  { "type": "string", "enum": ["N", "L", "H"] }
+      }
+    },
+    "cvssNotes": {
+      "type": "object",
+      "properties": {
+        "AV": { "type": "string" }, "AC": { "type": "string" }, "PR": { "type": "string" },
+        "UI": { "type": "string" }, "S":  { "type": "string" }, "C":  { "type": "string" },
+        "I":  { "type": "string" }, "A":  { "type": "string" }
+      },
+      "description": "1-line factual justification per CVSS v3.1 base metric"
+    },
+    "cvss4": { "type": "string", "description": "Optional CVSS v4.0 reference vector string" },
+    "timeline": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["date", "event"],
+        "properties": {
+          "date": { "type": "string" },
+          "event": { "type": "string" }
+        }
+      }
+    },
+    "attest": {
+      "type": "object",
+      "properties": {
+        "scope": { "type": "boolean" },
+        "minimal": { "type": "boolean" },
+        "noPii": { "type": "boolean" },
+        "cleanup": { "type": "boolean" }
+      }
+    }
+  }
+}

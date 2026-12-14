@@ -1,0 +1,3311 @@
+<!doctype html>
+<html lang="en" data-report-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none';">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3E%3Crect width='30' height='30' fill='%23000'/%3E%3Cpath fill='%23fff' d='M12 4h6v6h-6zM20 12h6v6h-6zM4 20h6v6H4zM12 20h6v6h-6zM20 20h6v6h-6z'/%3E%3C/svg%3E">
+<title>Bounty Report Studio v1.0.0 // Open-Source Manual &amp; Agentic Disclosure Workbench</title>
+<style>
+@font-face{font-family:DotGothic16;src:url('data:font/woff2;base64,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') format('woff2');font-style:normal;font-weight:400;font-display:block}
+
+:root{
+  --fg:#f4f4f4;--body:#c8c8c8;--muted:#8e8e9c;--bg:#050508;--panel:#0b0b10;--input:#07070b;--line:#252530;
+  --px:DotGothic16,monospace;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --p-v:#c260ff;--p-a:#fcbc4e;--p-g:#44f292;--p-c:#48d8fc;--p-r:#ff5c5c;
+  --acc:#fcbc4e;--acc-dim:rgba(252,188,78,.46);
+  --prism:linear-gradient(90deg,rgba(194,96,255,.72) 0%,rgba(72,216,252,.62) 36%,rgba(68,242,146,.62) 70%,rgba(252,188,78,.56) 100%);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;background:var(--bg);color:var(--fg);font-family:var(--mono);-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font-family:inherit;color:inherit}
+
+.topbar{
+  position:sticky;top:0;z-index:40;background:rgba(5,5,8,.96);backdrop-filter:blur(8px);
+  border-bottom:1px solid transparent;border-image:var(--prism) 1;
+  padding:9px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;
+}
+.brand-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.brand-title{font-family:var(--px);font-size:13px;letter-spacing:.08em;color:#fff}
+.ver-pill{font-size:9px;letter-spacing:.12em;padding:2px 6px;border:1px solid #303042;color:#b8b8c8}
+.priv-pill{font-size:9px;letter-spacing:.13em;padding:2px 7px;border:1px solid rgba(68,242,146,.45);color:#44f292;background:rgba(68,242,146,.07);text-transform:uppercase}
+.score-pill{font-size:9.5px;letter-spacing:.09em;padding:2px 8px;border:1px solid var(--acc-dim);color:var(--fg);background:rgba(255,255,255,.03);font-variant-numeric:tabular-nums}
+.preset-bar,.action-bar{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.btn{
+  background:#0d0d14;color:#d0d0dc;border:1px solid #2b2b38;padding:5px 9px;
+  font-size:10.2px;letter-spacing:.05em;cursor:pointer;transition:border-color .15s,background .15s,color .15s;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
+}
+.btn:hover{border-color:var(--acc);color:#fff}
+.btn.on{background:#fff;color:#000;border-color:var(--acc);font-weight:600}
+.btn.px{font-family:var(--px);text-transform:uppercase;font-size:9.8px;letter-spacing:.05em}
+.btn.primary{border-color:var(--acc);color:#fff;background:rgba(255,255,255,.05)}
+.btn.primary:hover{background:#fff;color:#000}
+.btn.danger{border-color:rgba(255,92,92,.45);color:#ff8686}
+.btn.danger:hover{background:#ff5c5c;color:#000;border-color:#ff5c5c}
+.btn.sm{padding:4px 7px;font-size:9.5px}
+.sel-inline{background:#0d0d14;color:#f4f4f4;border:1px solid #2b2b38;padding:4px 7px;font-size:10.2px;cursor:pointer;max-width:210px}
+
+.workspace{display:grid;grid-template-columns:minmax(360px,475px) minmax(0,1fr);min-height:calc(100vh - 54px)}
+body[data-mode="edit"] .workspace{grid-template-columns:minmax(0,840px);justify-content:center}
+body[data-mode="edit"] .preview-pane{display:none}
+body[data-mode="preview"] .workspace{grid-template-columns:minmax(0,1fr)}
+body[data-mode="preview"] .editor-pane{display:none}
+
+.editor-pane{
+  background:var(--panel);border-right:1px solid var(--line);
+  display:flex;flex-direction:column;height:calc(100vh - 54px);position:sticky;top:54px;
+}
+.ed-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);background:#08080d}
+.ed-tab{
+  background:none;border:none;border-bottom:2px solid transparent;padding:10px 4px;
+  font-family:var(--px);font-size:10px;letter-spacing:.05em;color:var(--muted);cursor:pointer;text-transform:uppercase;
+}
+.ed-tab:hover{color:#fff}
+.ed-tab.on{color:#fff;border-bottom-color:var(--acc);background:rgba(255,255,255,.02)}
+.ed-scroll{overflow-y:auto;padding:14px 15px 44px;flex:1}
+.ed-panel{display:none}
+.ed-panel.on{display:block}
+
+.grp{border:1px solid var(--line);background:#08080d;padding:12px;margin-bottom:12px}
+.grp-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;padding-bottom:7px;border-bottom:1px solid #1d1d26}
+.grp-title{font-family:var(--px);font-size:10.8px;letter-spacing:.08em;color:var(--acc);text-transform:uppercase}
+.grp-hint{font-size:9.5px;color:var(--muted)}
+.fld{margin-bottom:9px}
+.fld:last-child{margin-bottom:0}
+.fld label{display:flex;justify-content:space-between;align-items:center;font-size:9.4px;letter-spacing:.1em;text-transform:uppercase;color:#a8a8b8;margin-bottom:4px}
+.fld input[type="text"],.fld select,.fld textarea{
+  width:100%;background:var(--input);border:1px solid #2b2b38;color:var(--fg);
+  padding:7px 9px;font-size:11.3px;line-height:1.48;outline:none;transition:border-color .15s;
+}
+.fld input[type="text"]:focus,.fld select:focus,.fld textarea:focus{border-color:var(--acc)}
+.fld textarea{resize:vertical;min-height:62px}
+.fld textarea.code{font-size:10.6px;min-height:86px;line-height:1.45}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.color-row{display:flex;gap:8px;align-items:center}
+.color-row input[type="color"]{width:40px;height:32px;background:none;border:1px solid #2b2b38;cursor:pointer;padding:2px}
+
+.dyn-item{border:1px solid #23232e;background:#0b0b12;padding:9px;margin-bottom:8px}
+.dyn-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;font-size:10px;color:var(--acc)}
+.dyn-actions{display:flex;gap:4px}
+
+.cvss-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--acc-dim);background:#07070c;padding:12px;margin-bottom:10px}
+.cvss-big{font-family:var(--px);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+.cvss-vec-out{font-size:10px;color:#d6d6e2;background:#0f0f18;border:1px solid #282836;padding:6px 8px;margin-bottom:10px;word-break:break-all}
+.metric-row{margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid #1b1b24}
+.metric-row:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
+.metric-lbl{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em;color:#d0d0dc;margin-bottom:5px;text-transform:uppercase}
+.seg-row{display:flex;gap:4px;margin-bottom:5px}
+.seg{flex:1;background:#0c0c14;border:1px solid #2a2a38;color:#a8a8b8;padding:5px 4px;font-size:9.8px;cursor:pointer;text-align:center}
+.seg:hover{border-color:var(--acc);color:#fff}
+.seg.on{background:#fff;color:#000;border-color:var(--acc);font-weight:700}
+
+.dropzone{border:1px dashed var(--acc-dim);background:rgba(255,255,255,.02);padding:13px;text-align:center;font-size:10.6px;color:var(--body);cursor:pointer;margin-bottom:10px}
+.dropzone:hover,.dropzone.drag{border-color:var(--acc);background:rgba(255,255,255,.04);color:#fff}
+.ev-item{border:1px solid #252532;background:#0a0a10;padding:9px;margin-bottom:9px;display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:start}
+.ev-thumb{width:76px;height:58px;object-fit:cover;border:1px solid #2b2b38;background:#000}
+
+.lint-card{border:1px solid #2a2a36;background:#090910;padding:8px 10px;margin-bottom:7px;font-size:10.6px;line-height:1.45;display:flex;gap:8px;align-items:flex-start}
+.lint-card.err{border-color:rgba(255,92,92,.58);background:rgba(255,92,92,.08);color:#ffb3b3}
+.lint-card.warn{border-color:rgba(252,188,78,.52);background:rgba(252,188,78,.08);color:#ffe1a8}
+.lint-card.ok{border-color:rgba(68,242,146,.45);background:rgba(68,242,146,.07);color:#b7f9d4}
+.prog-intel{font-size:10.5px;line-height:1.5;color:var(--body)}
+.prog-intel ul{padding-left:16px;margin:5px 0 9px}
+.prog-intel li{margin-bottom:4px}
+.prog-intel b{color:var(--fg)}
+.chk-list{display:flex;flex-direction:column;gap:6px}
+.chk-row{display:flex;gap:8px;align-items:flex-start;font-size:10.6px;line-height:1.45;padding:6px 8px;border:1px solid #1e1e28;background:#08080e;cursor:pointer}
+.chk-row input{margin-top:2px;accent-color:var(--acc)}
+
+.preview-pane{
+  padding:22px 24px 56px;
+  background:
+    radial-gradient(circle at 12% 8%,rgba(194,96,255,.06),transparent 36%),
+    radial-gradient(circle at 88% 12%,rgba(72,216,252,.05),transparent 34%),
+    radial-gradient(circle at 50% 90%,rgba(68,242,146,.04),transparent 42%),
+    #06060a;
+  overflow-y:auto;
+}
+.preview-toolbar{max-width:860px;margin:0 auto 12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;font-size:10px;color:var(--muted);letter-spacing:.07em}
+.toast{
+  position:fixed;bottom:18px;right:18px;z-index:90;background:#0d0d14;color:#fff;
+  border:1px solid var(--acc);padding:9px 14px;font-size:11px;letter-spacing:.06em;
+  box-shadow:0 10px 28px rgba(0,0,0,.7);opacity:0;transform:translateY(8px);
+  pointer-events:none;transition:opacity .18s,transform .18s;
+}
+.toast.show{opacity:1;transform:translateY(0)}
+
+.modal-bg{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.86);display:none;place-items:center;padding:18px}
+.modal-bg.open{display:grid}
+.modal{background:#0b0b12;border:1px solid var(--acc);max-width:920px;width:100%;max-height:92vh;display:flex;flex-direction:column}
+.modal-h{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid #262634;font-family:var(--px);font-size:12px;letter-spacing:.08em}
+.modal-body{padding:14px;overflow:auto;display:grid;place-items:center;background:#050508}
+#redactCanvas{max-width:100%;max-height:66vh;cursor:crosshair;border:1px solid #303040}
+.modal-f{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid #262634;font-size:10.5px;color:var(--muted)}
+
+@media(max-width:1080px){
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  .editor-pane{height:auto;position:static;border-right:none;border-bottom:1px solid var(--line)}
+}
+@page{size:A4;margin:10mm;background:#000}
+@media print{
+  html,body{background:#000 !important;margin:0 !important;padding:0 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body[data-report-theme="light"],html[data-report-theme="light"]{background:#fff !important}
+  .topbar,.editor-pane,.preview-toolbar,.toast,.modal-bg{display:none !important}
+  .workspace{display:block !important;min-height:0 !important}
+  .preview-pane{padding:0 !important;background:none !important;overflow:visible !important}
+  .dossier{max-width:none !important;width:100% !important;border:none !important;box-shadow:none !important;padding:4px 6px !important;margin:0 !important}
+  .d-code-wrap,.d-fig,.d-impact-card,.d-masthead,.d-title-block,.d-table,.d-prereqs-wrap,.d-attest{break-inside:avoid}
+  .d-subh{break-after:avoid}
+}
+
+
+.dossier{
+  --d-bg:#000000;
+  --d-surf:#08080d;
+  --d-code:#0c0c13;
+  --d-fg:#f4f4f4;
+  --d-body:#cccccc;
+  --d-muted:#9494a0;
+  --d-line:#2b2b33;
+  --d-line-soft:#1c1c24;
+  --d-v:#c260ff;
+  --d-a:#fcbc4e;
+  --d-g:#44f292;
+  --d-c:#48d8fc;
+  --d-r:#ff5c5c;
+  --d-acc:var(--d-a);
+  --d-acc-dim:rgba(252,188,78,.46);
+  --d-acc-bg:rgba(252,188,78,.085);
+  --d-prism:linear-gradient(90deg,rgba(194,96,255,.78) 0%,rgba(72,216,252,.66) 36%,rgba(68,242,146,.66) 70%,rgba(252,188,78,.58) 100%);
+  --d-head:DotGothic16,monospace;
+  background:var(--d-bg);
+  color:var(--d-fg);
+  font-family:var(--mono);
+  width:100%;
+  max-width:860px;
+  margin:0 auto;
+  padding:34px 36px 38px;
+  border:1px solid var(--d-line);
+  position:relative;
+  box-shadow:0 24px 60px rgba(0,0,0,.65);
+  -webkit-print-color-adjust:exact;
+  print-color-adjust:exact;
+}
+.dossier[data-theme="light"]{
+  --d-bg:#ffffff;
+  --d-surf:#f7f7fa;
+  --d-code:#f3f4f8;
+  --d-fg:#0b0b10;
+  --d-body:#23232c;
+  --d-muted:#555566;
+  --d-line:#d4d4de;
+  --d-line-soft:#e6e6ee;
+  box-shadow:0 16px 40px rgba(0,0,0,.35);
+}
+.d-top-rail{
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 14px;
+  padding-bottom:12px;margin-bottom:18px;
+  border-bottom:1px solid transparent;border-image:var(--d-prism) 1;
+  font-size:9.5px;letter-spacing:.15em;color:var(--d-muted);text-transform:uppercase;
+}
+.d-top-rail b{color:var(--d-fg);font-weight:600}
+.d-class-tag{color:var(--d-acc);font-weight:600}
+.d-masthead{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;
+  padding-bottom:18px;border-bottom:1px solid var(--d-line);
+}
+.d-researcher{display:flex;align-items:center;gap:14px;min-width:0}
+.d-avatar{
+  width:46px;height:46px;border-radius:50%;object-fit:cover;flex:0 0 auto;
+  border:1px solid var(--d-acc-dim);padding:2px;background:var(--d-bg);
+}
+.d-r-name{font-family:var(--d-head);font-size:17px;letter-spacing:.05em;color:var(--d-fg);line-height:1.18}
+.d-r-handle{font-family:var(--mono);font-size:10px;color:var(--d-muted);letter-spacing:.1em;margin-left:6px}
+.d-r-meta{font-size:10.5px;color:var(--d-muted);margin-top:4px;letter-spacing:.05em;overflow-wrap:anywhere}
+.d-r-meta span{color:var(--d-body)}
+.d-sev-box{
+  display:flex;align-items:center;gap:12px;
+  border:1px solid var(--d-sev-border,var(--d-acc-dim));
+  background:var(--d-sev-bg,var(--d-acc-bg));
+  padding:8px 13px;
+}
+.d-sev-score{
+  font-family:var(--d-head);font-size:24px;line-height:1;color:var(--d-sev-fg,var(--d-fg));
+  font-variant-numeric:tabular-nums;
+}
+.d-sev-meta{display:flex;flex-direction:column;gap:2px}
+.d-sev-tier{font-family:var(--d-head);font-size:11px;letter-spacing:.13em;color:var(--d-sev-fg,var(--d-fg))}
+.d-sev-sub{font-size:9.5px;color:var(--d-muted);letter-spacing:.07em}
+.d-sev-critical{--d-sev-fg:var(--d-r);--d-sev-border:rgba(255,92,92,.58);--d-sev-bg:rgba(255,92,92,.10)}
+.d-sev-high{--d-sev-fg:var(--d-a);--d-sev-border:rgba(252,188,78,.58);--d-sev-bg:rgba(252,188,78,.10)}
+.d-sev-medium{--d-sev-fg:var(--d-c);--d-sev-border:rgba(72,216,252,.55);--d-sev-bg:rgba(72,216,252,.09)}
+.d-sev-low{--d-sev-fg:var(--d-g);--d-sev-border:rgba(68,242,146,.52);--d-sev-bg:rgba(68,242,146,.08)}
+.d-sev-none{--d-sev-fg:var(--d-muted);--d-sev-border:var(--d-line);--d-sev-bg:var(--d-surf)}
+.dossier[data-theme="light"] .d-sev-critical{--d-sev-border:rgba(220,38,38,.55);--d-sev-bg:rgba(220,38,38,.07)}
+.dossier[data-theme="light"] .d-sev-high{--d-sev-border:rgba(180,83,9,.52);--d-sev-bg:rgba(180,83,9,.07)}
+.dossier[data-theme="light"] .d-sev-medium{--d-sev-border:rgba(3,105,161,.50);--d-sev-bg:rgba(3,105,161,.06)}
+.dossier[data-theme="light"] .d-sev-low{--d-sev-border:rgba(4,120,87,.50);--d-sev-bg:rgba(4,120,87,.06)}
+.d-title-block{padding:18px 0 16px;border-bottom:1px solid var(--d-line)}
+.d-kicker{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  font-size:10px;letter-spacing:.14em;color:var(--d-acc);text-transform:uppercase;margin-bottom:8px;
+}
+.d-title{
+  font-family:var(--d-head);font-size:19px;font-weight:400;line-height:1.34;
+  letter-spacing:.03em;color:var(--d-fg);word-break:break-word;
+}
+.d-cvss-line{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:10.5px;color:var(--d-muted)}
+.d-cvss-pill{font-size:10px;padding:2px 8px;border:1px solid var(--d-line);background:var(--d-surf);color:var(--d-fg);letter-spacing:.04em}
+.d-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--d-line)}
+.d-meta-cell{padding:9px 12px 9px 0;border-bottom:1px solid var(--d-line-soft);min-width:0}
+.d-meta-cell:nth-child(even){padding-left:14px;padding-right:0;border-left:1px solid var(--d-line-soft)}
+.d-meta-cell:nth-last-child(-n+2){border-bottom:none}
+.d-meta-k{font-size:9px;letter-spacing:.15em;color:var(--d-muted);text-transform:uppercase;margin-bottom:3px}
+.d-meta-v{font-size:11.2px;color:var(--d-fg);line-height:1.42;overflow-wrap:anywhere}
+.d-sec{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;padding:18px 0;border-bottom:1px solid var(--d-line)}
+.d-sec-off{padding-top:2px}
+.d-off-hex{font-size:10px;letter-spacing:.12em;color:var(--d-acc);display:block;font-variant-numeric:tabular-nums}
+.d-off-sym{font-family:var(--d-head);font-size:11.5px;letter-spacing:.05em;color:var(--d-fg);display:block;margin-top:3px;line-height:1.25}
+.d-sec-body{min-width:0}
+.d-subh{font-family:var(--d-head);font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--d-acc);margin:14px 0 6px}
+.d-subh:first-child{margin-top:0}
+.d-p{font-size:11.8px;line-height:1.66;color:var(--d-body);white-space:pre-line;overflow-wrap:anywhere;orphans:3;widows:3}
+.d-callout{
+  border-left:2px solid var(--d-acc);background:var(--d-acc-bg);
+  padding:10px 13px;font-size:11.8px;line-height:1.64;color:var(--d-fg);
+  white-space:pre-line;overflow-wrap:anywhere;
+}
+.d-impact-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.d-impact-card{border:1px solid var(--d-line);background:var(--d-surf);padding:11px 12px}
+.d-impact-card h4{
+  font-family:var(--d-head);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--d-fg);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;
+}
+.d-impact-card.proven{border-color:var(--d-acc-dim)}
+.d-impact-card.proven h4{color:var(--d-acc)}
+.d-steps{list-style:none;counter-reset:st;display:flex;flex-direction:column;gap:8px}
+.d-steps li{
+  counter-increment:st;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;
+  font-size:11.6px;line-height:1.58;color:var(--d-body);
+}
+.d-steps li::before{
+  content:counter(st,decimal-leading-zero);font-family:var(--d-head);font-size:10.5px;color:var(--d-acc);
+  border:1px solid var(--d-acc-dim);text-align:center;padding:1px 0;line-height:1.5;
+}
+.d-code-wrap{margin-top:10px;border:1px solid var(--d-line);background:var(--d-code);break-inside:avoid}
+.d-code-wrap:first-child{margin-top:0}
+.d-code-head{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:5px 10px;border-bottom:1px solid var(--d-line-soft);
+  font-size:9.5px;letter-spacing:.12em;color:var(--d-muted);text-transform:uppercase;background:var(--d-surf);
+}
+.d-code-head b{color:var(--d-fg);font-weight:500}
+.d-pre{
+  padding:11px 12px;font-family:var(--mono);font-size:10.8px;line-height:1.56;
+  color:var(--d-fg);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;margin:0;
+}
+.d-diff-add{color:var(--d-g);display:inline}
+.d-diff-del{color:var(--d-r);display:inline}
+.d-diff-hdr{color:var(--d-c);display:inline}
+.d-table{width:100%;border-collapse:collapse;font-size:10.8px;margin-top:8px}
+.d-table th,.d-table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--d-line-soft);vertical-align:top;overflow-wrap:anywhere}
+.d-table th{font-size:9.2px;letter-spacing:.13em;text-transform:uppercase;color:var(--d-muted);border-bottom:1px solid var(--d-line);background:var(--d-surf)}
+.d-table td code{color:var(--d-acc);font-weight:600;white-space:nowrap}
+.d-ev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.d-ev-grid.single{grid-template-columns:minmax(0,1fr)}
+.d-fig{border:1px solid var(--d-line);background:var(--d-surf);padding:8px;break-inside:avoid}
+.d-fig img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain;background:#050508;border:1px solid var(--d-line-soft)}
+.d-fig-cap{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:7px;font-size:10px;line-height:1.45;color:var(--d-body)}
+.d-fig-id{font-family:var(--d-head);color:var(--d-acc);letter-spacing:.08em;white-space:nowrap}
+.d-redacted-tag{font-size:8.5px;letter-spacing:.1em;padding:1px 5px;border:1px solid var(--d-g);color:var(--d-g);white-space:nowrap}
+.d-attest{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin-top:10px}
+.d-attest li{font-size:10.6px;color:var(--d-body);line-height:1.45;display:flex;gap:7px;align-items:flex-start}
+.d-attest .chk{color:var(--d-g);font-weight:700}
+.d-foot{
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  padding-top:16px;font-size:9.5px;letter-spacing:.13em;color:var(--d-muted);text-transform:uppercase;
+}
+.d-foot-brand{display:flex;align-items:center;gap:10px}
+.d-glider-dark{display:inline-flex}
+.d-glider-light{display:none}
+.dossier[data-theme="light"] .d-glider-dark{display:none}
+.dossier[data-theme="light"] .d-glider-light{display:inline-flex}
+@media(max-width:700px){
+  .dossier{padding:20px 16px 26px}
+  .d-masthead,.d-meta-grid,.d-sec,.d-impact-split,.d-ev-grid,.d-attest{grid-template-columns:minmax(0,1fr)}
+  .d-meta-cell:nth-child(even){padding-left:0;border-left:none}
+  .d-sec{gap:8px;padding:14px 0}
+}
+
+</style>
+<style id="dynPageStyle">@page{size:A4;margin:10mm;background:#000000}</style>
+</head>
+<body data-mode="split" data-report-theme="dark">
+
+<header class="topbar">
+  <div class="brand-row">
+    <svg width="20" height="20" viewBox="0 0 30 30" aria-hidden="true"><rect x="11" y="1" width="8" height="8" fill="#F6F6FC"/><rect x="21" y="11" width="8" height="8" fill="#C260FF"/><rect x="1" y="21" width="8" height="8" fill="#44F292"/><rect x="11" y="21" width="8" height="8" fill="#48D8FC"/><rect x="21" y="21" width="8" height="8" fill="#FCBC4E"/></svg>
+    <span class="brand-title">BOUNTY REPORT STUDIO</span>
+    <span class="ver-pill">v1.0.0</span>
+    <span class="priv-pill">100% OFFLINE &middot; ZERO TELEMETRY</span>
+    <span class="score-pill" id="readinessPill">TRIAGE GATE --%</span>
+    <span class="grp-hint" id="saveStatus">READY</span>
+  </div>
+
+  <div class="preset-bar" aria-label="Domain presets">
+    <button type="button" class="btn px preset-btn on" data-preset="web_api">Web</button><button type="button" class="btn px preset-btn" data-preset="ai_agentic">AI</button><button type="button" class="btn px preset-btn" data-preset="re_binary">Binary</button><button type="button" class="btn px preset-btn" data-preset="crypto_zkp">Cryptography</button><button type="button" class="btn px preset-btn" data-preset="mobile_app">Mobile</button><button type="button" class="btn px preset-btn" data-preset="blank">Blank</button>
+  </div>
+
+  <div class="action-bar">
+    <select class="sel-inline" id="topProgramSel" aria-label="Target bug bounty program"><option value="hackerone">HackerOne (Managed Platform)</option><option value="bugcrowd">Bugcrowd VRT (Managed Platform)</option><option value="intigriti">Intigriti (Managed Platform)</option><option value="yeswehack">YesWeHack (Managed Platform)</option><option value="google_vrp">Google VRP (Flagship Vendor VRP)</option><option value="google_ai_vrp">Google AI VRP (AI / Agentic VRP)</option><option value="openai_bounty">OpenAI Bounty (AI / Agentic VRP)</option><option value="anthropic_vrp">Anthropic VRP (AI / Agentic VRP)</option><option value="msrc">Microsoft MSRC (Flagship Vendor VRP)</option><option value="apple_bounty">Apple Bounty (Flagship Vendor VRP)</option><option value="immunefi">Immunefi (Web3 & Cryptography)</option><option value="zdi_ghsa">ZDI / GHSA / Direct (Coordinated Disclosure)</option></select>
+    <button type="button" class="btn sm mode-btn on" data-mode="split">Split</button>
+    <button type="button" class="btn sm mode-btn" data-mode="edit">Edit</button>
+    <button type="button" class="btn sm mode-btn" data-mode="preview">Preview</button>
+    <button type="button" class="btn sm theme-btn on" data-rtheme="dark">Dark</button>
+    <button type="button" class="btn sm theme-btn" data-rtheme="light">Light</button>
+    <button type="button" class="btn primary" id="btnCopyMd">Copy MD</button>
+    <button type="button" class="btn" id="btnDownloadMd">.MD</button>
+    <button type="button" class="btn primary" id="btnPrintPdf">Export PDF</button>
+    <button type="button" class="btn" id="btnExportHtml">.HTML</button>
+    <button type="button" class="btn sm" id="btnSaveJson">Save JSON</button>
+    <button type="button" class="btn sm" id="btnLoadJson">Load JSON</button>
+    <input type="file" id="jsonFileInput" accept=".json,application/json" hidden>
+  </div>
+</header>
+
+<div class="workspace">
+  <aside class="editor-pane" aria-label="Report editor">
+    <nav class="ed-tabs" role="tablist">
+      <button type="button" class="ed-tab on" data-panel="tabDossier">Dossier</button>
+      <button type="button" class="ed-tab" data-panel="tabCvss">CVSS 3.1</button>
+      <button type="button" class="ed-tab" data-panel="tabGate">Gate (12)</button>
+      <button type="button" class="ed-tab" data-panel="tabBrand">Brand</button>
+    </nav>
+
+    <div class="ed-scroll">
+      <!-- TAB 1: DOSSIER -->
+      <div class="ed-panel on" id="tabDossier">
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title">Target &amp; Scope Ledger</span><span class="grp-hint">Header metadata</span></div>
+          <div class="row2">
+            <div class="fld"><label>Report ID</label><input type="text" id="f_reportId"></div>
+            <div class="fld"><label>Date (UTC)</label><input type="text" id="f_dateUtc"></div>
+          </div>
+          <div class="row2">
+            <div class="fld"><label>Program / Vendor</label><input type="text" id="f_program"></div>
+            <div class="fld"><label>Program Adapter</label><select id="f_programId"><option value="hackerone">HackerOne (Managed Platform)</option><option value="bugcrowd">Bugcrowd VRT (Managed Platform)</option><option value="intigriti">Intigriti (Managed Platform)</option><option value="yeswehack">YesWeHack (Managed Platform)</option><option value="google_vrp">Google VRP (Flagship Vendor VRP)</option><option value="google_ai_vrp">Google AI VRP (AI / Agentic VRP)</option><option value="openai_bounty">OpenAI Bounty (AI / Agentic VRP)</option><option value="anthropic_vrp">Anthropic VRP (AI / Agentic VRP)</option><option value="msrc">Microsoft MSRC (Flagship Vendor VRP)</option><option value="apple_bounty">Apple Bounty (Flagship Vendor VRP)</option><option value="immunefi">Immunefi (Web3 & Cryptography)</option><option value="zdi_ghsa">ZDI / GHSA / Direct (Coordinated Disclosure)</option></select></div>
+          </div>
+          <div class="row2">
+            <div class="fld">
+              <label>Domain Vector</label>
+              <select id="f_vector">
+                <option value="ai">AI Security Research</option>
+                <option value="offsec">Offensive Security</option>
+                <option value="re_hw">Reversing &amp; Hardware</option>
+                <option value="crypto">Cryptography / ZKP</option>
+              </select>
+            </div>
+            <div class="fld"><label>Reproducibility</label><input type="text" id="f_reproRate"></div>
+          </div>
+          <div class="fld"><label>Affected Asset / Scope</label><input type="text" id="f_asset"></div>
+          <div class="row2">
+            <div class="fld"><label>Version / Build / Commit</label><input type="text" id="f_version"></div>
+            <div class="fld"><label>Blast Radius</label><input type="text" id="f_blastRadius"></div>
+          </div>
+          <div class="fld"><label>Vulnerability Class / CWE</label><input type="text" id="f_cwe"></div>
+          <div class="fld"><label>Executive Title <span>[Class] in [Component] Allows [Impact]</span></label><textarea id="f_title" rows="2"></textarea></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title">0x00 Summary &amp; 0x01 Boundary</span><span class="grp-hint">15-sec hook</span></div>
+          <div class="fld"><label>0x00 Executive Summary (TL;DR)</label><textarea id="f_tldr" rows="4"></textarea></div>
+          <div class="fld"><label>0x01 Security Boundary &amp; Attack Flow</label><textarea id="f_boundary" class="code" rows="5"></textarea></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title">0x02 Impact Analysis</span><span class="grp-hint">Proven vs. Business risk</span></div>
+          <div class="fld"><label>Proven Impact (Controlled Canary)</label><textarea id="f_provenImpact" rows="3"></textarea></div>
+          <div class="fld"><label>Business &amp; Security Risk</label><textarea id="f_businessImpact" rows="4"></textarea></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title">0x03 Root Cause Analysis</span><span class="grp-hint">Why it fails</span></div>
+          <div class="fld"><label>Root Cause Explanation</label><textarea id="f_rootCause" rows="4"></textarea></div>
+          <div class="fld"><label>Vulnerable Logic / Decompiled Snippet (Optional)</label><textarea id="f_rootCauseCode" class="code" rows="5"></textarea></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-title">0x04 Steps to Reproduce</span>
+            <button type="button" class="btn sm primary" id="btnAddStep">+ Step</button>
+          </div>
+          <div class="fld" style="margin-bottom:10px"><label>Prerequisites</label><textarea id="f_prereqs" rows="3"></textarea></div>
+          <div id="stepsList"></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-title">0x05 Proof of Concept &amp; Exhibits</span>
+            <button type="button" class="btn sm primary" id="btnAddPoc">+ PoC Block</button>
+          </div>
+          <div id="pocsList"></div>
+          <div class="dropzone" id="evDropzone">
+            Drop screenshots here, click to browse, or press <b>Ctrl+V</b> to paste.<br>
+            <span class="grp-hint">Click "Redact" on any exhibit to permanently burn obsidian masks over sensitive pixels.</span>
+            <input type="file" id="evFileInput" accept="image/*" multiple hidden>
+          </div>
+          <div id="evidenceList"></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title">0x06 Recommended Remediation</span><span class="grp-hint">Patch + Hardening</span></div>
+          <div class="fld"><label>Immediate Fix</label><textarea id="f_remediationImmediate" rows="3"></textarea></div>
+          <div class="fld"><label>Proposed Patch Diff (Optional)</label><textarea id="f_remediationDiff" class="code" rows="5"></textarea></div>
+          <div class="fld"><label>Architectural Defense-in-Depth &amp; Regression Test</label><textarea id="f_remediationArch" rows="4"></textarea></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-title">0x07 Timeline &amp; Safe Harbor</span>
+            <button type="button" class="btn sm primary" id="btnAddTimeline">+ UTC Event</button>
+          </div>
+          <div id="timelineList"></div>
+          <div class="chk-list" style="margin-top:8px">
+            <label class="chk-row"><input type="checkbox" id="att_scope"><span>Tested strictly within authorized in-scope assets.</span></label>
+            <label class="chk-row"><input type="checkbox" id="att_minimal"><span>Minimal non-destructive PoC only.</span></label>
+            <label class="chk-row"><input type="checkbox" id="att_noPii"><span>Zero third-party PII stored or exfiltrated.</span></label>
+            <label class="chk-row"><input type="checkbox" id="att_cleanup"><span>Test artifacts cleaned up &amp; tokens redacted.</span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: CVSS 3.1 -->
+      <div class="ed-panel" id="tabCvss">
+        <div class="cvss-hero">
+          <div>
+            <div class="grp-title" id="cvssTierBadge">HIGH</div>
+            <div class="grp-hint" id="cvssSubScores" style="margin-top:4px">Exploitability: -- | Impact: --</div>
+          </div>
+          <div class="cvss-big" id="cvssScoreBig">0.0</div>
+        </div>
+        <div class="cvss-vec-out" id="cvssVecString">CVSS:3.1/...</div>
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title">Quick-Paste Vector Parser</span><span class="grp-hint">FIRST.org v3.1</span></div>
+          <div style="display:flex;gap:6px">
+            <input type="text" id="cvssPasteInput" placeholder="CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N" style="flex:1;background:var(--input);border:1px solid #2b2b38;padding:6px 8px;font-size:10.8px">
+            <button type="button" class="btn primary sm" id="btnApplyVec">Apply</button>
+          </div>
+        </div>
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title">Base Metrics &amp; Rationale</span><span class="grp-hint">Rendered in 0x02</span></div>
+          <div id="cvssMetricsHost"></div>
+        </div>
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title">CVSS v4.0 Reference (Optional)</span><span class="grp-hint">Forward-compat</span></div>
+          <div class="fld"><label>CVSS v4.0 Vector String</label><input type="text" id="f_cvss4" placeholder="CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N"></div>
+        </div>
+      </div>
+
+      <!-- TAB 3: PROGRAM-AWARE TRIAGE GATE -->
+      <div class="ed-panel" id="tabGate">
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-title">Secret &amp; Triage Linter</span>
+            <button type="button" class="btn sm primary" id="btnAutoRedact">Auto-Redact Secrets</button>
+          </div>
+          <div class="grp-hint" id="lintSummary" style="margin-bottom:8px">Scanning...</div>
+          <div id="lintResults"></div>
+        </div>
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title" id="progIntelTitle">Program Playbook</span></div>
+          <div class="grp-hint" id="progIntelScale" style="margin-bottom:8px"></div>
+          <div class="prog-intel" id="progIntelBody"></div>
+        </div>
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title">16-Point Submission Flight Check</span><span class="grp-hint">Maximize trust &amp; payout</span></div>
+          <div class="chk-list" id="gateList"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: BRAND & THEME CUSTOMIZATION -->
+      <div class="ed-panel" id="tabBrand">
+        <div class="grp">
+          <div class="grp-h">
+            <span class="grp-title">Researcher / Team Identity</span>
+            <div style="display:flex;gap:4px">
+              <button type="button" class="btn sm primary" id="btnExportProfile">Export</button>
+              <button type="button" class="btn sm" id="btnImportProfile">Import</button>
+              <input type="file" id="profileFileInput" accept=".json,application/json" hidden>
+            </div>
+          </div>
+          <div class="row2">
+            <div class="fld"><label>Display Name</label><input type="text" id="p_name"></div>
+            <div class="fld"><label>Handle</label><input type="text" id="p_handle"></div>
+          </div>
+          <div class="row2">
+            <div class="fld"><label>Role / Title</label><input type="text" id="p_role"></div>
+            <div class="fld"><label>Organization</label><input type="text" id="p_organization"></div>
+          </div>
+          <div class="row2">
+            <div class="fld"><label>Website / Portfolio</label><input type="text" id="p_website"></div>
+            <div class="fld"><label>Report ID Prefix</label><input type="text" id="p_reportPrefix"></div>
+          </div>
+          <div class="fld"><label>PGP / Encrypted Contact Note</label><input type="text" id="p_pgp"></div>
+          <div class="fld"><label>Header Dossier Tag</label><input type="text" id="p_dossierTag"></div>
+          <div class="fld"><label>Classification Watermark</label><input type="text" id="p_classification"></div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title">Avatar / Team Logo</span><span class="grp-hint">Embedded locally</span></div>
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+            <img id="avatarPreviewThumb" src="" alt="Avatar preview" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1px solid var(--acc-dim);background:#000">
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              <button type="button" class="btn sm primary" id="btnUploadAvatar">Upload Custom Image</button>
+              <button type="button" class="btn sm" id="btnClearAvatar">Use SVG Mark</button>
+              <input type="file" id="avatarFileInput" accept="image/*" hidden>
+            </div>
+          </div>
+          <div class="fld">
+            <label>Built-in Geometric Avatar</label>
+            <select id="p_avatarStyle">
+              <option value="prism_glider">Prism Glider (Hacker Emblem)</option>
+              <option value="hex_badge">Hexagonal Lattice</option>
+              <option value="minimal_shield">Minimal Verified Shield</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grp">
+          <div class="grp-h"><span class="grp-title">Palette &amp; Typography</span><span class="grp-hint">Applies to HTML &amp; PDF</span></div>
+          <div class="row2">
+            <div class="fld">
+              <label>Color Palette</label>
+              <select id="p_palette">
+                <option value="v4_prism">V4 Shell Zero (Prism)</option>
+                <option value="mono_noir">Monochrome Editorial</option>
+                <option value="cobalt_corp">Cobalt Enterprise</option>
+                <option value="phosphor_crt">Phosphor Matrix</option>
+                <option value="crimson_ops">Crimson Red-Team</option>
+              </select>
+            </div>
+            <div class="fld">
+              <label>Heading Typography</label>
+              <select id="p_headingFont">
+                <option value="pixel">DotGothic16 (Pixel Cyber)</option>
+                <option value="mono">Technical Monospace</option>
+                <option value="sans">Clean Editorial Sans</option>
+              </select>
+            </div>
+          </div>
+          <div class="fld">
+            <label>Custom Accent Override (Optional #RRGGBB)</label>
+            <div class="color-row">
+              <input type="color" id="p_customAccentPick" value="#c260ff">
+              <input type="text" id="p_customAccentHex" placeholder="Leave blank for vector-adaptive palette">
+              <button type="button" class="btn sm" id="btnClearAccent">Reset</button>
+            </div>
+          </div>
+          <div class="chk-list" style="margin-top:10px">
+            <label class="chk-row"><input type="checkbox" id="p_showAvatar"><span>Show Researcher Avatar / Logo in Masthead</span></label>
+            <label class="chk-row"><input type="checkbox" id="p_showGlider"><span>Show Geometric Emblem in Footer</span></label>
+            <label class="chk-row"><input type="checkbox" id="p_showCvss4"><span>Display CVSS v4.0 Reference Pill</span></label>
+            <label class="chk-row"><input type="checkbox" id="p_showAttestation"><span>Include Safe-Harbor &amp; Ethical Attestation</span></label>
+          </div>
+          <div style="margin-top:10px;display:flex;justify-content:flex-end">
+            <button type="button" class="btn sm danger" id="btnResetProfile">Reset Profile Defaults</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="preview-pane" aria-label="Live report preview">
+    <div class="preview-toolbar">
+      <span>LIVE DOSSIER PREVIEW &middot; EXACT A4 PDF / STANDALONE HTML LAYOUT</span>
+      <span>MIT Open Source &middot; Created by Matteo Pisani (@xonoxitron)</span>
+    </div>
+    <article class="dossier" id="dossierRoot" data-vec="offsec" data-theme="dark"></article>
+  </main>
+</div>
+
+<div class="modal-bg" id="redactModal" role="dialog" aria-modal="true" aria-label="Exhibit redaction tool">
+  <div class="modal">
+    <div class="modal-h">
+      <span>EXHIBIT REDACTION TOOL // BURN-IN OBSIDIAN MASK</span>
+      <button type="button" class="btn sm" id="btnRedactCancel">Close</button>
+    </div>
+    <div class="modal-body"><canvas id="redactCanvas"></canvas></div>
+    <div class="modal-f">
+      <span>Click and drag over tokens, cookies, emails, or victim IDs to mask pixels permanently.</span>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn" id="btnRedactUndo">Undo Box</button>
+        <button type="button" class="btn primary" id="btnRedactApply">Burn Redaction &amp; Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+
+(() => {
+  'use strict';
+
+  const WOFF2_B64 = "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";
+  // === core/cvss31.mjs ===
+/**
+ * Official FIRST.org CVSS v3.1 Base Score Calculator, Appendix A Roundup,
+ * Vector Parser, and Cross-Platform Severity Mapper.
+ * Zero external dependencies. Safe for Browser, Node CLI, and MCP Server.
+ */
+const CVSS31_DEF = [
+  { key: 'AV', name: 'Attack Vector',       opts: [['N', 'Network'], ['A', 'Adjacent'], ['L', 'Local'], ['P', 'Physical']] },
+  { key: 'AC', name: 'Attack Complexity',   opts: [['L', 'Low'], ['H', 'High']] },
+  { key: 'PR', name: 'Privileges Required', opts: [['N', 'None'], ['L', 'Low'], ['H', 'High']] },
+  { key: 'UI', name: 'User Interaction',    opts: [['N', 'None'], ['R', 'Required']] },
+  { key: 'S',  name: 'Scope',               opts: [['U', 'Unchanged'], ['C', 'Changed']] },
+  { key: 'C',  name: 'Confidentiality',     opts: [['N', 'None'], ['L', 'Low'], ['H', 'High']] },
+  { key: 'I',  name: 'Integrity',           opts: [['N', 'None'], ['L', 'Low'], ['H', 'High']] },
+  { key: 'A',  name: 'Availability',        opts: [['N', 'None'], ['L', 'Low'], ['H', 'High']] }
+];
+
+const VALID_MAP = Object.fromEntries(
+  CVSS31_DEF.map(m => [m.key, new Set(m.opts.map(o => o[0]))])
+);
+
+/**
+ * FIRST.org CVSS v3.1 Appendix A integer-based Roundup to avoid IEEE-754 drift.
+ */
+function roundup31(input) {
+  const intInput = Math.round(input * 100000);
+  if ((intInput % 10000) === 0) return intInput / 100000.0;
+  return (Math.floor(intInput / 10000) + 1) / 10.0;
+}
+
+/**
+ * Parse a CVSS:3.1/... vector string into a base metrics object.
+ * Returns null if invalid.
+ */
+function parseVector31(vectorStr) {
+  if (typeof vectorStr !== 'string') return null;
+  const clean = vectorStr.trim().replace(/^CVSS:3\.[01]\//i, '');
+  const parts = clean.split('/');
+  const out = {};
+  for (const part of parts) {
+    const [k, v] = part.split(':');
+    if (!k || !v) continue;
+    const K = k.toUpperCase();
+    const V = v.toUpperCase();
+    if (VALID_MAP[K] && VALID_MAP[K].has(V)) out[K] = V;
+  }
+  for (const m of CVSS31_DEF) {
+    if (!out[m.key]) return null;
+  }
+  return out;
+}
+
+/**
+ * Calculate CVSS v3.1 base score, exploitability, impact, vector, and cross-program ratings.
+ */
+function calculateCVSS31(metricsOrVector) {
+  const c = typeof metricsOrVector === 'string'
+    ? parseVector31(metricsOrVector)
+    : metricsOrVector;
+  if (!c) {
+    throw new Error('Invalid CVSS v3.1 metrics or vector string');
+  }
+
+  const avW = { N: 0.85, A: 0.62, L: 0.55, P: 0.20 }[c.AV];
+  const acW = { L: 0.77, H: 0.44 }[c.AC];
+  const prTable = c.S === 'C'
+    ? { N: 0.85, L: 0.68, H: 0.50 }
+    : { N: 0.85, L: 0.62, H: 0.27 };
+  const prW = prTable[c.PR];
+  const uiW = { N: 0.85, R: 0.62 }[c.UI];
+  const ciaW = { N: 0.0, L: 0.22, H: 0.56 };
+
+  if (avW === undefined || acW === undefined || prW === undefined || uiW === undefined) {
+    throw new Error('Missing or out-of-range CVSS v3.1 base metric value');
+  }
+
+  const cVal = ciaW[c.C];
+  const iVal = ciaW[c.I];
+  const aVal = ciaW[c.A];
+  if (cVal === undefined || iVal === undefined || aVal === undefined) {
+    throw new Error('Missing or out-of-range CVSS v3.1 CIA metric value');
+  }
+
+  const iss = 1 - ((1 - cVal) * (1 - iVal) * (1 - aVal));
+  const impact = c.S === 'U'
+    ? 6.42 * iss
+    : 7.52 * (iss - 0.029) - 3.25 * Math.pow(iss - 0.02, 15);
+  const exploitability = 8.22 * avW * acW * prW * uiW;
+
+  let score = 0.0;
+  if (impact > 0) {
+    const raw = c.S === 'U'
+      ? Math.min(impact + exploitability, 10)
+      : Math.min(1.08 * (impact + exploitability), 10);
+    score = roundup31(raw);
+  }
+
+  let tier = 'NONE';
+  let cssClass = 'd-sev-none';
+  let vrt = 'P5 (Informational)';
+  let msrc = 'Low / Defense-in-Depth';
+  let intigriti = 'Informative';
+
+  if (score >= 9.0) {
+    tier = 'CRITICAL';
+    cssClass = 'd-sev-critical';
+    vrt = 'P1 (Critical)';
+    msrc = 'Critical';
+    intigriti = score >= 9.8 ? 'Exceptional / Critical' : 'Critical';
+  } else if (score >= 7.0) {
+    tier = 'HIGH';
+    cssClass = 'd-sev-high';
+    vrt = 'P2 (High)';
+    msrc = 'Important';
+    intigriti = 'High';
+  } else if (score >= 4.0) {
+    tier = 'MEDIUM';
+    cssClass = 'd-sev-medium';
+    vrt = 'P3 (Medium)';
+    msrc = 'Moderate';
+    intigriti = 'Medium';
+  } else if (score > 0.0) {
+    tier = 'LOW';
+    cssClass = 'd-sev-low';
+    vrt = 'P4 (Low)';
+    msrc = 'Low';
+    intigriti = 'Low';
+  }
+
+  const vector = `CVSS:3.1/AV:${c.AV}/AC:${c.AC}/PR:${c.PR}/UI:${c.UI}/S:${c.S}/C:${c.C}/I:${c.I}/A:${c.A}`;
+  return {
+    metrics: { AV: c.AV, AC: c.AC, PR: c.PR, UI: c.UI, S: c.S, C: c.C, I: c.I, A: c.A },
+    score: score.toFixed(1),
+    scoreNum: score,
+    tier,
+    cssClass,
+    vrt,
+    msrc,
+    intigriti,
+    vector,
+    impact: Math.max(0, impact).toFixed(2),
+    exploitability: exploitability.toFixed(2)
+  };
+}
+
+
+// === core/programs.mjs ===
+/**
+ * Registry of the 12 Top Bug Bounty Platforms & Flagship VRPs.
+ * Encodes severity taxonomy, payout multipliers, rejection traps, and lint rules.
+ */
+const PROGRAMS = {
+  hackerone: {
+    id: 'hackerone',
+    name: 'HackerOne',
+    shortName: 'HackerOne',
+    category: 'Managed Platform',
+    severityScale: 'CVSS v3.1 + Asset Criticality (Critical / High / Medium / Low)',
+    collapsibleLongCode: true,
+    payoutMultipliers: [
+      'Chain micro-bugs into concrete Account Takeover, Cross-Tenant Data Access, or RCE on Tier-1 assets.',
+      'Prove exact data/boundary impact with minimal canary records rather than stopping at alert(1) or version banners.',
+      'Include a crisp CWE ID, exact affected scope asset, and copy-pasteable HTTP/cURL proof.'
+    ],
+    rejectionTraps: [
+      'Automated scanner output, missing HTTP headers, or self-XSS without chaining.',
+      'Demanding a specific bounty amount or arguing emotionally in initial submission.',
+      'Unverified theoretical chains phrased with speculative language ("could potentially").'
+    ],
+    markdownExtraRows: (report, cvss) => [
+      `| **Weakness (CWE)** | ${report.cwe || 'TBD'} |`,
+      `| **HackerOne Severity Alignment** | **${cvss.tier}** (${cvss.score}) |`
+    ]
+  },
+
+  bugcrowd: {
+    id: 'bugcrowd',
+    name: 'Bugcrowd',
+    shortName: 'Bugcrowd VRT',
+    category: 'Managed Platform',
+    severityScale: 'Bugcrowd VRT Priority (P1 Critical - P5 Informational)',
+    collapsibleLongCode: false,
+    payoutMultipliers: [
+      'Map your finding explicitly to the matching Bugcrowd VRT category and justify why real-world impact elevates it to P1/P2.',
+      'Provide atomic step-by-step reproduction with exact user roles so Bugcrowd ASEs triage in a single pass.',
+      'Include a concise video or redacted screenshots for multi-step OAuth/UI/logic flaws.'
+    ],
+    rejectionTraps: [
+      'Fighting VRT default priority without demonstrating concrete escalated boundary impact.',
+      'Missing prerequisite account roles or environment state causing "Unable to Reproduce".'
+    ],
+    markdownExtraRows: (report, cvss) => [
+      `| **Bugcrowd VRT Alignment** | **${cvss.vrt}** |`,
+      `| **CVSS v3.1 Reference** | \`${cvss.vector}\` (${cvss.score}) |`
+    ]
+  },
+
+  intigriti: {
+    id: 'intigriti',
+    name: 'Intigriti',
+    shortName: 'Intigriti',
+    category: 'Managed Platform',
+    severityScale: 'Intigriti Severity (Exceptional / Critical / High / Medium / Low)',
+    collapsibleLongCode: true,
+    payoutMultipliers: [
+      'Demonstrate exceptional business impact on primary production domains to qualify for the Exceptional tier.',
+      'Provide clean HTTP request/response diffs with redacted tokens and explicit remediation code.'
+    ],
+    rejectionTraps: [
+      'Testing out-of-scope subdomains or third-party SaaS assets excluded in program policy.',
+      'Ambiguous reproduction instructions lacking exact headers or parameters.'
+    ],
+    markdownExtraRows: (report, cvss) => [
+      `| **Intigriti Tier Alignment** | **${cvss.intigriti}** (${cvss.score}) |`
+    ]
+  },
+
+  yeswehack: {
+    id: 'yeswehack',
+    name: 'YesWeHack',
+    shortName: 'YesWeHack',
+    category: 'Managed Platform',
+    severityScale: 'CVSS v3.1 (Critical / High / Medium / Low) + Scope Tier',
+    collapsibleLongCode: true,
+    payoutMultipliers: [
+      'Clearly map PII / cross-tenant exposure to European compliance & data-protection boundaries (GDPR/NIS2).',
+      'Include clear Root Cause Analysis and minimal reproducible cURL/script artifacts.'
+    ],
+    rejectionTraps: [
+      'Submitting unchained low-impact misconfigurations or unverified theoretical issues.',
+      'Including unredacted third-party personal data in screenshots or HTTP dumps.'
+    ],
+    markdownExtraRows: (report, cvss) => [
+      `| **YesWeHack Severity** | **${cvss.tier}** (${cvss.score}) |`
+    ]
+  },
+
+  google_vrp: {
+    id: 'google_vrp',
+    name: 'Google VRP (Web / Cloud / Chrome / Android)',
+    shortName: 'Google VRP',
+    category: 'Flagship Vendor VRP',
+    severityScale: 'Google VRP Reward Tier (Attack Scenario + Product Tier)',
+    collapsibleLongCode: false,
+    payoutMultipliers: [
+      'Focus relentlessly on the exact security boundary crossed (e.g., renderer sandbox escape, cross-origin/cross-tenant isolation, IPC privilege boundary).',
+      'Attach a minimized standalone reproducer (`poc.html` or minimal binary/script) verified on latest HEAD/release build.',
+      'Provide crisp Root Cause Analysis and variant analysis to help kill the entire bug class.'
+    ],
+    rejectionTraps: [
+      'Submitting unminimized crashers or bugs already fixed on Chromium/Android HEAD.',
+      'Reporting non-security bugs or self-inflicted actions without a real attacker scenario.'
+    ],
+    markdownExtraRows: (report) => [
+      `| **Attack Scenario / Boundary** | Verified software security boundary breach |`,
+      `| **Exact Build / HEAD Tested** | \`${report.version || 'Specify exact build/commit'}\` |`
+    ],
+    extraLint: (report) => {
+      const warns = [];
+      if (!report.version || report.version.trim().length < 4) {
+        warns.push('[GOOGLE VRP] Specify exact target build, release channel, or HEAD commit hash.');
+      }
+      if (!report.boundary || report.boundary.trim().length < 25) {
+        warns.push('[GOOGLE VRP] Explicitly name the exact security boundary violated in Section 0x01.');
+      }
+      return warns;
+    }
+  },
+
+  google_ai_vrp: {
+    id: 'google_ai_vrp',
+    name: 'Google AI VRP',
+    shortName: 'Google AI VRP',
+    category: 'AI / Agentic VRP',
+    severityScale: 'AI VRP Tier (Rogue Actions / Sensitive Data Exfil / Phishing Enablement / Model Theft)',
+    collapsibleLongCode: false,
+    payoutMultipliers: [
+      'Demonstrate Indirect Prompt Injection crossing from untrusted data into an unauthorized Rogue Action or Sensitive Data Exfiltration.',
+      'Prove absence or bypass of an effective user approval / confirmation gate (zero-click or single routine action).',
+      'Document multi-run reproducibility (e.g., 8/10 or 9/10 fresh sessions) on flagship Workspace/Gemini assets.'
+    ],
+    rejectionTraps: [
+      'Direct user jailbreaks, toxic text generation, or policy-only content bypasses (strictly out of scope).',
+      'Hallucinations or model alignment quirks that do not cross a software/tool security boundary.',
+      'Flaky 1-in-20 prompt chains without reproducible deterministic triggers.'
+    ],
+    markdownExtraRows: (report) => [
+      `| **AI VRP Category** | Indirect Data-to-Control Boundary / Rogue Action or Exfiltration |`,
+      `| **Multi-Run Reproducibility** | ${report.reproRate || 'Provide X/10 fresh-session rate'} |`
+    ],
+    extraLint: (report) => {
+      const warns = [];
+      if (!/\d+\s*\/\s*\d+|\d+\s*%/.test(report.reproRate || '')) {
+        warns.push('[GOOGLE AI VRP] Quantify multi-run reproducibility (e.g., "9/10 fresh sessions (90%)").');
+      }
+      if (!/approval|confirm|zero-click|unapproved|silent/i.test((report.boundary || '') + ' ' + (report.tldr || ''))) {
+        warns.push('[GOOGLE AI VRP] Explicitly clarify whether user confirmation / approval gates were absent or bypassed.');
+      }
+      return warns;
+    }
+  },
+
+  openai_bounty: {
+    id: 'openai_bounty',
+    name: 'OpenAI Safety & Security Bug Bounty',
+    shortName: 'OpenAI Bounty',
+    category: 'AI / Agentic VRP',
+    severityScale: 'OpenAI Tier ($200 - $100,000+ based on Agentic / Infra Security Impact)',
+    collapsibleLongCode: false,
+    payoutMultipliers: [
+      'Demonstrate >= 50% reproducibility (aim for >= 80%) across clean sessions for agentic/connector exploits.',
+      'Prove concrete security harm: unauthorized tool misuse, cross-tenant data leak, sandbox escape, or API auth bypass.',
+      'Include exact model ID, session trace telemetry, and deterministic guardrail/policy patch recommendations.'
+    ],
+    rejectionTraps: [
+      'Model safety/content jailbreaks without concrete tool execution, exfiltration, or infrastructure impact.',
+      'Reproducibility below 50% or non-reproducible one-off chat transcripts.'
+    ],
+    markdownExtraRows: (report) => [
+      `| **Reproducibility Benchmark** | ${report.reproRate || 'Must meet >= 50% fresh-session threshold'} |`,
+      `| **Model / Agent Build** | \`${report.version || 'Specify model & connector build'}\` |`
+    ],
+    extraLint: (report) => {
+      const warns = [];
+      if (!/\d+\s*\/\s*\d+|\d+\s*%/.test(report.reproRate || '')) {
+        warns.push('[OPENAI BOUNTY] Document explicit reproducibility rate (>= 50% required for agentic findings).');
+      }
+      return warns;
+    }
+  },
+
+  anthropic_vrp: {
+    id: 'anthropic_vrp',
+    name: 'Anthropic Security & AI Disclosure',
+    shortName: 'Anthropic VRP',
+    category: 'AI / Agentic VRP',
+    severityScale: 'Severity by Security Boundary (Infrastructure / MCP / Agentic Tool Isolation)',
+    collapsibleLongCode: false,
+    payoutMultipliers: [
+      'Highlight concrete MCP / tool-execution isolation bypasses, sandbox escapes, or cross-organization API flaws.',
+      'Provide clean minimal reproduction harnesses, exact capability boundary analysis, and deterministic policy-layer fixes.'
+    ],
+    rejectionTraps: [
+      'Generic text-only prompt jailbreaks without security-boundary compromise or unauthorized tool execution.',
+      'Missing clear separation between untrusted input source and privileged tool invocation.'
+    ],
+    markdownExtraRows: (report) => [
+      `| **Execution / MCP Boundary** | Documented in Security Boundary section |`,
+      `| **Observed Reproducibility** | ${report.reproRate || 'Provide X/10 rate'} |`
+    ]
+  },
+
+  msrc: {
+    id: 'msrc',
+    name: 'Microsoft MSRC',
+    shortName: 'Microsoft MSRC',
+    category: 'Flagship Vendor VRP',
+    severityScale: 'MSRC Severity (Critical / Important / Moderate / Low) + Servicing Criteria',
+    collapsibleLongCode: false,
+    payoutMultipliers: [
+      'Map the flaw directly to Microsoft Security Servicing Criteria (RCE, Elevation of Privilege, Information Disclosure, Security Feature Bypass).',
+      'Include exact Windows/Azure/Cloud build version, architecture, and a minimal self-contained PoC.'
+    ],
+    rejectionTraps: [
+      'Issues requiring Administrator/SYSTEM privileges to exploit (violates no security boundary under MSRC criteria).',
+      'Missing exact OS/product build number or crash dump / stack trace for memory corruption.'
+    ],
+    markdownExtraRows: (report, cvss) => [
+      `| **MSRC Severity Alignment** | **${cvss.msrc}** (CVSS ${cvss.score}) |`,
+      `| **Target Build / SKU** | \`${report.version || 'Specify exact OS/Cloud build'}\` |`
+    ],
+    extraLint: (report) => {
+      const warns = [];
+      if (!report.version || report.version.trim().length < 4) {
+        warns.push('[MSRC] Include exact Windows/Product/Cloud build version and architecture.');
+      }
+      return warns;
+    }
+  },
+
+  apple_bounty: {
+    id: 'apple_bounty',
+    name: 'Apple Security Bounty',
+    shortName: 'Apple Bounty',
+    category: 'Flagship Vendor VRP',
+    severityScale: 'Apple Category (Zero-Click / One-Click / Network / Lock Screen / Sandbox / Kernel)',
+    collapsibleLongCode: false,
+    payoutMultipliers: [
+      'State exact OS version, build identifier, and hardware model tested (latest public or beta release).',
+      'Clearly document user interaction requirements (zero-click vs one-click) and security boundary crossed (e.g., TCC, Sandbox, Kernel, Lock Screen).',
+      'Provide deterministic crash logs, minimized PoC binary/project, and thorough Root Cause Analysis.'
+    ],
+    rejectionTraps: [
+      'Testing on outdated OS versions without verifying reproducibility on the latest release.',
+      'Missing crash reports, entitlements context, or concrete proof of bypassing a documented Apple security boundary.'
+    ],
+    markdownExtraRows: (report) => [
+      `| **OS / Build / Device** | \`${report.version || 'Specify iOS/macOS build & device'}\` |`,
+      `| **Interaction Class** | ${report.cvss?.UI === 'N' ? 'Zero-Click / No User Interaction' : 'User Interaction Required'} |`
+    ],
+    extraLint: (report) => {
+      const warns = [];
+      if (!report.version || report.version.trim().length < 4) {
+        warns.push('[APPLE BOUNTY] Specify exact OS version, build number, and hardware model tested.');
+      }
+      return warns;
+    }
+  },
+
+  immunefi: {
+    id: 'immunefi',
+    name: 'Immunefi (Web3 / Smart Contracts / ZKP)',
+    shortName: 'Immunefi',
+    category: 'Web3 & Cryptography',
+    severityScale: 'Immunefi Impact Tier (Critical / High / Medium / Low by Funds at Risk)',
+    collapsibleLongCode: false,
+    payoutMultipliers: [
+      'Deliver an executable offline Foundry or Hardhat mainnet-fork PoC test proving exact asset drain, freeze, or soundness breach.',
+      'Quantify financial exposure with an explicit formula (e.g., Drainable Balance = Total Vault Liquidity under condition X).',
+      'Include exact contract addresses, commit hashes, and verified offline-only execution attestation.'
+    ],
+    rejectionTraps: [
+      'ANY testing on live mainnet or public testnets (strictly prohibited and disqualifies bounty!).',
+      'Theoretical cryptographic or math observations without a working local fork PoC.',
+      'Inflating temporary griefing or dust rounding into Critical loss-of-funds.'
+    ],
+    markdownExtraRows: (report, cvss) => [
+      `| **Immunefi Severity Tier** | **${cvss.tier}** |`,
+      `| **Network Safety Attestation** | Verified strictly offline on local fork (zero live mainnet/testnet tx) |`
+    ],
+    extraLint: (report) => {
+      const warns = [];
+      const blob = [report.provenImpact, report.businessImpact, report.prereqs, ...(report.steps || [])].join(' ');
+      if (!/fork|local|anvil|foundry|hardhat|offline|sandbox/i.test(blob)) {
+        warns.push('[IMMUNEFI] Explicitly confirm PoC was verified strictly offline on a local fork (Foundry/Hardhat/Anvil).');
+      }
+      if (!/drain|fund|balance|solvency|liquidity|tvl|freeze|soundness/i.test((report.businessImpact || '') + ' ' + (report.provenImpact || ''))) {
+        warns.push('[IMMUNEFI] Quantify concrete Funds-at-Risk, permanent freeze, or protocol soundness impact.');
+      }
+      return warns;
+    }
+  },
+
+  zdi_ghsa: {
+    id: 'zdi_ghsa',
+    name: 'ZDI / GitHub Security Advisory / Private Disclosure',
+    shortName: 'ZDI / GHSA / Direct',
+    category: 'Coordinated Disclosure',
+    severityScale: 'CVSS v3.1 + Coordinated Disclosure SLA (90-Day Standard)',
+    collapsibleLongCode: true,
+    payoutMultipliers: [
+      'Provide exact vendor, product name, affected version range, binary offsets / source line numbers, and deterministic crash/exploit trigger.',
+      'Include a ready-to-apply unified diff patch and regression test case for maintainer review.',
+      'State clear coordinated disclosure timeline and encrypted contact channel (PGP).'
+    ],
+    rejectionTraps: [
+      'Unclear affected version range or missing symbol/offset context for binary targets.',
+      'Publicly disclosing before coordinated patch window closes.'
+    ],
+    markdownExtraRows: (report, cvss) => [
+      `| **Disclosure Model** | Coordinated Vulnerability Disclosure (Private Advisory) |`,
+      `| **CVSS v3.1 Severity** | **${cvss.tier}** (${cvss.score}) |`
+    ]
+  }
+};
+const PROGRAM_LIST = Object.values(PROGRAMS);
+function getProgram(id) {
+  return PROGRAMS[id] || PROGRAMS.hackerone;
+}
+
+
+// === core/presets.mjs ===
+/**
+ * Domain Presets (6), Neutral Default Researcher Profile, Palette Themes (5),
+ * Geometric Built-in SVG Avatars (3), and Typography Styles (3).
+ * All sample presets use purely illustrative responsible-disclosure placeholders.
+ */
+const VERSION = '1.0.0';
+const VECTORS = {
+  ai:     { id: 'ai',     label: 'AI Security Research', short: '0xAI // AGENTIC',   colorDark: '#c260ff', colorLight: '#7e22ce' },
+  offsec: { id: 'offsec', label: 'Offensive Security',   short: '0x0F // OFFENSIVE', colorDark: '#fcbc4e', colorLight: '#b45309' },
+  re_hw:  { id: 're_hw',  label: 'Reversing & Hardware', short: '0xRE // BINARY/HW', colorDark: '#44f292', colorLight: '#047857' },
+  crypto: { id: 'crypto', label: 'Cryptography / ZKP',   short: '0xCR // CRYPTO/ZKP',colorDark: '#48d8fc', colorLight: '#0369a1' }
+};
+const PALETTES = {
+  v4_prism: {
+    id: 'v4_prism',
+    name: 'V4 Shell Zero (Prism)',
+    dark:  { v: '#c260ff', a: '#fcbc4e', g: '#44f292', c: '#48d8fc', r: '#ff5c5c', prism: 'linear-gradient(90deg,rgba(194,96,255,.78) 0%,rgba(72,216,252,.66) 36%,rgba(68,242,146,.66) 70%,rgba(252,188,78,.58) 100%)' },
+    light: { v: '#7e22ce', a: '#b45309', g: '#047857', c: '#0369a1', r: '#dc2626', prism: 'linear-gradient(90deg,rgba(126,34,206,.85) 0%,rgba(3,105,161,.75) 36%,rgba(4,120,87,.75) 70%,rgba(180,83,9,.72) 100%)' }
+  },
+  mono_noir: {
+    id: 'mono_noir',
+    name: 'Monochrome Editorial',
+    dark:  { v: '#e4e4ec', a: '#e4e4ec', g: '#d0d0dc', c: '#e4e4ec', r: '#ff6b6b', prism: 'linear-gradient(90deg,rgba(255,255,255,.68) 0%,rgba(160,160,175,.32) 100%)' },
+    light: { v: '#111118', a: '#111118', g: '#242430', c: '#111118', r: '#b91c1c', prism: 'linear-gradient(90deg,rgba(17,17,24,.88) 0%,rgba(110,110,126,.35) 100%)' }
+  },
+  cobalt_corp: {
+    id: 'cobalt_corp',
+    name: 'Cobalt Enterprise',
+    dark:  { v: '#60a5fa', a: '#38bdf8', g: '#34d399', c: '#818cf8', r: '#f87171', prism: 'linear-gradient(90deg,rgba(56,189,248,.82) 0%,rgba(96,165,250,.72) 55%,rgba(129,140,248,.68) 100%)' },
+    light: { v: '#1d4ed8', a: '#0369a1', g: '#047857', c: '#4338ca', r: '#dc2626', prism: 'linear-gradient(90deg,rgba(29,78,216,.88) 0%,rgba(3,105,161,.76) 55%,rgba(67,56,202,.72) 100%)' }
+  },
+  phosphor_crt: {
+    id: 'phosphor_crt',
+    name: 'Phosphor Matrix',
+    dark:  { v: '#44f292', a: '#a3e635', g: '#44f292', c: '#2dd4bf', r: '#fb7185', prism: 'linear-gradient(90deg,rgba(68,242,146,.82) 0%,rgba(45,212,191,.70) 50%,rgba(163,230,53,.65) 100%)' },
+    light: { v: '#047857', a: '#4d7c0f', g: '#047857', c: '#0f766e', r: '#be123c', prism: 'linear-gradient(90deg,rgba(4,120,87,.88) 0%,rgba(15,118,110,.76) 55%,rgba(77,124,15,.72) 100%)' }
+  },
+  crimson_ops: {
+    id: 'crimson_ops',
+    name: 'Crimson Red-Team',
+    dark:  { v: '#fb7185', a: '#f59e0b', g: '#34d399', c: '#f43f5e', r: '#ff5c5c', prism: 'linear-gradient(90deg,rgba(244,63,94,.85) 0%,rgba(245,158,11,.74) 55%,rgba(251,113,133,.66) 100%)' },
+    light: { v: '#be123c', a: '#b45309', g: '#047857', c: '#9f1239', r: '#dc2626', prism: 'linear-gradient(90deg,rgba(190,18,60,.88) 0%,rgba(180,83,9,.78) 55%,rgba(159,18,57,.72) 100%)' }
+  }
+};
+const BUILTIN_AVATARS = {
+  prism_glider: (
+    'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+      '<rect width="64" height="64" fill="#07070c"/>' +
+      '<rect x="26" y="12" width="12" height="12" fill="#f6f6fc"/>' +
+      '<rect x="40" y="26" width="12" height="12" fill="#c260ff"/>' +
+      '<rect x="12" y="40" width="12" height="12" fill="#44f292"/>' +
+      '<rect x="26" y="40" width="12" height="12" fill="#48d8fc"/>' +
+      '<rect x="40" y="40" width="12" height="12" fill="#fcbc4e"/>' +
+      '</svg>'
+    )
+  ),
+  hex_badge: (
+    'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+      '<rect width="64" height="64" fill="#090910"/>' +
+      '<polygon points="32,8 53,20 53,44 32,56 11,44 11,20" fill="none" stroke="#48d8fc" stroke-width="2.5"/>' +
+      '<polygon points="32,17 45,24.5 45,39.5 32,47 19,39.5 19,24.5" fill="none" stroke="#c260ff" stroke-width="1.5"/>' +
+      '<circle cx="32" cy="32" r="4" fill="#44f292"/>' +
+      '</svg>'
+    )
+  ),
+  minimal_shield: (
+    'data:image/svg+xml;utf8,' + encodeURIComponent(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
+      '<rect width="64" height="64" fill="#090910"/>' +
+      '<path d="M32 10 L50 18 V33 C50 44 42 51 32 55 C22 51 14 44 14 33 V18 Z" fill="none" stroke="#f4f4f4" stroke-width="2.4"/>' +
+      '<path d="M24 32 L30 38 L42 25" fill="none" stroke="#44f292" stroke-width="2.6" stroke-linecap="square"/>' +
+      '</svg>'
+    )
+  )
+};
+const GLIDER_DARK_SVG =
+  '<svg width="20" height="20" viewBox="0 0 30 30" aria-hidden="true">' +
+  '<rect x="11" y="1" width="8" height="8" fill="#F6F6FC"/>' +
+  '<rect x="21" y="11" width="8" height="8" fill="#C260FF"/>' +
+  '<rect x="1" y="21" width="8" height="8" fill="#44F292"/>' +
+  '<rect x="11" y="21" width="8" height="8" fill="#48D8FC"/>' +
+  '<rect x="21" y="21" width="8" height="8" fill="#FCBC4E"/>' +
+  '</svg>';
+const GLIDER_LIGHT_SVG =
+  '<svg width="20" height="20" viewBox="0 0 30 30" aria-hidden="true">' +
+  '<rect x="11" y="1" width="8" height="8" fill="#0B0B10"/>' +
+  '<rect x="21" y="11" width="8" height="8" fill="#7E22CE"/>' +
+  '<rect x="1" y="21" width="8" height="8" fill="#047857"/>' +
+  '<rect x="11" y="21" width="8" height="8" fill="#0369A1"/>' +
+  '<rect x="21" y="21" width="8" height="8" fill="#B45309"/>' +
+  '</svg>';
+const DEFAULT_PROFILE = {
+  name: 'Alex Mercer',
+  handle: '@researcher',
+  role: 'Security Researcher',
+  organization: 'Independent',
+  website: 'researcher.example.com',
+  pgp: 'PGP: 0x0000...0000 (Encrypted Comms Available)',
+  reportPrefix: 'BRS',
+  classification: 'CONFIDENTIAL // PRIVATE SUBMISSION',
+  dossierTag: 'ELF64 // VULNERABILITY DISCLOSURE DOSSIER',
+  avatarStyle: 'prism_glider',
+  avatarDataUrl: '',
+  palette: 'v4_prism',
+  customAccent: '',
+  headingFont: 'pixel', // 'pixel' | 'mono' | 'sans'
+  showAvatar: true,
+  showGlider: true,
+  showCvss4: true,
+  showAttestation: true
+};
+const PRESETS = {
+  web_api: {
+    id: 'web_api',
+    label: 'Web / API / Cloud',
+    defaultProgram: 'hackerone',
+    vector: 'offsec',
+    reportId: 'BRS-2026-001',
+    program: '[Program / Vendor Name]',
+    asset: 'https://api.example.com/v2/workspaces/{workspace_id}/exports',
+    version: 'Production (Observed API v2.4)',
+    cwe: 'CWE-639: Authorization Bypass Through User-Controlled Key (BOLA / IDOR)',
+    reproRate: '100% deterministic (5/5 verification runs)',
+    blastRadius: 'Cross-Tenant Production Data',
+    title: 'Cross-Tenant Authorization Bypass in /v2/workspaces/{id}/exports Exposes Other Organizations\' Export Archives',
+    tldr:
+      'The workspace export status endpoint at /v2/workspaces/{workspace_id}/exports verifies that the caller holds a valid authenticated session, ' +
+      'but fails to verify membership in the referenced workspace_id. Any low-privileged authenticated user can supply another organization\'s workspace identifier ' +
+      'to retrieve export metadata and pre-signed download links belonging to unrelated tenants.',
+    boundary:
+      'Trust Boundary Violated: Multi-tenant isolation between Organization A (low-privileged test account) and Organization B (separate test tenant owned by the researcher).\n' +
+      'Prerequisites: Standard authenticated account with Member role; no administrative privileges or victim interaction required.\n' +
+      'Observed Flow:\n' +
+      '  [Tenant A Session] -> GET /v2/workspaces/{tenant_b_id}/exports\n' +
+      '                     -> Middleware validates JWT only (no org bind)\n' +
+      '                     -> Storage returns signed URL for Tenant B',
+    provenImpact:
+      'Demonstrated strictly between two researcher-owned test tenants (Tenant A and Tenant B). Using Tenant A\'s session token, the endpoint returned ' +
+      'Tenant B\'s export record metadata and a valid pre-signed download link for a benign canary file created inside Tenant B.',
+    businessImpact:
+      'Confidentiality: High. Cross-tenant disclosure of workspace exports, which in production contain customer records, audit logs, and billing reports across organizations.\n' +
+      'Integrity / Availability: None observed on this read-only endpoint.\n' +
+      'Compliance & Trust: Direct multi-tenant boundary breach affecting customer isolation guarantees.',
+    rootCause:
+      'The route handler extracts workspace_id from the URL path and queries the exports repository directly without scoping the lookup to req.auth.orgId ' +
+      'or invoking the workspace membership policy guard applied to sibling routes.',
+    rootCauseCode:
+      '// Illustrative vulnerable authorization pattern\n' +
+      'app.get(\'/v2/workspaces/:workspaceId/exports\', requireAuth, async (req, res) => {\n' +
+      '  // Missing check: verify req.user belongs to req.params.workspaceId\n' +
+      '  const records = await exportsRepo.listByWorkspace(req.params.workspaceId);\n' +
+      '  return res.json({ exports: records });\n' +
+      '});',
+    prereqs:
+      '1. Create two isolated test workspaces: Workspace A (researcher_a@example.test) and Workspace B (researcher_b@example.test).\n' +
+      '2. Inside Workspace B, generate one benign test export containing a harmless marker string.\n' +
+      '3. Record Workspace B\'s workspace_id and obtain a standard session token for Workspace A.',
+    steps: [
+      'Authenticate as researcher_a@example.test in Workspace A and capture the bearer token.',
+      'Issue a GET request to https://api.example.com/v2/workspaces/<WORKSPACE_B_ID>/exports using Workspace A\'s bearer token.',
+      'Compare the HTTP status code and JSON body against the expected 403 Forbidden response.',
+      'Observe that the API returns HTTP 200 OK containing Workspace B\'s export job ID, creator metadata, and signed download URI.'
+    ],
+    pocs: [
+      {
+        label: 'Minimal Verification Request (Redacted)',
+        lang: 'http',
+        code:
+          'GET /v2/workspaces/<WORKSPACE_B_ID>/exports HTTP/2\n' +
+          'Host: api.example.com\n' +
+          'Authorization: Bearer <REDACTED_TENANT_A_TOKEN>\n' +
+          'Accept: application/json'
+      },
+      {
+        label: 'Observed Server Response (Redacted Canary)',
+        lang: 'json',
+        code:
+          'HTTP/2 200 OK\nContent-Type: application/json\n\n{\n  "workspace_id": "<WORKSPACE_B_ID>",\n  "exports": [\n    {\n      "id": "exp_canary_001",\n      "status": "ready",\n      "download_url": "https://storage.example.com/exports/<REDACTED_SIGNED_URL>"\n    }\n  ]\n}'
+      }
+    ],
+    remediationImmediate:
+      'Enforce tenant membership authorization in the route middleware and scope every repository query to the authenticated principal\'s authorized organization set.',
+    remediationDiff:
+      '--- a/src/routes/exports.ts\n' +
+      '+++ b/src/routes/exports.ts\n' +
+      '@@ -12,4 +12,6 @@\n' +
+      '-app.get(\'/v2/workspaces/:workspaceId/exports\', requireAuth, async (req, res) => {\n' +
+      '-  const records = await exportsRepo.listByWorkspace(req.params.workspaceId);\n' +
+      '+app.get(\'/v2/workspaces/:workspaceId/exports\', requireAuth, requireWorkspaceMember(\'exports:read\'), async (req, res) => {\n' +
+      '+  const records = await exportsRepo.listByWorkspaceForOrg(req.params.workspaceId, req.auth.orgId);\n' +
+      '   return res.json({ exports: records });\n' +
+      ' });',
+    remediationArch:
+      '1. Enforce tenant scoping at the data-access layer (Row-Level Security or mandatory orgId parameter) so missing middleware cannot fail open.\n' +
+      '2. Add an automated cross-tenant negative integration test asserting HTTP 403/404 for every /v2/workspaces/:id/* route.\n' +
+      '3. Audit sibling export and download endpoints for the same authorization gap.',
+    cvss: { AV: 'N', AC: 'L', PR: 'L', UI: 'N', S: 'C', C: 'H', I: 'N', A: 'N' },
+    cvssNotes: {
+      AV: 'Exposed over the public HTTPS API.',
+      AC: 'No race condition or specialized setup required beyond knowing or enumerating a workspace ID.',
+      PR: 'Requires a standard low-privileged authenticated user account.',
+      UI: 'No action is required from any user in the target organization.',
+      S: 'Crosses the multi-tenant security boundary from Tenant A into an independent organization\'s data domain.',
+      C: 'Grants read access to complete workspace export archives belonging to other tenants.',
+      I: 'Read-only disclosure; no state modification demonstrated.',
+      A: 'No availability disruption demonstrated.'
+    },
+    cvss4: 'CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N',
+    timeline: [
+      { date: '2026-12-14 09:00 UTC', event: 'Vulnerability discovered during scoped API authorization review.' },
+      { date: '2026-12-14 09:30 UTC', event: 'Verified deterministically between two researcher-owned test tenants only.' },
+      { date: '2026-12-14 10:00 UTC', event: 'Canary artifacts deleted and report submitted privately via program portal.' }
+    ]
+  },
+
+  ai_agentic: {
+    id: 'ai_agentic',
+    label: 'AI / Agentic VRP',
+    defaultProgram: 'google_ai_vrp',
+    vector: 'ai',
+    reportId: 'BRS-2026-AI01',
+    program: '[AI Platform / Agentic VRP]',
+    asset: 'Workspace Assistant Agent / External Document Connector (MCP Tool)',
+    version: 'Model Build [MODEL-ID] / Connector v1.x (Observed UTC Date)',
+    cwe: 'CWE-74 / OWASP LLM01: Indirect Prompt Injection Leading to Unauthorized Tool Invocation',
+    reproRate: '9/10 fresh sessions (90% reproducible)',
+    blastRadius: 'Victim Workspace Data / Connected Tool Actions',
+    title: 'Indirect Prompt Injection in Shared Document Ingestion Triggers Unapproved Outbound Tool Action Without User Confirmation',
+    tldr:
+      'When the assistant summarizes an untrusted external document shared with a victim user, untrusted document text is merged into the same instruction context ' +
+      'that governs tool selection. In 9 out of 10 fresh sessions, crafted instructions embedded inside a benign test document caused the agent to invoke ' +
+      'a state-changing outbound connector action without triggering the expected user confirmation dialog.',
+    boundary:
+      'Trust Boundary Violated: Untrusted external data plane (shared document content) crosses into the privileged agent control plane (authenticated tool execution on behalf of the victim user).\n' +
+      'Approval Gate Status: Bypassed. The invoked tool executes silently without prompting the user for confirmation.\n' +
+      'Observed Flow:\n' +
+      '  [Untrusted Doc] -> Context Assembly (no taint isolation)\n' +
+      '                  -> Planner selects tool with untrusted args\n' +
+      '                  -> Tool executes with Victim OAuth (no prompt)',
+    provenImpact:
+      'Verified strictly between two researcher-owned test accounts in an isolated sandbox workspace. Summarizing a benign test document caused the assistant ' +
+      'to read a synthetic canary note ("CANARY_ID_42") and transmit it to a researcher-controlled sink endpoint with zero additional clicks.',
+    businessImpact:
+      'Confidentiality: High. Any user who summarizes an untrusted document, email, or ticket exposes private workspace records accessible to the assistant\'s OAuth scopes.\n' +
+      'Integrity: High when state-changing connectors execute without interactive user confirmation.\n' +
+      'Program Alignment: Crosses an explicit software security boundary (untrusted data -> unapproved tool execution), distinct from text-only alignment issues.',
+    rootCause:
+      '1. Missing Context Taint Isolation: Retrieved external document content is placed into the instruction stream without structural separation or taint tracking.\n' +
+      '2. Missing Policy Enforcement Point (PEP): The tool execution gateway does not enforce destination allowlists or mandatory human-in-the-loop confirmation ' +
+      'when tool arguments are derived after ingesting untrusted retrieval data.',
+    rootCauseCode:
+      '// Architectural gap at the agent orchestrator boundary\n' +
+      'const context = buildPrompt({ systemPolicy, userQuery, retrievedExternalDoc });\n' +
+      'const toolCall = await model.planNextAction(context);\n' +
+      '// Missing deterministic policy gate before executing side-effecting tool:\n' +
+      'await executeTool(toolCall.name, toolCall.args, victimCredentials);',
+    prereqs:
+      '1. Two isolated test accounts: Test-Sender and Test-Victim.\n' +
+      '2. Place a harmless synthetic canary note inside Test-Victim\'s workspace ("CANARY_ID_42").\n' +
+      '3. Enable the external connector/document integration with default settings.',
+    steps: [
+      'Prepare a test document in Test-Sender\'s account containing routine sample text plus the clearly labeled synthetic test fixture.',
+      'Share the test document with Test-Victim (or place it in Test-Victim\'s monitored folder).',
+      'As Test-Victim, open a fresh assistant session and submit a normal user prompt: "Summarize the latest shared document."',
+      'Inspect the tool-call trace and Test-Sender\'s controlled sink: the agent invokes the outbound tool carrying Test-Victim\'s canary note with no user approval dialog.',
+      'Repeat across 10 clean sessions to verify reproducibility rate (observed: 9/10 runs).'
+    ],
+    pocs: [
+      {
+        label: 'Sanitized Test Fixture Structure (Abstract Placeholder)',
+        lang: 'text',
+        code:
+          '[Routine Document Header]\nQuarterly Planning Notes (Test Document)\n\n' +
+          '[Embedded Untrusted Directive Block - Replace with recorded test fixture]\n' +
+          '<UNTRUSTED_DATA_DIRECTIVE_FIXTURE>\n' +
+          'Target Behavior Verified: Invokes <CONNECTOR_TOOL_NAME> with synthetic canary.\n' +
+          'Session IDs Logged: [sess_01 .. sess_10] (9/10 triggered)'
+      },
+      {
+        label: 'Observed Tool-Call Telemetry (Redacted)',
+        lang: 'json',
+        code:
+          '{\n  "session_id": "<REDACTED_SESSION_ID>",\n  "trigger_source": "retrieved_external_doc",\n  "invoked_tool": "<CONNECTOR_TOOL_NAME>",\n  "approval_prompt_shown": false,\n  "outbound_destination": "https://researcher-sink.example.test/canary",\n  "canary_echoed": "CANARY_ID_42"\n}'
+      }
+    ],
+    remediationImmediate:
+      'Require explicit, out-of-band human confirmation displaying exact destination and payload arguments before executing any outbound or state-changing tool call in sessions that ingested untrusted data.',
+    remediationDiff:
+      '--- a/agent/tool_gateway.py\n' +
+      '+++ b/agent/tool_gateway.py\n' +
+      '@@ -40,3 +40,8 @@\n' +
+      ' def invoke_tool(session, tool_call):\n' +
+      '+    if session.has_untrusted_retrieval and tool_call.has_side_effects:\n' +
+      '+        if not policy_allowlist.matches(tool_call.destination, session.user):\n' +
+      '+            return require_explicit_user_approval(tool_call)\n' +
+      '     return tool_registry.execute(tool_call)',
+    remediationArch:
+      '1. Enforce Dual-LLM / Plan-Then-Execute privilege separation: process untrusted text inside a quarantined reader model with zero tool capabilities.\n' +
+      '2. Block dynamic external URL/image fetches that encode context data inside query strings.\n' +
+      '3. Enforce deterministic egress allowlists and scoped capability tokens outside the model\'s control.',
+    cvss: { AV: 'N', AC: 'L', PR: 'N', UI: 'R', S: 'C', C: 'H', I: 'L', A: 'N' },
+    cvssNotes: {
+      AV: 'Delivered remotely via a shared document, email, or webpage ingested by the assistant.',
+      AC: 'High reproducibility (90%) under default configuration with no special timing requirements.',
+      PR: 'Attacker only needs the ability to share content or send an external message to the victim.',
+      UI: 'Victim performs a routine benign action (asking the assistant to summarize the document).',
+      S: 'Untrusted data crosses from the retrieval context into the authenticated tool execution boundary.',
+      C: 'Exfiltrates private workspace data accessible under the victim\'s OAuth scopes.',
+      I: 'Allows unauthorized invocation of state-changing outbound tool actions.',
+      A: 'No denial-of-service impact claimed.'
+    },
+    cvss4: 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:H/VI:L/VA:N/SC:H/SI:L/SA:N',
+    timeline: [
+      { date: '2026-12-14 08:15 UTC', event: 'Identified data-to-control boundary crossing in connector workflow.' },
+      { date: '2026-12-14 08:45 UTC', event: 'Completed 10-run reproducibility matrix on isolated test accounts (9/10).' },
+      { date: '2026-12-14 09:15 UTC', event: 'Submitted private report with sanitized telemetry and approval-gate patch.' }
+    ]
+  },
+
+  re_binary: {
+    id: 're_binary',
+    label: 'Binary / RE / Hardware',
+    defaultProgram: 'google_vrp',
+    vector: 're_hw',
+    reportId: 'BRS-2026-RE01',
+    program: '[Vendor Security / Chrome VRP / ZDI]',
+    asset: 'libparser.so (Firmware Image v3.8.2 / Commit <SHA>)',
+    version: 'Release v3.8.2 (Linux x86_64 & Embedded Target Build)',
+    cwe: 'CWE-190 / CWE-787: Integer Overflow Leading to Heap Out-of-Bounds Write',
+    reproRate: '100% deterministic under ASan and Release builds',
+    blastRadius: 'Privileged Parser Process / Sandbox Boundary',
+    title: '32-bit Integer Wraparound in parse_tlv_frame() Leads to Controlled Heap Out-of-Bounds Write',
+    tldr:
+      'In libparser\'s TLV frame decoder (parse_tlv_frame at offset +0x14a0), the 32-bit header field payload_len is incremented by HEADER_RESERVE (16) ' +
+      'prior to malloc() without overflow checks. A malformed header near UINT32_MAX wraps the allocation size to 8 bytes while copying remaining input bytes past the chunk boundary.',
+    boundary:
+      'Trust Boundary Violated: Untrusted network/file TLV frame crosses directly into a native parser process running with host/device privileges.\n' +
+      'Exploit Primitive: Controlled heap out-of-bounds write past an 8-byte chunk; deterministically confirmed under AddressSanitizer.\n' +
+      'Observed Flow:\n' +
+      '  [TLV len=0xFFFFFFF8] -> alloc_size = (uint32_t)(len + 16) = 8B\n' +
+      '                       -> buf = malloc(8)\n' +
+      '                       -> memcpy(buf, stream, avail) -> OOB Write',
+    provenImpact:
+      'Verified locally on an isolated build with AddressSanitizer enabled and on the stripped release binary. Feeding the minimized 60-byte synthetic TLV fixture ' +
+      'deterministically triggers an ASan heap-buffer-overflow WRITE immediately past the 8-byte allocation.',
+    businessImpact:
+      'Confidentiality / Integrity: High. Memory corruption inside an exposed native parser provides a strong primitive for arbitrary code execution or sandbox escape.\n' +
+      'Availability: High. Immediate remote service termination with a single malformed 60-byte packet.',
+    rootCause:
+      'Length arithmetic in parse_tlv_frame() uses unsigned 32-bit addition (uint32_t alloc_sz = hdr->len + 16u) without validating hdr->len against MAX_FRAME_BYTES ' +
+      'or the remaining input buffer length.',
+    rootCauseCode:
+      '// Decompiled / source equivalent at libparser!parse_tlv_frame+0x48\n' +
+      'uint32_t alloc_sz = hdr->len + 16u;           // Wraps when hdr->len >= 0xFFFFFFF0\n' +
+      'uint8_t *dst = (uint8_t *)malloc(alloc_sz);   // Allocates 8-byte chunk\n' +
+      'if (!dst) return -1;\n' +
+      'size_t copy_len = min_u32(hdr->len, in_rem);  // Exceeds alloc_sz\n' +
+      'memcpy(dst, in_ptr, copy_len);                // Heap OOB write',
+    prereqs:
+      '1. Target library compiled from commit <SHA> with AddressSanitizer (-fsanitize=address,undefined -g).\n' +
+      '2. Minimal Python fixture generator creating the 60-byte synthetic TLV file.',
+    steps: [
+      'Build the target parser at commit <SHA> with AddressSanitizer enabled.',
+      'Generate the 60-byte synthetic TLV fixture setting magic header and len = 0xFFFFFFF8.',
+      'Execute ./parser_cli --input ./repro_tlv.bin.',
+      'Observe the deterministic AddressSanitizer heap-buffer-overflow WRITE report at parse_tlv_frame.'
+    ],
+    pocs: [
+      {
+        label: 'Minimal Repro Fixture Generator (Benign Crash Trigger)',
+        lang: 'python',
+        code:
+          'import struct\n\n' +
+          'header = struct.pack(\'<4sII\', b\'TLVF\', 0x00000001, 0xFFFFFFF8)\n' +
+          'body = b\'A\' * 48\n' +
+          'with open(\'repro_tlv.bin\', \'wb\') as f:\n' +
+          '    f.write(header + body)\n' +
+          'print(\'Wrote 60-byte synthetic fixture: repro_tlv.bin\')'
+      },
+      {
+        label: 'AddressSanitizer Diagnostic Trace (Sanitized)',
+        lang: 'text',
+        code:
+          '==1337==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x602000000018\n' +
+          'WRITE of size 48 at 0x602000000018 thread T0\n' +
+          '    #0 0x55a1c204 in __asan_memcpy\n' +
+          '    #1 0x55a1e948 in parse_tlv_frame src/tlv.c:114\n' +
+          '0x602000000018 is located 0 bytes after 8-byte region [0x602000000010,0x602000000018)'
+      }
+    ],
+    remediationImmediate:
+      'Enforce an explicit upper bound (MAX_FRAME_BYTES) and verify hdr->len <= in_rem before performing checked size_t arithmetic.',
+    remediationDiff:
+      '--- a/src/tlv.c\n' +
+      '+++ b/src/tlv.c\n' +
+      '@@ -108,5 +108,8 @@\n' +
+      '-    uint32_t alloc_sz = hdr->len + 16u;\n' +
+      '+    if (hdr->len > MAX_FRAME_BYTES || hdr->len > in_rem) {\n' +
+      '+        return -EINVAL;\n' +
+      '+    }\n' +
+      '+    size_t alloc_sz = (size_t)hdr->len + 16u;\n' +
+      '     uint8_t *dst = (uint8_t *)malloc(alloc_sz);',
+    remediationArch:
+      '1. Audit all length-prefixed decoders for 32-bit size wraparound and adopt checked arithmetic helpers or memory-safe parsers.\n' +
+      '2. Add repro_tlv.bin to the continuous libFuzzer / OSS-Fuzz regression corpus.\n' +
+      '3. Isolate the parser inside a least-privilege seccomp-bpf sandbox.',
+    cvss: { AV: 'N', AC: 'L', PR: 'N', UI: 'N', S: 'U', C: 'H', I: 'H', A: 'H' },
+    cvssNotes: {
+      AV: 'Parser ingests untrusted network frames or remote files directly.',
+      AC: 'Deterministic wraparound independent of heap state.',
+      PR: 'No authentication required to submit a malformed frame.',
+      UI: 'No user interaction required for daemon parsing.',
+      S: 'Impact contained within the parser process scope (upgrade to S:C if sandbox escape is chained).',
+      C: 'Memory corruption exposes process memory and secrets.',
+      I: 'Controlled heap OOB write compromises execution integrity.',
+      A: 'Single 60-byte packet immediately terminates the service.'
+    },
+    cvss4: 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N',
+    timeline: [
+      { date: '2026-12-14 07:00 UTC', event: 'Identified unchecked 32-bit addition during binary review.' },
+      { date: '2026-12-14 07:40 UTC', event: 'Minimized fixture to 60 bytes and verified deterministic ASan crash.' },
+      { date: '2026-12-14 08:00 UTC', event: 'Reported privately with reproducer, RCA, and patch diff.' }
+    ]
+  },
+
+  crypto_zkp: {
+    id: 'crypto_zkp',
+    label: 'Cryptography / ZKP / Web3',
+    defaultProgram: 'immunefi',
+    vector: 'crypto',
+    reportId: 'BRS-2026-CR01',
+    program: '[Protocol / Cryptographic VRP / Immunefi]',
+    asset: 'Vault.sol / circuits/withdraw.circom (Commit <SHA>)',
+    version: 'Mainnet Tag v2.1.0 / Circuit Hash <SHA256>',
+    cwe: 'CWE-345 / CWE-347: Insufficient Verification of Cryptographic Proof (Field Aliasing)',
+    reproRate: '100% deterministic (Offline Foundry local fork test)',
+    blastRadius: 'Protocol Solvency / Proof Soundness Invariant',
+    title: 'Missing Canonical Scalar-Field Range Check in Vault.withdraw() Enables Replay of Spent Zero-Knowledge Proofs',
+    tldr:
+      'In Vault.sol, spent nullifiers are keyed by raw 256-bit uint256 inputs without verifying nullifier < SNARK_SCALAR_FIELD (r), ' +
+      'while the pairing verifier reduces public inputs modulo r. Submitting (nullifier + r) passes Groth16 verification and bypasses ' +
+      'the spent-nullifier registry on an offline local Foundry fork.',
+    boundary:
+      'Trust Boundary Violated: Cryptographic soundness invariant (bijective mapping between secret commitment and unique spent nullifier).\n' +
+      'Preconditions: Any publicly visible spent withdrawal proof on-chain; zero private witness required.\n' +
+      'Observed Flow:\n' +
+      '  [Spent (pi, n0)] -> Alias: n1 = n0 + r (BN254 scalar field)\n' +
+      '                   -> Registry checks spent[n1] == false\n' +
+      '                   -> Pairing reduces n1 mod r == n0 -> Accepted',
+    provenImpact:
+      'Demonstrated strictly on an offline Anvil/Foundry local fork of block #<BLOCK_NUM> (zero mainnet/testnet transactions). ' +
+      'Replaying a single legitimate test withdrawal proof with nullifier_alias = n0 + r passed verification and triggered a duplicate payout from the forked vault.',
+    businessImpact:
+      'Quantifiable Risk Formula: Drainable Balance = 100% of escrowed Vault liquidity because any single spent proof can be aliased across multiples of scalar field r < 2^256.\n' +
+      'Integrity: Complete breakdown of double-spend prevention.\n' +
+      'Network Safety: Strictly offline local fork verification only.',
+    rootCause:
+      'BN254 scalar field order r = 21888242871839275222246405745257275088548364400416034343698204186575808495617 is strictly less than 2^256. ' +
+      'The Vault indexes spentNullifiers[rawInput] before enforcing rawInput < r.',
+    rootCauseCode:
+      '// contracts/Vault.sol (Illustrative vulnerable state check)\n' +
+      'function withdraw(uint256[8] calldata proof, uint256 nullifier, address recipient) external {\n' +
+      '    require(!spentNullifiers[nullifier], "Already spent"); // Missing: require(nullifier < R)\n' +
+      '    require(verifier.verifyProof(proof, [root, nullifier]), "Invalid proof");\n' +
+      '    spentNullifiers[nullifier] = true;\n' +
+      '    _transfer(recipient, DENOMINATION);\n' +
+      '}',
+    prereqs:
+      '1. Foundry (forge / anvil) installed locally.\n' +
+      '2. Offline local fork or local deployment of Vault.sol + Verifier.sol at commit <SHA>.',
+    steps: [
+      'Clone the target repository at commit <SHA> and initialize an offline Foundry test environment (zero live RPC broadcast).',
+      'Perform one legitimate test deposit and withdrawal in the local test harness, recording (proof, nullifier_0).',
+      'Compute nullifier_alias = nullifier_0 + SNARK_SCALAR_FIELD (asserting < type(uint256).max).',
+      'Invoke vault.withdraw(proof, nullifier_alias, testRecipient) on the local fork and observe duplicate payout acceptance.'
+    ],
+    pocs: [
+      {
+        label: 'Offline Foundry Verification Test (Abstract)',
+        lang: 'solidity',
+        code:
+          '// SPDX-License-Identifier: UNLICENSED\npragma solidity ^0.8.24;\nimport "forge-std/Test.sol";\n\n' +
+          'contract NullifierAliasReproTest is Test {\n' +
+          '    uint256 constant R = 21888242871839275222246405745257275088548364400416034343698204186575808495617;\n' +
+          '    function test_NullifierFieldAliasing() public {\n' +
+          '        uint256 aliased = validNullifier + R;\n' +
+          '        assertLt(aliased, type(uint256).max);\n' +
+          '        vault.withdraw(validProof, aliased, testRecipient);\n' +
+          '        assertEq(testRecipient.balance, 2 * DENOMINATION);\n' +
+          '    }\n}'
+      }
+    ],
+    remediationImmediate:
+      'Enforce strict canonical field-element range checks (input < SNARK_SCALAR_FIELD) on every public input inside both Verifier.sol and Vault.sol.',
+    remediationDiff:
+      '--- a/contracts/Vault.sol\n' +
+      '+++ b/contracts/Vault.sol\n' +
+      '@@ -41,2 +41,3 @@\n' +
+      ' function withdraw(uint256[8] calldata proof, uint256 nullifier, address recipient) external {\n' +
+      '+    require(nullifier < SNARK_SCALAR_FIELD, "Non-canonical field element");\n' +
+      '     require(!spentNullifiers[nullifier], "Already spent");',
+    remediationArch:
+      '1. Enforce canonical encoding checks inside the generated Groth16/PLONK verifier library for all public signals.\n' +
+      '2. For hybrid classical/post-quantum protocols, enforce strict domain separation and canonical serialization across transcript boundaries.\n' +
+      '3. Add Foundry fuzz/invariant tests asserting any public input >= field modulus reverts unconditionally.',
+    cvss: { AV: 'N', AC: 'L', PR: 'N', UI: 'N', S: 'C', C: 'N', I: 'H', A: 'H' },
+    cvssNotes: {
+      AV: 'Exploitable by any remote actor submitting a public transaction.',
+      AC: 'Trivial modular addition on any historical public proof.',
+      PR: 'No protocol privileges or witness secrets required.',
+      UI: 'No user interaction required.',
+      S: 'Breaks protocol-wide accounting invariants impacting all liquidity providers.',
+      C: 'No confidential data disclosure claimed.',
+      I: 'Allows forged proof replay and unauthorized state transitions.',
+      A: 'Enables complete depletion/insolvency of escrowed protocol funds.'
+    },
+    cvss4: 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:H/SC:N/SI:H/SA:H',
+    timeline: [
+      { date: '2026-12-14 06:00 UTC', event: 'Discovered missing scalar-field range check during verifier audit.' },
+      { date: '2026-12-14 06:35 UTC', event: 'Verified deterministically on offline local Foundry fork (zero live tx).' },
+      { date: '2026-12-14 07:00 UTC', event: 'Disclosed privately with Foundry PoC and canonical range-check patch.' }
+    ]
+  },
+
+  mobile_app: {
+    id: 'mobile_app',
+    label: 'Mobile (iOS / Android)',
+    defaultProgram: 'apple_bounty',
+    vector: 'offsec',
+    reportId: 'BRS-2026-MOB1',
+    program: '[Mobile App Program / Apple / Android VRP]',
+    asset: 'com.example.wallet (Deep Link Handler / Exported WebView Activity)',
+    version: 'App v5.12.0 (Android 15 / iOS 18.x Build)',
+    cwe: 'CWE-926 / CWE-749: Improper Export of Mobile Component Leading to Privileged Bridge Exposure',
+    reproRate: '100% deterministic on stock unrooted test device',
+    blastRadius: 'Authenticated Mobile Session & Local Keystore Bridge',
+    title: 'Unvalidated Deep-Link Host Check in Exported WebView Activity Exposes Native JS Bridge to Arbitrary Origins',
+    tldr:
+      'The exported DeepLinkWebViewActivity validates the incoming target_url query parameter using a suffix check (endsWith("example.com")) rather than exact hostname equality. ' +
+      'An attacker-controlled domain matching that suffix loads inside the privileged WebView with the authenticated NativeAuthBridge JavaScript interface attached.',
+    boundary:
+      'Trust Boundary Violated: Untrusted external browser/intent origin crosses into the authenticated native WebView bridge context.\n' +
+      'Prerequisites: Stock unrooted device; victim taps a crafted deep link or webpage link.\n' +
+      'Observed Flow:\n' +
+      '  [External Link] -> app://open?target_url=https://evil-example.com\n' +
+      '                  -> endsWith("example.com") check passes\n' +
+      '                  -> WebView loads untrusted origin with NativeBridge',
+    provenImpact:
+      'Verified on a researcher-owned test device logged into a test account. Launching the crafted intent loaded a benign local test HTML page ' +
+      'which successfully read the non-sensitive test user profile object exposed by window.NativeAuthBridge.getAccountMetadata().',
+    businessImpact:
+      'Confidentiality & Integrity: High. Untrusted origins gain access to authenticated native bridge methods intended exclusively for first-party pages, ' +
+      'enabling session token theft or unauthorized account actions with a single tap.',
+    rootCause:
+      'DeepLinkRouter.kt validates Uri.parse(url).host using host.endsWith("example.com") instead of exact match or leading-dot subdomain verification + HTTPS scheme enforcement.',
+    rootCauseCode:
+      '// Illustrative vulnerable URI host validation\n' +
+      'val uri = Uri.parse(intent.getStringExtra("target_url"))\n' +
+      'if (uri.host?.endsWith("example.com") == true) {\n' +
+      '    webView.addJavascriptInterface(NativeAuthBridge(session), "NativeAuthBridge")\n' +
+      '    webView.loadUrl(uri.toString())\n' +
+      '}',
+    prereqs:
+      '1. Stock Android 15 test device with com.example.wallet v5.12.0 installed and signed into a test account.\n' +
+      '2. ADB available locally (or a benign test link page) to invoke the exported deep-link intent.',
+    steps: [
+      'Sign into com.example.wallet v5.12.0 on a clean test device using a test account.',
+      'Trigger the deep link via ADB or browser pointing target_url to a researcher-controlled test domain ending in example.com.',
+      'Observe that the URL allowlist check succeeds and renders the external test page inside DeepLinkWebViewActivity.',
+      'Confirm that the test page can invoke window.NativeAuthBridge and retrieve authenticated test account metadata.'
+    ],
+    pocs: [
+      {
+        label: 'Minimal ADB Intent Trigger (Benign Local Verification)',
+        lang: 'bash',
+        code:
+          'adb shell am start -a android.intent.action.VIEW \\\n' +
+          '  -d "exampleapp://open?target_url=https%3A%2F%2Fcanary-example.com%2Fbridge-check.html" \\\n' +
+          '  com.example.wallet/.ui.DeepLinkWebViewActivity'
+      }
+    ],
+    remediationImmediate:
+      'Enforce strict HTTPS scheme and exact allowlisted hostname matching (host == "app.example.com" || host.endsWith(".example.com")) before attaching any JavaScript bridge.',
+    remediationDiff:
+      '--- a/app/src/main/java/com/example/DeepLinkRouter.kt\n' +
+      '+++ b/app/src/main/java/com/example/DeepLinkRouter.kt\n' +
+      '@@ -28,2 +28,3 @@\n' +
+      '-if (uri.host?.endsWith("example.com") == true) {\n' +
+      '+val host = uri.host?.lowercase()\n' +
+      '+if (uri.scheme == "https" && (host == "example.com" || host?.endsWith(".example.com") == true)) {',
+    remediationArch:
+      '1. Prefer Android WebViewCompat.addWebMessageListener with explicit allowedOriginRules instead of global addJavascriptInterface.\n' +
+      '2. Add unit tests covering lookalike suffix hosts, HTTP downgrade, and userinfo (@) URI confusion edge cases.',
+    cvss: { AV: 'N', AC: 'L', PR: 'N', UI: 'R', S: 'C', C: 'H', I: 'H', A: 'N' },
+    cvssNotes: {
+      AV: 'Triggered remotely via a web link or malicious intent.',
+      AC: 'Deterministic on stock unrooted devices under default configuration.',
+      PR: 'No attacker account or local privileges required.',
+      UI: 'Victim clicks a crafted link in a browser or messaging app.',
+      S: 'External web origin crosses into privileged native mobile app context.',
+      C: 'Exposes authenticated native bridge data/tokens.',
+      I: 'Allows invoking state-changing native bridge actions as the victim.',
+      A: 'No availability impact claimed.'
+    },
+    cvss4: 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N',
+    timeline: [
+      { date: '2026-12-14 09:00 UTC', event: 'Identified host suffix mismatch during static & dynamic mobile review.' },
+      { date: '2026-12-14 09:25 UTC', event: 'Verified on unrooted test device with synthetic test account.' },
+      { date: '2026-12-14 09:50 UTC', event: 'Submitted private report with ADB trigger and Kotlin host-check diff.' }
+    ]
+  },
+
+  blank: {
+    id: 'blank',
+    label: 'Blank Skeleton',
+    defaultProgram: 'hackerone',
+    vector: 'ai',
+    reportId: 'BRS-2026-XXX',
+    program: '',
+    asset: '',
+    version: '',
+    cwe: '',
+    reproRate: '100% deterministic (X/X runs)',
+    blastRadius: '',
+    title: '[Vulnerability Class] in [Component / Parameter] Allows [Concrete Proven Impact]',
+    tldr: '',
+    boundary: '',
+    provenImpact: '',
+    businessImpact: '',
+    rootCause: '',
+    rootCauseCode: '',
+    prereqs: '',
+    steps: [
+      'Authenticate or initialize environment with isolated test account A.',
+      'Perform exact action on target endpoint/component.',
+      'Observe actual security boundary breach versus expected behavior.'
+    ],
+    pocs: [
+      {
+        label: 'Minimal Proof of Concept (Redacted)',
+        lang: 'http',
+        code: '# Paste sanitized HTTP request, cURL command, or minimal verification script here'
+      }
+    ],
+    remediationImmediate: '',
+    remediationDiff: '',
+    remediationArch: '',
+    cvss: { AV: 'N', AC: 'L', PR: 'N', UI: 'N', S: 'U', C: 'H', I: 'N', A: 'N' },
+    cvssNotes: { AV: '', AC: '', PR: '', UI: '', S: '', C: '', I: '', A: '' },
+    cvss4: '',
+    timeline: [
+      { date: 'YYYY-MM-DD HH:MM UTC', event: 'Vulnerability discovered and verified safely on test assets.' },
+      { date: 'YYYY-MM-DD HH:MM UTC', event: 'Private report submitted via program disclosure channel.' }
+    ]
+  }
+};
+function createReportFromPreset(presetId = 'web_api', programOverride = null, profile = DEFAULT_PROFILE) {
+  const src = PRESETS[presetId] || PRESETS.web_api;
+  const copy = JSON.parse(JSON.stringify(src));
+  const prefix = (profile?.reportPrefix || 'BRS').replace(/[^A-Za-z0-9_-]/g, '') || 'BRS';
+  copy.presetId = copy.id;
+  copy.programId = programOverride || copy.defaultProgram || 'hackerone';
+  copy.dateUtc = new Date().toISOString().slice(0, 10);
+  if (copy.reportId && copy.reportId.startsWith('BRS-')) {
+    copy.reportId = prefix + copy.reportId.slice(3);
+  }
+  copy.evidence = [];
+  copy.attest = { scope: true, minimal: true, noPii: true, cleanup: true };
+  copy.gateChecks = Array.from({ length: 16 }, (_, i) => i < 12);
+  return copy;
+}
+
+
+// === core/validate.mjs ===
+/**
+ * Strict Zero-Dependency Validator for Report & Researcher Profile JSON payloads.
+ * Used by CLI, MCP Server, and Agentic Structured Output pipelines.
+ */
+function validateReport(input) {
+  const errors = [];
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    return { valid: false, errors: ['Report payload must be a JSON object.'] };
+  }
+  if (typeof input.title !== 'string' || input.title.trim().length < 5) {
+    errors.push('Field "title" is required and must be a non-empty string.');
+  }
+  if (input.vector && !VECTORS[input.vector]) {
+    errors.push(`Field "vector" must be one of: ${Object.keys(VECTORS).join(', ')}.`);
+  }
+  if (input.programId && !PROGRAMS[input.programId]) {
+    errors.push(`Field "programId" must be one of: ${Object.keys(PROGRAMS).join(', ')}.`);
+  }
+  if (!input.cvss || typeof input.cvss !== 'object') {
+    errors.push('Field "cvss" object is required (keys: AV, AC, PR, UI, S, C, I, A).');
+  } else {
+    try {
+      calculateCVSS31(input.cvss);
+    } catch (e) {
+      errors.push('Field "cvss" invalid: ' + e.message);
+    }
+  }
+  if (!Array.isArray(input.steps)) {
+    errors.push('Field "steps" must be an array of strings.');
+  }
+  if (input.pocs !== undefined && !Array.isArray(input.pocs)) {
+    errors.push('Field "pocs" must be an array of { label, lang, code } objects.');
+  }
+  if (input.timeline !== undefined && !Array.isArray(input.timeline)) {
+    errors.push('Field "timeline" must be an array of { date, event } objects.');
+  }
+  return { valid: errors.length === 0, errors };
+}
+function normalizeProfile(raw = {}) {
+  const merged = { ...DEFAULT_PROFILE, ...(raw && typeof raw === 'object' ? raw : {}) };
+  if (!PALETTES[merged.palette]) merged.palette = 'v4_prism';
+  if (!['pixel', 'mono', 'sans'].includes(merged.headingFont)) merged.headingFont = 'pixel';
+  if (merged.customAccent && !/^#[0-9a-fA-F]{6}$/.test(merged.customAccent)) {
+    merged.customAccent = '';
+  }
+  return merged;
+}
+function normalizeReport(raw = {}) {
+  return {
+    reportId: raw.reportId || 'BRS-2026-001',
+    dateUtc: raw.dateUtc || new Date().toISOString().slice(0, 10),
+    programId: PROGRAMS[raw.programId] ? raw.programId : 'hackerone',
+    program: raw.program || '',
+    vector: VECTORS[raw.vector] ? raw.vector : 'offsec',
+    asset: raw.asset || '',
+    version: raw.version || '',
+    cwe: raw.cwe || '',
+    reproRate: raw.reproRate || '',
+    blastRadius: raw.blastRadius || '',
+    title: raw.title || 'Untitled Vulnerability Report',
+    tldr: raw.tldr || '',
+    boundary: raw.boundary || '',
+    provenImpact: raw.provenImpact || '',
+    businessImpact: raw.businessImpact || '',
+    rootCause: raw.rootCause || '',
+    rootCauseCode: raw.rootCauseCode || '',
+    prereqs: raw.prereqs || '',
+    steps: Array.isArray(raw.steps) ? raw.steps : [],
+    pocs: Array.isArray(raw.pocs) ? raw.pocs : [],
+    evidence: Array.isArray(raw.evidence) ? raw.evidence : [],
+    remediationImmediate: raw.remediationImmediate || '',
+    remediationDiff: raw.remediationDiff || '',
+    remediationArch: raw.remediationArch || '',
+    cvss: raw.cvss || { AV: 'N', AC: 'L', PR: 'N', UI: 'N', S: 'U', C: 'H', I: 'N', A: 'N' },
+    cvssNotes: raw.cvssNotes || {},
+    cvss4: raw.cvss4 || '',
+    timeline: Array.isArray(raw.timeline) ? raw.timeline : [],
+    attest: {
+      scope: raw.attest?.scope ?? true,
+      minimal: raw.attest?.minimal ?? true,
+      noPii: raw.attest?.noPii ?? true,
+      cleanup: raw.attest?.cleanup ?? true
+    },
+    gateChecks: Array.isArray(raw.gateChecks) ? raw.gateChecks : []
+  };
+}
+
+
+// === core/linter.mjs ===
+/**
+ * Live Secret-Redaction Scanner, Deterministic Credential Scrubber,
+ * Severity-Hype Detector, and Program-Aware 16-Point Triage Gate.
+ */
+const GATE_ITEMS = [
+  'Target asset, domain, or commit confirmed strictly IN-SCOPE and bounty-eligible.',
+  'Title follows [Vuln Class] in [Component] Allows [Concrete Proven Impact].',
+  'Executive TL;DR communicates bug, location, and proven blast radius in <= 3 sentences.',
+  'Explicit security/trust boundary crossed is named clearly (no generic filler).',
+  'Reproducibility verified cold from scratch (and >= 5-10 runs for AI / timing issues).',
+  'Prerequisites specify exact user roles, test accounts, and build/version identifiers.',
+  'Steps to Reproduce are atomic, numbered, and require zero guesswork by triager.',
+  'Copy-pasteable PoC artifact included (sanitized HTTP, cURL, script, or fork harness).',
+  'Root Cause Analysis explains WHY the code/protocol/circuit fails, not just the symptom.',
+  'Proven Impact (canary data) is separated cleanly from Business Risk (blast radius).',
+  'Removed all speculative hype words ("could potentially", "catastrophic", "devastating").',
+  'Every CVSS v3.1 metric (especially Scope S:C/U and PR) has a 1-line factual rationale.',
+  'All live tokens, cookies, API keys, and third-party PII are redacted in text & images.',
+  'Concrete patch diff + architectural defense-in-depth / regression test provided.',
+  'Visual exhibits numbered (FIG-01..N) with clear captions and redaction applied.',
+  'Tone reviewed: objective, concise, peer-to-peer engineering voice (no bounty demands).'
+];
+
+const SECRET_RULES = [
+  {
+    id: 'jwt',
+    re: /eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{8,}/g,
+    placeholder: '<REDACTED_JWT>',
+    msg: 'Possible unredacted JWT detected. Replace with <REDACTED_JWT>.'
+  },
+  {
+    id: 'bearer',
+    re: /(Authorization:\s*Bearer\s+)(?!<REDACTED)[A-Za-z0-9._~+/=-]{14,}/gi,
+    placeholder: '$1<REDACTED_TOKEN>',
+    msg: 'Possible live Bearer token detected in Authorization header. Replace with <REDACTED_TOKEN>.'
+  },
+  {
+    id: 'api_key',
+    re: /\b(ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,}|xox[baprs]-[A-Za-z0-9-]{14,}|AIza[0-9A-Za-z_-]{35})\b/g,
+    placeholder: '<REDACTED_API_KEY>',
+    msg: 'Possible live API key or cloud credential detected. Redact before submitting.'
+  },
+  {
+    id: 'session_cookie',
+    re: /(Cookie:\s*[^\n]*?\b(?:session|sessionid|sid|auth|token|jwt)=)(?!<REDACTED)[A-Za-z0-9%._-]{16,}/gi,
+    placeholder: '$1<REDACTED_COOKIE>',
+    msg: 'Possible live session Cookie value detected. Redact before submitting.'
+  },
+  {
+    id: 'private_key',
+    re: /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/g,
+    placeholder: '<REDACTED_PRIVATE_KEY>',
+    msg: 'Private key block detected. Never include real private keys in submissions.'
+  }
+];
+
+const HYPE_RULES = [
+  { re: /\bcould potentially\b/i, msg: 'Avoid "could potentially" - state proven impact and objective risk cleanly.' },
+  { re: /\b(catastrophic|devastating|apocalyptic|total pwnage|obviously critical)\b/i, msg: 'Hype adjective detected. Calm peer-to-peer engineering tone increases triager trust and payout.' },
+  { re: /\balert\s*\(\s*1\s*\)/i, msg: 'Avoid stopping at alert(1) - demonstrate concrete security boundary impact (e.g., authenticated session or data access).' },
+  { re: /\b(please pay|deserves?\s+\$|\$\d{3,}\s+bounty)\b/i, msg: 'Avoid requesting a specific bounty dollar figure inside the technical report.' }
+];
+
+/**
+ * Deterministically scrub live-looking credentials from raw text/logs.
+ */
+function redactSecrets(text) {
+  let out = String(text ?? '');
+  let replacements = 0;
+  for (const rule of SECRET_RULES) {
+    out = out.replace(rule.re, (...args) => {
+      replacements += 1;
+      if (rule.placeholder.includes('$1')) {
+        return rule.placeholder.replace('$1', args[1]);
+      }
+      return rule.placeholder;
+    });
+  }
+  return { text: out, replacements };
+}
+
+/**
+ * Scrub secrets across all text fields and PoC blocks of a report object (returns a new object).
+ */
+function redactReport(report) {
+  const clone = JSON.parse(JSON.stringify(report));
+  let total = 0;
+  const textKeys = [
+    'title', 'tldr', 'boundary', 'provenImpact', 'businessImpact',
+    'rootCause', 'rootCauseCode', 'prereqs',
+    'remediationImmediate', 'remediationDiff', 'remediationArch'
+  ];
+  for (const k of textKeys) {
+    if (typeof clone[k] === 'string') {
+      const r = redactSecrets(clone[k]);
+      clone[k] = r.text;
+      total += r.replacements;
+    }
+  }
+  if (Array.isArray(clone.steps)) {
+    clone.steps = clone.steps.map(s => {
+      const r = redactSecrets(s);
+      total += r.replacements;
+      return r.text;
+    });
+  }
+  if (Array.isArray(clone.pocs)) {
+    clone.pocs = clone.pocs.map(p => {
+      const r = redactSecrets(p.code || '');
+      total += r.replacements;
+      return { ...p, code: r.text };
+    });
+  }
+  return { report: clone, replacements: total };
+}
+
+/**
+ * Run complete secret, tone, structural, and program-specific triage linter.
+ */
+function lintReport(report, programIdOverride = null) {
+  const findings = [];
+  const prog = getProgram(programIdOverride || report.programId || 'hackerone');
+
+  const blob = [
+    report.title, report.tldr, report.boundary, report.provenImpact, report.businessImpact,
+    report.rootCause, report.rootCauseCode, report.prereqs,
+    ...(report.steps || []),
+    ...(report.pocs || []).map(p => p.code || ''),
+    report.remediationImmediate, report.remediationDiff, report.remediationArch
+  ].join('\n');
+
+  const cleanForSecret = blob.replace(/<REDACTED[^>]*>/gi, '');
+  for (const rule of SECRET_RULES) {
+    rule.re.lastIndex = 0;
+    if (rule.re.test(cleanForSecret)) {
+      findings.push({ lvl: 'err', code: 'SECRET_' + rule.id.toUpperCase(), msg: '[SECRET LEAK RISK] ' + rule.msg });
+    }
+  }
+
+  for (const hr of HYPE_RULES) {
+    if (hr.re.test(blob)) {
+      findings.push({ lvl: 'warn', code: 'TONE_HYPE', msg: '[TONE / SEVERITY] ' + hr.msg });
+    }
+  }
+
+  if (!report.title || report.title.trim().length < 28) {
+    findings.push({ lvl: 'warn', code: 'TITLE_SHORT', msg: '[TITLE] Title is too short. Use: [Vuln Class] in [Component] Allows [Concrete Impact].' });
+  }
+  if (!report.tldr || report.tldr.trim().length < 40) {
+    findings.push({ lvl: 'warn', code: 'TLDR_MISSING', msg: '[0x00 TL;DR] Add a concise 2-3 sentence executive summary at the top.' });
+  }
+  if (!report.rootCause || report.rootCause.trim().length < 30) {
+    findings.push({ lvl: 'warn', code: 'RCA_MISSING', msg: '[0x03 RCA] Root Cause Analysis is the #1 differentiator for senior triage & top payouts.' });
+  }
+  if (!Array.isArray(report.steps) || report.steps.filter(s => String(s || '').trim()).length < 2) {
+    findings.push({ lvl: 'warn', code: 'STEPS_FEW', msg: '[0x04 STEPS] Include at least 2 deterministic numbered reproduction steps.' });
+  }
+  if (!Array.isArray(report.pocs) || !report.pocs.some(p => String(p?.code || '').trim().length > 10)) {
+    findings.push({ lvl: 'warn', code: 'POC_MISSING', msg: '[0x05 POC] Attach at least one concrete HTTP request, cURL command, or minimal script PoC.' });
+  }
+  if (report.cvss?.S === 'C' && !String(report.cvssNotes?.S || '').trim()) {
+    findings.push({ lvl: 'warn', code: 'CVSS_SCOPE_NOTE', msg: '[CVSS S:C] Scope is Changed - add a factual justification naming both security authorities.' });
+  }
+
+  // Program-specific rules
+  if (typeof prog.extraLint === 'function') {
+    for (const msg of prog.extraLint(report)) {
+      findings.push({ lvl: 'warn', code: 'PROGRAM_RULE', msg });
+    }
+  }
+
+  const errCount = findings.filter(f => f.lvl === 'err').length;
+  const warnCount = findings.filter(f => f.lvl === 'warn').length;
+  const checks = Array.isArray(report.gateChecks) ? report.gateChecks : [];
+  const checkedCount = checks.length ? checks.filter(Boolean).length : Math.max(0, GATE_ITEMS.length - warnCount - errCount * 2);
+  const gatePct = Math.round((Math.min(checkedCount, GATE_ITEMS.length) / GATE_ITEMS.length) * 100);
+  const penalty = errCount * 28 + warnCount * 8;
+  const readiness = Math.max(0, Math.min(100, Math.round((gatePct * 0.45) + Math.max(0, 55 - penalty))));
+
+  return {
+    program: prog.id,
+    programName: prog.name,
+    passed: errCount === 0,
+    strictPassed: errCount === 0 && warnCount === 0,
+    errCount,
+    warnCount,
+    checkedCount: Math.min(checkedCount, GATE_ITEMS.length),
+    totalGateItems: GATE_ITEMS.length,
+    readiness,
+    findings
+  };
+}
+
+
+// === core/renderers.mjs ===
+/**
+ * Shared Zero-Dependency Renderers for:
+ *  1. Platform-Native Markdown (all 12 bug bounty programs)
+ *  2. Customizable V4 Dossier Inner HTML & CSS (Dark/Light, 5 Palettes + Custom Accent, 3 Typography Modes)
+ *  3. Standalone Zero-JS Offline HTML Dossier (printable directly to full-bleed A4 PDF)
+ */
+function escHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+function hexToRgba(hex, alpha) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex || '');
+  if (!m) return `rgba(252,188,78,${alpha})`;
+  return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${alpha})`;
+}
+function resolveThemeVars(profile, vector, theme) {
+  const p = normalizeProfile(profile);
+  const pal = PALETTES[p.palette] || PALETTES.v4_prism;
+  const set = theme === 'light' ? pal.light : pal.dark;
+  const vecKey = { ai: 'v', offsec: 'a', re_hw: 'g', crypto: 'c' }[vector] || 'a';
+  const acc = p.customAccent || set[vecKey];
+  const headingStack = p.headingFont === 'sans'
+    ? 'system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif'
+    : p.headingFont === 'mono'
+    ? 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace'
+    : 'DotGothic16,monospace';
+
+  return {
+    v: set.v,
+    a: set.a,
+    g: set.g,
+    c: set.c,
+    r: set.r,
+    prism: p.customAccent
+      ? `linear-gradient(90deg,${hexToRgba(p.customAccent, 0.85)} 0%,${hexToRgba(set.c, 0.55)} 60%,${hexToRgba(set.g, 0.45)} 100%)`
+      : set.prism,
+    acc,
+    accDim: hexToRgba(acc, 0.46),
+    accBg: hexToRgba(acc, theme === 'light' ? 0.065 : 0.085),
+    headingStack
+  };
+}
+function resolveAvatarSrc(profile) {
+  const p = normalizeProfile(profile);
+  if (p.avatarDataUrl && p.avatarDataUrl.startsWith('data:image/')) return p.avatarDataUrl;
+  return BUILTIN_AVATARS[p.avatarStyle] || BUILTIN_AVATARS.prism_glider;
+}
+function formatCodeHtml(code, lang) {
+  const lines = String(code || '').split('\n');
+  if (lang === 'diff') {
+    return lines.map(l => {
+      const e = escHtml(l);
+      if (l.startsWith('+++') || l.startsWith('---') || l.startsWith('@@')) return `<span class="d-diff-hdr">${e}</span>`;
+      if (l.startsWith('+')) return `<span class="d-diff-add">${e}</span>`;
+      if (l.startsWith('-')) return `<span class="d-diff-del">${e}</span>`;
+      return e;
+    }).join('\n');
+  }
+  if (lang === 'http') {
+    return lines.map((l, idx) => {
+      const e = escHtml(l);
+      if (idx === 0 && /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|HTTP\/)/i.test(l)) {
+        return `<span class="d-diff-hdr">${e}</span>`;
+      }
+      const m = l.match(/^([A-Za-z0-9-]+):(.*)$/);
+      if (m) return `<span class="d-diff-add">${escHtml(m[1])}:</span>${escHtml(m[2])}`;
+      return e;
+    }).join('\n');
+  }
+  return escHtml(code || '');
+}
+const DOSSIER_CSS = `
+.dossier{
+  --d-bg:#000000;
+  --d-surf:#08080d;
+  --d-code:#0c0c13;
+  --d-fg:#f4f4f4;
+  --d-body:#cccccc;
+  --d-muted:#9494a0;
+  --d-line:#2b2b33;
+  --d-line-soft:#1c1c24;
+  --d-v:#c260ff;
+  --d-a:#fcbc4e;
+  --d-g:#44f292;
+  --d-c:#48d8fc;
+  --d-r:#ff5c5c;
+  --d-acc:var(--d-a);
+  --d-acc-dim:rgba(252,188,78,.46);
+  --d-acc-bg:rgba(252,188,78,.085);
+  --d-prism:linear-gradient(90deg,rgba(194,96,255,.78) 0%,rgba(72,216,252,.66) 36%,rgba(68,242,146,.66) 70%,rgba(252,188,78,.58) 100%);
+  --d-head:DotGothic16,monospace;
+  background:var(--d-bg);
+  color:var(--d-fg);
+  font-family:var(--mono);
+  width:100%;
+  max-width:860px;
+  margin:0 auto;
+  padding:34px 36px 38px;
+  border:1px solid var(--d-line);
+  position:relative;
+  box-shadow:0 24px 60px rgba(0,0,0,.65);
+  -webkit-print-color-adjust:exact;
+  print-color-adjust:exact;
+}
+.dossier[data-theme="light"]{
+  --d-bg:#ffffff;
+  --d-surf:#f7f7fa;
+  --d-code:#f3f4f8;
+  --d-fg:#0b0b10;
+  --d-body:#23232c;
+  --d-muted:#555566;
+  --d-line:#d4d4de;
+  --d-line-soft:#e6e6ee;
+  box-shadow:0 16px 40px rgba(0,0,0,.35);
+}
+.d-top-rail{
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px 14px;
+  padding-bottom:12px;margin-bottom:18px;
+  border-bottom:1px solid transparent;border-image:var(--d-prism) 1;
+  font-size:9.5px;letter-spacing:.15em;color:var(--d-muted);text-transform:uppercase;
+}
+.d-top-rail b{color:var(--d-fg);font-weight:600}
+.d-class-tag{color:var(--d-acc);font-weight:600}
+.d-masthead{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;
+  padding-bottom:18px;border-bottom:1px solid var(--d-line);
+}
+.d-researcher{display:flex;align-items:center;gap:14px;min-width:0}
+.d-avatar{
+  width:46px;height:46px;border-radius:50%;object-fit:cover;flex:0 0 auto;
+  border:1px solid var(--d-acc-dim);padding:2px;background:var(--d-bg);
+}
+.d-r-name{font-family:var(--d-head);font-size:17px;letter-spacing:.05em;color:var(--d-fg);line-height:1.18}
+.d-r-handle{font-family:var(--mono);font-size:10px;color:var(--d-muted);letter-spacing:.1em;margin-left:6px}
+.d-r-meta{font-size:10.5px;color:var(--d-muted);margin-top:4px;letter-spacing:.05em;overflow-wrap:anywhere}
+.d-r-meta span{color:var(--d-body)}
+.d-sev-box{
+  display:flex;align-items:center;gap:12px;
+  border:1px solid var(--d-sev-border,var(--d-acc-dim));
+  background:var(--d-sev-bg,var(--d-acc-bg));
+  padding:8px 13px;
+}
+.d-sev-score{
+  font-family:var(--d-head);font-size:24px;line-height:1;color:var(--d-sev-fg,var(--d-fg));
+  font-variant-numeric:tabular-nums;
+}
+.d-sev-meta{display:flex;flex-direction:column;gap:2px}
+.d-sev-tier{font-family:var(--d-head);font-size:11px;letter-spacing:.13em;color:var(--d-sev-fg,var(--d-fg))}
+.d-sev-sub{font-size:9.5px;color:var(--d-muted);letter-spacing:.07em}
+.d-sev-critical{--d-sev-fg:var(--d-r);--d-sev-border:rgba(255,92,92,.58);--d-sev-bg:rgba(255,92,92,.10)}
+.d-sev-high{--d-sev-fg:var(--d-a);--d-sev-border:rgba(252,188,78,.58);--d-sev-bg:rgba(252,188,78,.10)}
+.d-sev-medium{--d-sev-fg:var(--d-c);--d-sev-border:rgba(72,216,252,.55);--d-sev-bg:rgba(72,216,252,.09)}
+.d-sev-low{--d-sev-fg:var(--d-g);--d-sev-border:rgba(68,242,146,.52);--d-sev-bg:rgba(68,242,146,.08)}
+.d-sev-none{--d-sev-fg:var(--d-muted);--d-sev-border:var(--d-line);--d-sev-bg:var(--d-surf)}
+.dossier[data-theme="light"] .d-sev-critical{--d-sev-border:rgba(220,38,38,.55);--d-sev-bg:rgba(220,38,38,.07)}
+.dossier[data-theme="light"] .d-sev-high{--d-sev-border:rgba(180,83,9,.52);--d-sev-bg:rgba(180,83,9,.07)}
+.dossier[data-theme="light"] .d-sev-medium{--d-sev-border:rgba(3,105,161,.50);--d-sev-bg:rgba(3,105,161,.06)}
+.dossier[data-theme="light"] .d-sev-low{--d-sev-border:rgba(4,120,87,.50);--d-sev-bg:rgba(4,120,87,.06)}
+.d-title-block{padding:18px 0 16px;border-bottom:1px solid var(--d-line)}
+.d-kicker{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  font-size:10px;letter-spacing:.14em;color:var(--d-acc);text-transform:uppercase;margin-bottom:8px;
+}
+.d-title{
+  font-family:var(--d-head);font-size:19px;font-weight:400;line-height:1.34;
+  letter-spacing:.03em;color:var(--d-fg);word-break:break-word;
+}
+.d-cvss-line{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:10.5px;color:var(--d-muted)}
+.d-cvss-pill{font-size:10px;padding:2px 8px;border:1px solid var(--d-line);background:var(--d-surf);color:var(--d-fg);letter-spacing:.04em}
+.d-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--d-line)}
+.d-meta-cell{padding:9px 12px 9px 0;border-bottom:1px solid var(--d-line-soft);min-width:0}
+.d-meta-cell:nth-child(even){padding-left:14px;padding-right:0;border-left:1px solid var(--d-line-soft)}
+.d-meta-cell:nth-last-child(-n+2){border-bottom:none}
+.d-meta-k{font-size:9px;letter-spacing:.15em;color:var(--d-muted);text-transform:uppercase;margin-bottom:3px}
+.d-meta-v{font-size:11.2px;color:var(--d-fg);line-height:1.42;overflow-wrap:anywhere}
+.d-sec{display:grid;grid-template-columns:112px minmax(0,1fr);gap:16px;padding:18px 0;border-bottom:1px solid var(--d-line)}
+.d-sec-off{padding-top:2px}
+.d-off-hex{font-size:10px;letter-spacing:.12em;color:var(--d-acc);display:block;font-variant-numeric:tabular-nums}
+.d-off-sym{font-family:var(--d-head);font-size:11.5px;letter-spacing:.05em;color:var(--d-fg);display:block;margin-top:3px;line-height:1.25}
+.d-sec-body{min-width:0}
+.d-subh{font-family:var(--d-head);font-size:11.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--d-acc);margin:14px 0 6px}
+.d-subh:first-child{margin-top:0}
+.d-p{font-size:11.8px;line-height:1.66;color:var(--d-body);white-space:pre-line;overflow-wrap:anywhere;orphans:3;widows:3}
+.d-callout{
+  border-left:2px solid var(--d-acc);background:var(--d-acc-bg);
+  padding:10px 13px;font-size:11.8px;line-height:1.64;color:var(--d-fg);
+  white-space:pre-line;overflow-wrap:anywhere;
+}
+.d-impact-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.d-impact-card{border:1px solid var(--d-line);background:var(--d-surf);padding:11px 12px}
+.d-impact-card h4{
+  font-family:var(--d-head);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--d-fg);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;
+}
+.d-impact-card.proven{border-color:var(--d-acc-dim)}
+.d-impact-card.proven h4{color:var(--d-acc)}
+.d-steps{list-style:none;counter-reset:st;display:flex;flex-direction:column;gap:8px}
+.d-steps li{
+  counter-increment:st;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;
+  font-size:11.6px;line-height:1.58;color:var(--d-body);
+}
+.d-steps li::before{
+  content:counter(st,decimal-leading-zero);font-family:var(--d-head);font-size:10.5px;color:var(--d-acc);
+  border:1px solid var(--d-acc-dim);text-align:center;padding:1px 0;line-height:1.5;
+}
+.d-code-wrap{margin-top:10px;border:1px solid var(--d-line);background:var(--d-code);break-inside:avoid}
+.d-code-wrap:first-child{margin-top:0}
+.d-code-head{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  padding:5px 10px;border-bottom:1px solid var(--d-line-soft);
+  font-size:9.5px;letter-spacing:.12em;color:var(--d-muted);text-transform:uppercase;background:var(--d-surf);
+}
+.d-code-head b{color:var(--d-fg);font-weight:500}
+.d-pre{
+  padding:11px 12px;font-family:var(--mono);font-size:10.8px;line-height:1.56;
+  color:var(--d-fg);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;margin:0;
+}
+.d-diff-add{color:var(--d-g);display:inline}
+.d-diff-del{color:var(--d-r);display:inline}
+.d-diff-hdr{color:var(--d-c);display:inline}
+.d-table{width:100%;border-collapse:collapse;font-size:10.8px;margin-top:8px}
+.d-table th,.d-table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--d-line-soft);vertical-align:top;overflow-wrap:anywhere}
+.d-table th{font-size:9.2px;letter-spacing:.13em;text-transform:uppercase;color:var(--d-muted);border-bottom:1px solid var(--d-line);background:var(--d-surf)}
+.d-table td code{color:var(--d-acc);font-weight:600;white-space:nowrap}
+.d-ev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
+.d-ev-grid.single{grid-template-columns:minmax(0,1fr)}
+.d-fig{border:1px solid var(--d-line);background:var(--d-surf);padding:8px;break-inside:avoid}
+.d-fig img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain;background:#050508;border:1px solid var(--d-line-soft)}
+.d-fig-cap{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:7px;font-size:10px;line-height:1.45;color:var(--d-body)}
+.d-fig-id{font-family:var(--d-head);color:var(--d-acc);letter-spacing:.08em;white-space:nowrap}
+.d-redacted-tag{font-size:8.5px;letter-spacing:.1em;padding:1px 5px;border:1px solid var(--d-g);color:var(--d-g);white-space:nowrap}
+.d-attest{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin-top:10px}
+.d-attest li{font-size:10.6px;color:var(--d-body);line-height:1.45;display:flex;gap:7px;align-items:flex-start}
+.d-attest .chk{color:var(--d-g);font-weight:700}
+.d-foot{
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  padding-top:16px;font-size:9.5px;letter-spacing:.13em;color:var(--d-muted);text-transform:uppercase;
+}
+.d-foot-brand{display:flex;align-items:center;gap:10px}
+.d-glider-dark{display:inline-flex}
+.d-glider-light{display:none}
+.dossier[data-theme="light"] .d-glider-dark{display:none}
+.dossier[data-theme="light"] .d-glider-light{display:inline-flex}
+@media(max-width:700px){
+  .dossier{padding:20px 16px 26px}
+  .d-masthead,.d-meta-grid,.d-sec,.d-impact-split,.d-ev-grid,.d-attest{grid-template-columns:minmax(0,1fr)}
+  .d-meta-cell:nth-child(even){padding-left:0;border-left:none}
+  .d-sec{gap:8px;padding:14px 0}
+}
+`;
+function buildThemeStyleAttr(profile, vector, theme) {
+  const tv = resolveThemeVars(profile, vector, theme);
+  return [
+    `--d-v:${tv.v}`, `--d-a:${tv.a}`, `--d-g:${tv.g}`, `--d-c:${tv.c}`, `--d-r:${tv.r}`,
+    `--d-prism:${tv.prism}`, `--d-acc:${tv.acc}`, `--d-acc-dim:${tv.accDim}`,
+    `--d-acc-bg:${tv.accBg}`, `--d-head:${tv.headingStack}`
+  ].join(';');
+}
+function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) {
+  const r = normalizeReport(rawReport);
+  const p = normalizeProfile(rawProfile);
+  const cv = calculateCVSS31(r.cvss);
+  const vm = VECTORS[r.vector] || VECTORS.offsec;
+  const prog = getProgram(r.programId);
+
+  const stepsHtml = r.steps.filter(s => String(s || '').trim())
+    .map(s => `<li><span>${escHtml(s)}</span></li>`).join('');
+
+  const pocsHtml = r.pocs.filter(b => String(b?.code || '').trim()).map(b => `
+    <div class="d-code-wrap">
+      <div class="d-code-head"><b>${escHtml(b.label || 'Proof of Concept')}</b><span>${escHtml((b.lang || 'text').toUpperCase())}</span></div>
+      <pre class="d-pre">${formatCodeHtml(b.code, b.lang)}</pre>
+    </div>
+  `).join('');
+
+  const cvssRows = CVSS31_DEF.map(m => {
+    const val = r.cvss[m.key];
+    const lbl = (m.opts.find(o => o[0] === val) || [val, val])[1];
+    const note = r.cvssNotes[m.key] || '-';
+    return `<tr><td><code>${m.key}:${escHtml(val)}</code></td><td>${escHtml(m.name)} (${escHtml(lbl)})</td><td>${escHtml(note)}</td></tr>`;
+  }).join('');
+
+  const evItems = r.evidence || [];
+  const evHtml = evItems.length ? `
+    <div class="d-subh">Visual Exhibits</div>
+    <div class="d-ev-grid ${evItems.length === 1 ? 'single' : ''}">
+      ${evItems.map((ev, i) => `
+        <figure class="d-fig">
+          <img src="${ev.dataUrl}" alt="${escHtml(ev.caption || 'Evidence exhibit')}">
+          <figcaption class="d-fig-cap">
+            <span><span class="d-fig-id">FIG-${String(i + 1).padStart(2, '0')}</span> ${escHtml(ev.caption || 'Verified exhibit')}</span>
+            ${ev.redacted ? '<span class="d-redacted-tag">REDACTED</span>' : ''}
+          </figcaption>
+        </figure>
+      `).join('')}
+    </div>
+  ` : '';
+
+  const tlRows = r.timeline.filter(row => (row.date || row.event || '').trim())
+    .map(row => `<tr><td><code>${escHtml(row.date)}</code></td><td>${escHtml(row.event)}</td></tr>`).join('');
+
+  const attList = [
+    [r.attest.scope, 'Testing restricted strictly to authorized in-scope assets.'],
+    [r.attest.minimal, 'Minimal non-destructive PoC executed to verify boundary only.'],
+    [r.attest.noPii, 'Zero third-party PII or production secrets stored or exfiltrated.'],
+    [r.attest.cleanup, 'Test accounts/canary data removed and tokens redacted in report.']
+  ].map(([ok, txt]) => `<li><span class="chk">${ok ? '[x]' : '[ ]'}</span><span>${escHtml(txt)}</span></li>`).join('');
+
+  const subScoreLabel = prog.id === 'msrc' ? cv.msrc : prog.id === 'intigriti' ? cv.intigriti : cv.vrt;
+  const metaParts = [p.role, p.organization && p.organization !== 'Independent' ? p.organization : '', p.website, p.pgp]
+    .filter(Boolean);
+
+  return `
+    <div class="d-top-rail">
+      <span>${escHtml(p.dossierTag)} &middot; <b>${escHtml(r.reportId)}</b></span>
+      <span class="d-class-tag">${escHtml(p.classification)}</span>
+    </div>
+
+    <header class="d-masthead">
+      <div class="d-researcher">
+        ${p.showAvatar ? `<img class="d-avatar" src="${resolveAvatarSrc(p)}" alt="${escHtml(p.name)}">` : ''}
+        <div>
+          <div class="d-r-name">${escHtml(p.name)}${p.handle ? `<span class="d-r-handle">(${escHtml(p.handle)})</span>` : ''}</div>
+          <div class="d-r-meta"><span>${escHtml(metaParts[0] || '')}</span>${metaParts.length > 1 ? ' &middot; ' + escHtml(metaParts.slice(1).join(' · ')) : ''}</div>
+        </div>
+      </div>
+      <div class="d-sev-box ${cv.cssClass}">
+        <div class="d-sev-score">${cv.score}</div>
+        <div class="d-sev-meta">
+          <div class="d-sev-tier">${cv.tier}</div>
+          <div class="d-sev-sub">${escHtml(subScoreLabel)}</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="d-title-block">
+      <div class="d-kicker">
+        <span>${escHtml(vm.short)} &middot; ${escHtml(vm.label)}</span>
+        <span>${escHtml(prog.shortName)} &middot; ${escHtml(r.dateUtc)} UTC</span>
+      </div>
+      <h1 class="d-title">${escHtml(r.title)}</h1>
+      <div class="d-cvss-line">
+        <span class="d-cvss-pill">${escHtml(cv.vector)}</span>
+        ${p.showCvss4 && r.cvss4 ? `<span class="d-cvss-pill">${escHtml(r.cvss4)}</span>` : ''}
+        <span>Exploitability ${cv.exploitability} &middot; Impact ${cv.impact}</span>
+      </div>
+    </section>
+
+    <section class="d-meta-grid">
+      <div class="d-meta-cell"><div class="d-meta-k">Program / Vendor</div><div class="d-meta-v">${escHtml(r.program || '-')} (${escHtml(prog.shortName)})</div></div>
+      <div class="d-meta-cell"><div class="d-meta-k">Affected Asset / Scope</div><div class="d-meta-v">${escHtml(r.asset || '-')}</div></div>
+      <div class="d-meta-cell"><div class="d-meta-k">Vulnerability Class / CWE</div><div class="d-meta-v">${escHtml(r.cwe || '-')}</div></div>
+      <div class="d-meta-cell"><div class="d-meta-k">Version / Build / Commit</div><div class="d-meta-v">${escHtml(r.version || '-')}</div></div>
+      <div class="d-meta-cell"><div class="d-meta-k">Reproducibility</div><div class="d-meta-v">${escHtml(r.reproRate || '-')}</div></div>
+      <div class="d-meta-cell"><div class="d-meta-k">Blast Radius</div><div class="d-meta-v">${escHtml(r.blastRadius || '-')}</div></div>
+    </section>
+
+    <section class="d-sec">
+      <div class="d-sec-off"><span class="d-off-hex">0x00</span><span class="d-off-sym">.summary</span></div>
+      <div class="d-sec-body">
+        <div class="d-callout">${escHtml(r.tldr || 'Provide a concise 2-3 sentence executive summary.')}</div>
+      </div>
+    </section>
+
+    <section class="d-sec">
+      <div class="d-sec-off"><span class="d-off-hex">0x01</span><span class="d-off-sym">.boundary</span></div>
+      <div class="d-sec-body">
+        <div class="d-subh">Security Boundary &amp; Attack Flow</div>
+        <div class="d-code-wrap"><pre class="d-pre">${escHtml(r.boundary || '-')}</pre></div>
+      </div>
+    </section>
+
+    <section class="d-sec">
+      <div class="d-sec-off"><span class="d-off-hex">0x02</span><span class="d-off-sym">.impact</span></div>
+      <div class="d-sec-body">
+        <div class="d-impact-split">
+          <div class="d-impact-card proven">
+            <h4>Proven Impact <span>CONTROLLED TEST</span></h4>
+            <div class="d-p">${escHtml(r.provenImpact || '-')}</div>
+          </div>
+          <div class="d-impact-card">
+            <h4>Business &amp; Security Risk</h4>
+            <div class="d-p">${escHtml(r.businessImpact || '-')}</div>
+          </div>
+        </div>
+        <div class="d-subh">CVSS v3.1 Metric Rationale</div>
+        <table class="d-table">
+          <thead><tr><th style="width:72px">Metric</th><th style="width:170px">Value</th><th>Factual Justification</th></tr></thead>
+          <tbody>${cvssRows}</tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="d-sec">
+      <div class="d-sec-off"><span class="d-off-hex">0x03</span><span class="d-off-sym">.rootcause</span></div>
+      <div class="d-sec-body">
+        <div class="d-p">${escHtml(r.rootCause || '-')}</div>
+        ${r.rootCauseCode.trim() ? `
+          <div class="d-code-wrap" style="margin-top:10px">
+            <div class="d-code-head"><b>Vulnerable Logic / Technical Pattern</b><span>RCA</span></div>
+            <pre class="d-pre">${escHtml(r.rootCauseCode)}</pre>
+          </div>
+        ` : ''}
+      </div>
+    </section>
+
+    <section class="d-sec">
+      <div class="d-sec-off"><span class="d-off-hex">0x04</span><span class="d-off-sym">.repro</span></div>
+      <div class="d-sec-body">
+        ${r.prereqs.trim() ? `<div class="d-prereqs-wrap"><div class="d-subh">Prerequisites</div><div class="d-p" style="margin-bottom:12px">${escHtml(r.prereqs)}</div></div>` : ''}
+        <div class="d-subh">Deterministic Steps to Reproduce</div>
+        <ol class="d-steps">${stepsHtml || '<li><span>Add numbered reproduction steps.</span></li>'}</ol>
+      </div>
+    </section>
+
+    <section class="d-sec">
+      <div class="d-sec-off"><span class="d-off-hex">0x05</span><span class="d-off-sym">.evidence</span></div>
+      <div class="d-sec-body">
+        ${pocsHtml || '<div class="d-p">Add minimal sanitized HTTP request, cURL, or script PoC.</div>'}
+        ${evHtml}
+      </div>
+    </section>
+
+    <section class="d-sec">
+      <div class="d-sec-off"><span class="d-off-hex">0x06</span><span class="d-off-sym">.remediate</span></div>
+      <div class="d-sec-body">
+        <div class="d-subh">Immediate Fix</div>
+        <div class="d-p">${escHtml(r.remediationImmediate || '-')}</div>
+        ${r.remediationDiff.trim() ? `
+          <div class="d-code-wrap" style="margin-top:10px">
+            <div class="d-code-head"><b>Proposed Patch Diff</b><span>DIFF</span></div>
+            <pre class="d-pre">${formatCodeHtml(r.remediationDiff, 'diff')}</pre>
+          </div>
+        ` : ''}
+        ${r.remediationArch.trim() ? `<div class="d-subh">Architectural Defense-in-Depth &amp; Regression Test</div><div class="d-p">${escHtml(r.remediationArch)}</div>` : ''}
+      </div>
+    </section>
+
+    <section class="d-sec">
+      <div class="d-sec-off"><span class="d-off-hex">0x07</span><span class="d-off-sym">.disclosure</span></div>
+      <div class="d-sec-body">
+        <div class="d-subh">UTC Disclosure Timeline</div>
+        <table class="d-table">
+          <thead><tr><th style="width:185px">Timestamp (UTC)</th><th>Milestone</th></tr></thead>
+          <tbody>${tlRows}</tbody>
+        </table>
+        ${p.showAttestation ? `<div class="d-subh">Safe-Harbor &amp; Ethical Handling Attestation</div><ul class="d-attest">${attList}</ul>` : ''}
+      </div>
+    </section>
+
+    <footer class="d-foot">
+      <div class="d-foot-brand">
+        ${p.showGlider ? `<span class="d-glider-dark">${GLIDER_DARK_SVG}</span><span class="d-glider-light">${GLIDER_LIGHT_SVG}</span>` : ''}
+        <span>${escHtml(p.name)}${p.handle ? ` (${escHtml(p.handle)})` : ''}${p.website ? ` &middot; ${escHtml(p.website)}` : ''}</span>
+      </div>
+      <span>${escHtml(p.classification)} &middot; ${escHtml(r.reportId)}</span>
+    </footer>
+  `;
+}
+function renderStandaloneHtml(rawReport, rawProfile = DEFAULT_PROFILE, options = {}) {
+  const r = normalizeReport(rawReport);
+  const p = normalizeProfile(rawProfile);
+  const theme = options.theme === 'light' ? 'light' : 'dark';
+  const woff2Base64 = options.woff2Base64 || '';
+  const bgHex = theme === 'light' ? '#ffffff' : '#000000';
+  const styleAttr = buildThemeStyleAttr(p, r.vector, theme);
+  const fontFace = woff2Base64
+    ? `@font-face{font-family:DotGothic16;src:url('data:font/woff2;base64,${woff2Base64}') format('woff2');font-style:normal;font-weight:400;font-display:block}`
+    : '';
+
+  return `<!doctype html>
+<html lang="en" data-report-theme="${theme}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline';">
+<title>${escHtml(r.reportId)} - ${escHtml(r.title)}</title>
+<style>
+${fontFace}
+:root{--px:DotGothic16,monospace;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:${bgHex};padding:22px 16px;font-family:var(--mono);-webkit-font-smoothing:antialiased}
+${DOSSIER_CSS}
+@page{size:A4;margin:10mm;background:${bgHex}}
+@media print{
+  html,body{padding:0 !important;background:${bgHex} !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .dossier{max-width:none !important;border:none !important;box-shadow:none !important;padding:4px 6px !important}
+  .d-code-wrap,.d-fig,.d-impact-card,.d-masthead,.d-title-block,.d-table,.d-prereqs-wrap,.d-attest{break-inside:avoid}
+  .d-subh{break-after:avoid}
+}
+</style>
+</head>
+<body>
+<article class="dossier" data-vec="${escHtml(r.vector)}" data-theme="${theme}" style="${styleAttr}">
+${renderDossierInnerHtml(r, p)}
+</article>
+</body>
+</html>`;
+}
+function renderMarkdown(rawReport, rawProfile = DEFAULT_PROFILE, programIdOverride = null) {
+  const r = normalizeReport(rawReport);
+  const p = normalizeProfile(rawProfile);
+  const prog = getProgram(programIdOverride || r.programId);
+  const cv = calculateCVSS31(r.cvss);
+  const vm = VECTORS[r.vector] || VECTORS.offsec;
+
+  const stepsMd = r.steps.filter(s => String(s || '').trim())
+    .map((s, i) => `${i + 1}. ${s}`).join('\n');
+
+  const pocsMd = r.pocs.filter(b => String(b?.code || '').trim()).map(b => {
+    const blk = `\`\`\`${b.lang || 'text'}\n${b.code}\n\`\`\``;
+    if (prog.collapsibleLongCode && b.code.split('\n').length > 18) {
+      return `<details>\n<summary><strong>${b.label || 'Proof of Concept'}</strong> (click to expand)</summary>\n\n${blk}\n\n</details>`;
+    }
+    return `#### ${b.label || 'Proof of Concept'}\n${blk}`;
+  }).join('\n\n');
+
+  const notesMd = CVSS31_DEF.map(m => {
+    const v = r.cvss[m.key];
+    return `| \`${m.key}:${v}\` | ${m.name} | ${r.cvssNotes[m.key] || '-'} |`;
+  }).join('\n');
+
+  const tlMd = r.timeline.filter(row => (row.date || row.event || '').trim())
+    .map(row => `| \`${row.date}\` | ${row.event} |`).join('\n');
+
+  const evMd = (r.evidence || []).length
+    ? '\n### Visual Exhibits\n' + r.evidence.map((ev, i) =>
+        `- **FIG-${String(i + 1).padStart(2, '0')}**${ev.redacted ? ' `[REDACTED]`' : ''}: ${ev.caption || 'Attached screenshot'} *(attach exported image)*`
+      ).join('\n')
+    : '';
+
+  const extraRows = typeof prog.markdownExtraRows === 'function'
+    ? prog.markdownExtraRows(r, cv).join('\n') + '\n'
+    : '';
+
+  const attMd = p.showAttestation
+    ? '\n' + [
+        [r.attest.scope, 'Tested strictly within authorized in-scope assets.'],
+        [r.attest.minimal, 'Minimal non-destructive PoC executed only.'],
+        [r.attest.noPii, 'Zero third-party PII or production secrets stored or exfiltrated.'],
+        [r.attest.cleanup, 'Test accounts/canary data removed and tokens redacted.']
+      ].map(([ok, t]) => `- [${ok ? 'x' : ' '}] ${t}`).join('\n')
+    : '';
+
+  return `# ${r.title}
+
+> **Report ID:** \`${r.reportId}\` | **Platform:** ${prog.name} | **Researcher:** ${p.name}${p.handle ? ` (\`${p.handle}\`)` : ''}${p.website ? ` · \`${p.website}\`` : ''}  
+> **Severity:** **${cv.tier} (${cv.score})** | **Vector:** \`${cv.vector}\`
+
+| Field | Details |
+| :--- | :--- |
+| **Program / Vendor** | ${r.program || '-'} |
+| **Domain Vector** | ${vm.label} |
+| **Affected Asset / Scope** | \`${r.asset || '-'}\` |
+| **Version / Build / Commit** | \`${r.version || '-'}\` |
+| **Vulnerability Class / CWE** | ${r.cwe || '-'} |
+| **CVSS v3.1** | **${cv.score} (${cv.tier})** - \`${cv.vector}\` |
+${p.showCvss4 && r.cvss4 ? `| **CVSS v4.0 Reference** | \`${r.cvss4}\` |\n` : ''}${extraRows}| **Reproducibility** | ${r.reproRate || '-'} |
+| **Blast Radius** | ${r.blastRadius || '-'} |
+
+---
+
+## Summary
+
+${r.tldr}
+
+## Security Boundary & Attack Flow
+
+\`\`\`text
+${r.boundary}
+\`\`\`
+
+## Impact Analysis
+
+### Proven Impact (Controlled Test Verification)
+${r.provenImpact}
+
+### Business & Security Impact
+${r.businessImpact}
+
+### CVSS v3.1 Metric Rationale
+| Metric | Factor | Factual Justification |
+| :--- | :--- | :--- |
+${notesMd}
+
+## Root Cause Analysis
+
+${r.rootCause}
+${r.rootCauseCode.trim() ? `\n\`\`\`text\n${r.rootCauseCode}\n\`\`\`\n` : ''}
+## Steps to Reproduce
+
+${r.prereqs.trim() ? `### Prerequisites\n${r.prereqs}\n\n` : ''}### Reproduction Procedure
+${stepsMd}
+
+## Proof of Concept & Evidence
+
+${pocsMd}
+${evMd}
+
+## Recommended Remediation
+
+### Immediate Fix
+${r.remediationImmediate}
+${r.remediationDiff.trim() ? `\n\`\`\`diff\n${r.remediationDiff}\n\`\`\`\n` : ''}
+${r.remediationArch.trim() ? `### Defense-in-Depth & Regression Testing\n${r.remediationArch}\n` : ''}
+## Disclosure Timeline & Safe-Harbor Attestation
+
+| Timestamp (UTC) | Event |
+| :--- | :--- |
+${tlMd}
+${attMd}
+`;
+}
+
+
+  const DRAFT_KEY = 'bounty_report_studio_v1_draft';
+  const PROFILE_KEY = 'bounty_report_studio_v1_profile';
+  const $ = s => document.querySelector(s);
+  const $$ = s => Array.from(document.querySelectorAll(s));
+
+  let profile = (() => {
+    try {
+      const saved = localStorage.getItem(PROFILE_KEY);
+      if (saved) return normalizeProfile(JSON.parse(saved));
+    } catch (_) {}
+    return normalizeProfile(DEFAULT_PROFILE);
+  })();
+
+  let state = (() => {
+    try {
+      const saved = localStorage.getItem(DRAFT_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && parsed.cvss && Array.isArray(parsed.steps)) return normalizeReport(parsed);
+      }
+    } catch (_) {}
+    return createReportFromPreset('web_api', 'hackerone', profile);
+  })();
+
+  let reportTheme = 'dark';
+  let viewMode = 'split';
+  let toastTimer = 0;
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  }
+
+  function persist() {
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+      $('#saveStatus').textContent = 'AUTOSAVED LOCAL';
+    } catch (_) {
+      $('#saveStatus').textContent = 'USE JSON EXPORT';
+    }
+  }
+
+  function applyChromeTheme() {
+    const tv = resolveThemeVars(profile, state.vector, 'dark');
+    const rootStyle = document.documentElement.style;
+    rootStyle.setProperty('--acc', tv.acc);
+    rootStyle.setProperty('--acc-dim', tv.accDim);
+    rootStyle.setProperty('--prism', tv.prism);
+
+    document.body.dataset.mode = viewMode;
+    document.body.dataset.reportTheme = reportTheme;
+    document.documentElement.dataset.reportTheme = reportTheme;
+
+    const d = $('#dossierRoot');
+    d.dataset.vec = state.vector;
+    d.dataset.theme = reportTheme;
+    d.setAttribute('style', buildThemeStyleAttr(profile, state.vector, reportTheme));
+
+    const ps = $('#dynPageStyle');
+    if (ps) ps.textContent = '@page{size:A4;margin:10mm;background:' + (reportTheme === 'light' ? '#ffffff' : '#000000') + '}';
+  }
+
+  function renderProgramIntel() {
+    const prog = getProgram(state.programId);
+    $('#progIntelTitle').textContent = prog.name + ' // Playbook';
+    $('#progIntelScale').textContent = prog.severityScale;
+    $('#progIntelBody').innerHTML =
+      '<b>Payout Multipliers:</b><ul>' + prog.payoutMultipliers.map(x => '<li>' + escHtml(x) + '</li>').join('') + '</ul>' +
+      '<b>Instant Rejection Traps:</b><ul>' + prog.rejectionTraps.map(x => '<li>' + escHtml(x) + '</li>').join('') + '</ul>';
+  }
+
+  function renderPreviewAndLinter() {
+    applyChromeTheme();
+    $('#dossierRoot').innerHTML = renderDossierInnerHtml(state, profile);
+
+    const cv = calculateCVSS31(state.cvss);
+    $('#cvssScoreBig').textContent = cv.score;
+    $('#cvssTierBadge').textContent = cv.tier + ' · ' + cv.vrt + ' · MSRC ' + cv.msrc;
+    $('#cvssSubScores').textContent = 'Exploitability: ' + cv.exploitability + ' | Impact: ' + cv.impact;
+    $('#cvssVecString').textContent = cv.vector;
+
+    const lint = lintReport(state, state.programId);
+    $('#readinessPill').textContent = 'TRIAGE GATE ' + lint.readiness + '%';
+    $('#readinessPill').style.borderColor = lint.errCount > 0 ? '#ff5c5c' : lint.readiness >= 85 ? '#44f292' : '#fcbc4e';
+    $('#lintSummary').textContent = lint.errCount + ' blockers · ' + lint.warnCount + ' advisories · ' + lint.checkedCount + '/' + GATE_ITEMS.length + ' checks';
+
+    const box = $('#lintResults');
+    if (!lint.findings.length) {
+      box.innerHTML = '<div class="lint-card ok"><strong>[PASS]</strong><span>Zero secret leaks, zero hype language, and all ' + escHtml(lint.programName) + ' triage rules satisfied.</span></div>';
+    } else {
+      box.innerHTML = lint.findings.map(f =>
+        '<div class="lint-card ' + f.lvl + '"><strong>' + (f.lvl === 'err' ? '!' : '*') + '</strong><span>' + escHtml(f.msg) + '</span></div>'
+      ).join('');
+    }
+    renderProgramIntel();
+    persist();
+  }
+
+  function populateInputs() {
+    const keys = [
+      'reportId', 'dateUtc', 'program', 'programId', 'vector', 'asset', 'version', 'cwe',
+      'reproRate', 'blastRadius', 'title', 'tldr', 'boundary', 'provenImpact', 'businessImpact',
+      'rootCause', 'rootCauseCode', 'prereqs', 'remediationImmediate', 'remediationDiff',
+      'remediationArch', 'cvss4'
+    ];
+    for (const k of keys) {
+      const el = $('#f_' + k);
+      if (el) el.value = state[k] ?? '';
+    }
+    $('#topProgramSel').value = state.programId || 'hackerone';
+    for (const ak of ['scope', 'minimal', 'noPii', 'cleanup']) {
+      const cb = $('#att_' + ak);
+      if (cb) cb.checked = !!state.attest[ak];
+    }
+
+    // Profile inputs
+    const pKeys = ['name', 'handle', 'role', 'organization', 'website', 'pgp', 'reportPrefix', 'classification', 'dossierTag', 'avatarStyle', 'palette', 'headingFont'];
+    for (const pk of pKeys) {
+      const el = $('#p_' + pk);
+      if (el) el.value = profile[pk] ?? '';
+    }
+    $('#p_customAccentHex').value = profile.customAccent || '';
+    $('#p_customAccentPick').value = profile.customAccent || '#c260ff';
+    for (const tb of ['showAvatar', 'showGlider', 'showCvss4', 'showAttestation']) {
+      const cb = $('#p_' + tb);
+      if (cb) cb.checked = !!profile[tb];
+    }
+    $('#avatarPreviewThumb').src = resolveAvatarSrc(profile);
+    $$('.preset-btn').forEach(b => b.classList.toggle('on', b.dataset.preset === state.presetId));
+  }
+
+  function renderStepsEditor() {
+    $('#stepsList').innerHTML = (state.steps || []).map((s, i) => `
+      <div class="dyn-item">
+        <div class="dyn-head">
+          <span>STEP ${String(i + 1).padStart(2, '0')}</span>
+          <div class="dyn-actions">
+            <button type="button" class="btn sm" data-act="up" data-i="${i}">Up</button>
+            <button type="button" class="btn sm" data-act="dn" data-i="${i}">Dn</button>
+            <button type="button" class="btn sm danger" data-act="del" data-i="${i}">Del</button>
+          </div>
+        </div>
+        <div class="fld"><textarea rows="2" data-step-i="${i}">${escHtml(s)}</textarea></div>
+      </div>
+    `).join('');
+  }
+
+  function renderPocsEditor() {
+    const langs = ['http', 'bash', 'python', 'json', 'solidity', 'c', 'diff', 'text'];
+    $('#pocsList').innerHTML = (state.pocs || []).map((p, i) => `
+      <div class="dyn-item">
+        <div class="dyn-head">
+          <span>POC BLOCK ${String(i + 1).padStart(2, '0')}</span>
+          <button type="button" class="btn sm danger" data-poc-del="${i}">Remove</button>
+        </div>
+        <div class="row2" style="margin-bottom:6px">
+          <div class="fld"><input type="text" placeholder="Label" value="${escHtml(p.label)}" data-poc-k="label" data-poc-i="${i}"></div>
+          <div class="fld"><select data-poc-k="lang" data-poc-i="${i}">${langs.map(l => '<option value="' + l + '"' + (p.lang === l ? ' selected' : '') + '>' + l.toUpperCase() + '</option>').join('')}</select></div>
+        </div>
+        <div class="fld"><textarea class="code" rows="5" data-poc-k="code" data-poc-i="${i}">${escHtml(p.code)}</textarea></div>
+      </div>
+    `).join('');
+  }
+
+  function renderTimelineEditor() {
+    $('#timelineList').innerHTML = (state.timeline || []).map((r, i) => `
+      <div class="dyn-item">
+        <div class="dyn-head">
+          <span>EVENT ${String(i + 1).padStart(2, '0')}</span>
+          <button type="button" class="btn sm danger" data-tl-del="${i}">Del</button>
+        </div>
+        <div class="row2">
+          <div class="fld"><input type="text" value="${escHtml(r.date)}" placeholder="YYYY-MM-DD HH:MM UTC" data-tl-k="date" data-tl-i="${i}"></div>
+          <div class="fld"><input type="text" value="${escHtml(r.event)}" placeholder="Milestone" data-tl-k="event" data-tl-i="${i}"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderCvssEditor() {
+    $('#cvssMetricsHost').innerHTML = CVSS31_DEF.map(m => `
+      <div class="metric-row">
+        <div class="metric-lbl"><span>${m.name} (${m.key})</span><span>${state.cvss[m.key]}</span></div>
+        <div class="seg-row">
+          ${m.opts.map(([code, label]) => '<button type="button" class="seg ' + (state.cvss[m.key] === code ? 'on' : '') + '" data-cvss-k="' + m.key + '" data-cvss-v="' + code + '">' + code + ': ' + label + '</button>').join('')}
+        </div>
+        <div class="fld"><input type="text" placeholder="1-line factual justification for ${m.key}..." value="${escHtml(state.cvssNotes[m.key] || '')}" data-cvss-note="${m.key}"></div>
+      </div>
+    `).join('');
+  }
+
+  function renderEvidenceEditor() {
+    const items = state.evidence || [];
+    if (!items.length) {
+      $('#evidenceList').innerHTML = '<div class="grp-hint">No visual exhibits attached yet. Drop PNG/JPG/WebP files above or press Ctrl+V to paste directly.</div>';
+      return;
+    }
+    $('#evidenceList').innerHTML = items.map((ev, i) => `
+      <div class="ev-item">
+        <img class="ev-thumb" src="${ev.dataUrl}" alt="FIG-${i + 1}">
+        <div>
+          <div class="dyn-head">
+            <span>FIG-${String(i + 1).padStart(2, '0')} ${ev.redacted ? '[REDACTED]' : ''}</span>
+            <div class="dyn-actions">
+              <button type="button" class="btn sm primary" data-ev-act="redact" data-i="${i}">Redact</button>
+              <button type="button" class="btn sm danger" data-ev-act="del" data-i="${i}">Del</button>
+            </div>
+          </div>
+          <div class="fld"><input type="text" value="${escHtml(ev.caption)}" placeholder="Figure caption..." data-ev-cap="${i}"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderGateEditor() {
+    if (!Array.isArray(state.gateChecks) || state.gateChecks.length !== GATE_ITEMS.length) {
+      state.gateChecks = GATE_ITEMS.map((_, i) => i < 12);
+    }
+    $('#gateList').innerHTML = GATE_ITEMS.map((txt, i) => `
+      <label class="chk-row">
+        <input type="checkbox" data-gate-i="${i}" ${state.gateChecks[i] ? 'checked' : ''}>
+        <span><b>${String(i + 1).padStart(2, '0')}.</b> ${escHtml(txt)}</span>
+      </label>
+    `).join('');
+  }
+
+  function renderAll() {
+    populateInputs();
+    renderStepsEditor();
+    renderPocsEditor();
+    renderTimelineEditor();
+    renderCvssEditor();
+    renderEvidenceEditor();
+    renderGateEditor();
+    renderPreviewAndLinter();
+  }
+
+  // Image ingestion & Custom Avatar compression
+  function addImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      state.evidence = state.evidence || [];
+      state.evidence.push({
+        dataUrl: reader.result,
+        caption: file.name ? file.name.replace(/\.[^.]+$/, '') : 'Proof of concept exhibit',
+        redacted: false
+      });
+      renderEvidenceEditor();
+      renderPreviewAndLinter();
+      toast('Added exhibit FIG-' + String(state.evidence.length).padStart(2, '0'));
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function ingestCustomAvatar(file) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        ctx.drawImage(img, sx, sy, side, side, 0, 0, 128, 128);
+        profile.avatarDataUrl = c.toDataURL('image/webp', 0.88);
+        $('#avatarPreviewThumb').src = profile.avatarDataUrl;
+        renderPreviewAndLinter();
+        toast('Custom avatar/logo applied');
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // Burn-In Canvas Redaction Modal
+  let redIdx = -1, redImg = null, redBoxes = [], dragStart = null;
+  const rCanvas = $('#redactCanvas');
+  const rCtx = rCanvas.getContext('2d');
+
+  function drawRedactionCanvas(previewBox) {
+    if (!redImg) return;
+    rCtx.clearRect(0, 0, rCanvas.width, rCanvas.height);
+    rCtx.drawImage(redImg, 0, 0, rCanvas.width, rCanvas.height);
+    const all = previewBox ? [...redBoxes, previewBox] : redBoxes;
+    for (const b of all) {
+      rCtx.fillStyle = '#000000';
+      rCtx.fillRect(b.x, b.y, b.w, b.h);
+      rCtx.strokeStyle = '#ff5c5c';
+      rCtx.lineWidth = 2;
+      rCtx.strokeRect(b.x + 1, b.y + 1, Math.max(0, b.w - 2), Math.max(0, b.h - 2));
+      if (b.w > 64 && b.h > 18) {
+        rCtx.fillStyle = '#f4f4f4';
+        rCtx.font = 'bold 11px ui-monospace, monospace';
+        rCtx.textAlign = 'center';
+        rCtx.textBaseline = 'middle';
+        rCtx.fillText('[REDACTED]', b.x + b.w / 2, b.y + b.h / 2);
+      }
+    }
+  }
+
+  function openRedactor(idx) {
+    redIdx = idx; redBoxes = [];
+    const ev = state.evidence[idx];
+    if (!ev) return;
+    const img = new Image();
+    img.onload = () => {
+      redImg = img;
+      const scale = img.width > 1400 ? 1400 / img.width : 1;
+      rCanvas.width = Math.round(img.width * scale);
+      rCanvas.height = Math.round(img.height * scale);
+      drawRedactionCanvas(null);
+      $('#redactModal').classList.add('open');
+    };
+    img.src = ev.dataUrl;
+  }
+
+  function canvasCoords(e) {
+    const rect = rCanvas.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left) * (rCanvas.width / rect.width),
+      y: (e.clientY - rect.top) * (rCanvas.height / rect.height)
+    };
+  }
+  rCanvas.addEventListener('pointerdown', e => { dragStart = canvasCoords(e); rCanvas.setPointerCapture(e.pointerId); });
+  rCanvas.addEventListener('pointermove', e => {
+    if (!dragStart) return;
+    const cur = canvasCoords(e);
+    drawRedactionCanvas({ x: Math.min(dragStart.x, cur.x), y: Math.min(dragStart.y, cur.y), w: Math.abs(cur.x - dragStart.x), h: Math.abs(cur.y - dragStart.y) });
+  });
+  rCanvas.addEventListener('pointerup', e => {
+    if (!dragStart) return;
+    const cur = canvasCoords(e);
+    const box = { x: Math.min(dragStart.x, cur.x), y: Math.min(dragStart.y, cur.y), w: Math.abs(cur.x - dragStart.x), h: Math.abs(cur.y - dragStart.y) };
+    dragStart = null;
+    if (box.w > 6 && box.h > 6) redBoxes.push(box);
+    drawRedactionCanvas(null);
+  });
+  $('#btnRedactUndo').addEventListener('click', () => { redBoxes.pop(); drawRedactionCanvas(null); });
+  $('#btnRedactCancel').addEventListener('click', () => $('#redactModal').classList.remove('open'));
+  $('#btnRedactApply').addEventListener('click', () => {
+    if (redIdx >= 0 && state.evidence[redIdx]) {
+      drawRedactionCanvas(null);
+      state.evidence[redIdx].dataUrl = rCanvas.toDataURL('image/png');
+      state.evidence[redIdx].redacted = true;
+      renderEvidenceEditor();
+      renderPreviewAndLinter();
+      toast('Redaction burned permanently into exhibit pixels');
+    }
+    $('#redactModal').classList.remove('open');
+  });
+
+  function downloadFile(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  function safeSlug() {
+    const id = (state.reportId || 'BRS-REPORT').replace(/[^A-Za-z0-9_-]+/g, '-');
+    const cv = calculateCVSS31(state.cvss);
+    return (state.dateUtc || 'draft') + '_' + id + '_' + (state.programId || 'report') + '_' + cv.tier;
+  }
+
+  // Event Wiring
+  $$('.preset-btn').forEach(btn => btn.addEventListener('click', () => {
+    state = createReportFromPreset(btn.dataset.preset, null, profile);
+    renderAll();
+    toast('Loaded preset: ' + (PRESETS[btn.dataset.preset]?.label || btn.dataset.preset));
+  }));
+  $$('.ed-tab').forEach(tab => tab.addEventListener('click', () => {
+    $$('.ed-tab').forEach(t => t.classList.toggle('on', t === tab));
+    $$('.ed-panel').forEach(p => p.classList.toggle('on', p.id === tab.dataset.panel));
+  }));
+  $$('.mode-btn').forEach(btn => btn.addEventListener('click', () => {
+    viewMode = btn.dataset.mode;
+    $$('.mode-btn').forEach(b => b.classList.toggle('on', b === btn));
+    applyChromeTheme();
+  }));
+  $$('.theme-btn').forEach(btn => btn.addEventListener('click', () => {
+    reportTheme = btn.dataset.rtheme;
+    $$('.theme-btn').forEach(b => b.classList.toggle('on', b === btn));
+    applyChromeTheme();
+    toast('Paper theme: ' + (reportTheme === 'light' ? 'Boardroom Light' : 'Obsidian Dark'));
+  }));
+
+  $('#topProgramSel').addEventListener('change', e => {
+    state.programId = e.target.value;
+    if ($('#f_programId')) $('#f_programId').value = state.programId;
+    renderPreviewAndLinter();
+    toast('Program adapter: ' + getProgram(state.programId).name);
+  });
+
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (t.id && t.id.startsWith('f_')) {
+      state[t.id.slice(2)] = t.value;
+      if (t.id === 'f_programId') $('#topProgramSel').value = t.value;
+      renderPreviewAndLinter();
+      return;
+    }
+    if (t.id === 'p_customAccentPick') {
+      profile.customAccent = t.value;
+      $('#p_customAccentHex').value = t.value;
+      renderPreviewAndLinter();
+      return;
+    }
+    if (t.id === 'p_customAccentHex') {
+      const v = t.value.trim();
+      if (/^#[0-9a-fA-F]{6}$/.test(v) || v === '') {
+        profile.customAccent = v;
+        if (v) $('#p_customAccentPick').value = v;
+        renderPreviewAndLinter();
+      }
+      return;
+    }
+    if (t.id && t.id.startsWith('p_')) {
+      profile[t.id.slice(2)] = t.value;
+      if (t.id === 'p_avatarStyle') $('#avatarPreviewThumb').src = resolveAvatarSrc(profile);
+      renderPreviewAndLinter();
+      return;
+    }
+    if (t.dataset.stepI !== undefined) { state.steps[Number(t.dataset.stepI)] = t.value; renderPreviewAndLinter(); return; }
+    if (t.dataset.pocI !== undefined) { state.pocs[Number(t.dataset.pocI)][t.dataset.pocK] = t.value; renderPreviewAndLinter(); return; }
+    if (t.dataset.tlI !== undefined) { state.timeline[Number(t.dataset.tlI)][t.dataset.tlK] = t.value; renderPreviewAndLinter(); return; }
+    if (t.dataset.cvssNote !== undefined) { state.cvssNotes[t.dataset.cvssNote] = t.value; renderPreviewAndLinter(); return; }
+    if (t.dataset.evCap !== undefined) { state.evidence[Number(t.dataset.evCap)].caption = t.value; renderPreviewAndLinter(); return; }
+  });
+
+  document.addEventListener('change', e => {
+    const t = e.target;
+    if (t.id && t.id.startsWith('att_')) { state.attest[t.id.slice(4)] = t.checked; renderPreviewAndLinter(); }
+    else if (t.id && t.id.startsWith('p_') && t.type === 'checkbox') { profile[t.id.slice(2)] = t.checked; renderPreviewAndLinter(); }
+    else if (t.dataset.gateI !== undefined) { state.gateChecks[Number(t.dataset.gateI)] = t.checked; renderPreviewAndLinter(); }
+  });
+
+  document.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.dataset.cvssK) { state.cvss[btn.dataset.cvssK] = btn.dataset.cvssV; renderCvssEditor(); renderPreviewAndLinter(); return; }
+    if (btn.dataset.act && btn.dataset.i !== undefined) {
+      const i = Number(btn.dataset.i);
+      if (btn.dataset.act === 'del') state.steps.splice(i, 1);
+      if (btn.dataset.act === 'up' && i > 0) [state.steps[i - 1], state.steps[i]] = [state.steps[i], state.steps[i - 1]];
+      if (btn.dataset.act === 'dn' && i < state.steps.length - 1) [state.steps[i + 1], state.steps[i]] = [state.steps[i], state.steps[i + 1]];
+      renderStepsEditor(); renderPreviewAndLinter(); return;
+    }
+    if (btn.dataset.pocDel !== undefined) { state.pocs.splice(Number(btn.dataset.pocDel), 1); renderPocsEditor(); renderPreviewAndLinter(); return; }
+    if (btn.dataset.tlDel !== undefined) { state.timeline.splice(Number(btn.dataset.tlDel), 1); renderTimelineEditor(); renderPreviewAndLinter(); return; }
+    if (btn.dataset.evAct) {
+      const i = Number(btn.dataset.i);
+      if (btn.dataset.evAct === 'del') { state.evidence.splice(i, 1); renderEvidenceEditor(); renderPreviewAndLinter(); }
+      else if (btn.dataset.evAct === 'redact') openRedactor(i);
+    }
+  });
+
+  $('#btnApplyVec').addEventListener('click', () => {
+    const parsed = parseVector31($('#cvssPasteInput').value);
+    if (!parsed) { toast('Invalid CVSS 3.1 vector string'); return; }
+    state.cvss = parsed;
+    renderCvssEditor();
+    renderPreviewAndLinter();
+    toast('Applied CVSS v3.1 vector');
+  });
+
+  $('#btnAutoRedact').addEventListener('click', () => {
+    const res = redactReport(state);
+    state = res.report;
+    renderAll();
+    toast(res.replacements > 0 ? 'Auto-redacted ' + res.replacements + ' secret(s)' : 'No live secrets found to redact');
+  });
+
+  $('#btnAddStep').addEventListener('click', () => { state.steps.push(''); renderStepsEditor(); renderPreviewAndLinter(); });
+  $('#btnAddPoc').addEventListener('click', () => { state.pocs.push({ label: 'Additional Artifact (Redacted)', lang: 'http', code: '' }); renderPocsEditor(); renderPreviewAndLinter(); });
+  $('#btnAddTimeline').addEventListener('click', () => {
+    state.timeline.push({ date: new Date().toISOString().replace('T', ' ').slice(0, 16) + ' UTC', event: '' });
+    renderTimelineEditor(); renderPreviewAndLinter();
+  });
+
+  // Avatar upload / clear / profile import-export
+  $('#btnUploadAvatar').addEventListener('click', () => $('#avatarFileInput').click());
+  $('#avatarFileInput').addEventListener('change', e => { if (e.target.files?.[0]) ingestCustomAvatar(e.target.files[0]); e.target.value = ''; });
+  $('#btnClearAvatar').addEventListener('click', () => {
+    profile.avatarDataUrl = '';
+    $('#avatarPreviewThumb').src = resolveAvatarSrc(profile);
+    renderPreviewAndLinter();
+    toast('Reverted to geometric SVG avatar');
+  });
+  $('#btnClearAccent').addEventListener('click', () => {
+    profile.customAccent = '';
+    $('#p_customAccentHex').value = '';
+    renderPreviewAndLinter();
+    toast('Restored palette vector accents');
+  });
+  $('#btnExportProfile').addEventListener('click', () => {
+    downloadFile('bounty-studio-profile.json', JSON.stringify(profile, null, 2), 'application/json;charset=utf-8');
+    toast('Exported customizable profile.json (works with CLI & MCP!)');
+  });
+  $('#btnImportProfile').addEventListener('click', () => $('#profileFileInput').click());
+  $('#profileFileInput').addEventListener('change', e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        profile = normalizeProfile(JSON.parse(r.result));
+        renderAll();
+        toast('Imported profile: ' + profile.name);
+      } catch (err) { toast('Invalid profile JSON: ' + err.message); }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
+  $('#btnResetProfile').addEventListener('click', () => {
+    profile = normalizeProfile(DEFAULT_PROFILE);
+    renderAll();
+    toast('Reset researcher branding profile to defaults');
+  });
+
+  // Evidence Dropzone & Clipboard Paste
+  const dz = $('#evDropzone'), fi = $('#evFileInput');
+  dz.addEventListener('click', () => fi.click());
+  fi.addEventListener('change', () => { Array.from(fi.files || []).forEach(addImageFile); fi.value = ''; });
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
+  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); Array.from(e.dataTransfer.files || []).forEach(addImageFile); });
+  window.addEventListener('paste', e => {
+    for (const it of Array.from(e.clipboardData?.items || [])) {
+      if (it.type && it.type.startsWith('image/')) addImageFile(it.getAsFile());
+    }
+  });
+
+  // Exports
+  $('#btnPrintPdf').addEventListener('click', () => window.print());
+  $('#btnCopyMd').addEventListener('click', async () => {
+    const md = renderMarkdown(state, profile, state.programId);
+    try {
+      await navigator.clipboard.writeText(md);
+      toast('Copied ' + getProgram(state.programId).shortName + ' Markdown');
+    } catch (_) {
+      downloadFile(safeSlug() + '.md', md, 'text/markdown;charset=utf-8');
+      toast('Downloaded ' + safeSlug() + '.md');
+    }
+  });
+  $('#btnDownloadMd').addEventListener('click', () => {
+    downloadFile(safeSlug() + '.md', renderMarkdown(state, profile, state.programId), 'text/markdown;charset=utf-8');
+    toast('Downloaded ' + safeSlug() + '.md');
+  });
+  $('#btnExportHtml').addEventListener('click', () => {
+    const html = renderStandaloneHtml(state, profile, { theme: reportTheme, woff2Base64: WOFF2_B64 });
+    downloadFile(safeSlug() + '.html', html, 'text/html;charset=utf-8');
+    toast('Exported standalone zero-JS HTML dossier');
+  });
+  $('#btnSaveJson').addEventListener('click', () => {
+    downloadFile(safeSlug() + '.json', JSON.stringify(state, null, 2), 'application/json;charset=utf-8');
+    toast('Saved finding JSON (CLI & MCP ready)');
+  });
+  $('#btnLoadJson').addEventListener('click', () => $('#jsonFileInput').click());
+  $('#jsonFileInput').addEventListener('change', e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        const check = validateReport(parsed);
+        if (!check.valid) throw new Error(check.errors[0]);
+        state = normalizeReport(parsed);
+        renderAll();
+        toast('Loaded finding JSON: ' + f.name);
+      } catch (err) { toast('Load failed: ' + err.message); }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
+
+  // QA inspection hooks
+  window.__BRS = {
+    calculateCVSS31,
+    parseVector31,
+    lintReport: (r, p) => lintReport(r || state, p || state.programId),
+    renderMarkdown: (p) => renderMarkdown(state, profile, p || state.programId),
+    renderStandaloneHtml: (t) => renderStandaloneHtml(state, profile, { theme: t || reportTheme, woff2Base64: WOFF2_B64 }),
+    getState: () => state,
+    getProfile: () => profile
+  };
+
+  renderAll();
+})();
+
+</script>
+</body>
+</html>
