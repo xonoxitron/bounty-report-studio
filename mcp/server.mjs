@@ -4,7 +4,8 @@
  * for Bounty Report Studio.
  *
  * Compatible with Claude Code, Cursor, Codex, Antigravity, LangGraph, and any MCP client.
- * Supports newline-delimited JSON-RPC 2.0 stdio transport (MCP 2024-11-05 / 2025-03-26).
+ * Supports both newline-delimited JSON-RPC 2.0 AND multi-header Content-Length framing,
+ * batch requests, protocol version negotiation, and bounded memory limits.
  */
 
 import fs from 'node:fs';
@@ -16,10 +17,22 @@ import { PROGRAM_LIST, PROGRAMS } from '../core/programs.mjs';
 import { DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
 import { renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
-import { normalizeProfile, validateReport } from '../core/validate.mjs';
+import { normalizeProfile, validateProfile, validateReport } from '../core/validate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
+
+const SUPPORTED_PROTOCOL_VERSIONS = new Set(['2024-11-05', '2025-03-26']);
+const MAX_HEADER_BYTES = 8 * 1024;
+const MAX_MESSAGE_BYTES = 32 * 1024 * 1024;
+
+process.stdout.on('error', err => {
+  if (err && err.code === 'EPIPE') process.exit(0);
+});
+
+function isPlainObject(v) {
+  return !!v && typeof v === 'object' && !Array.isArray(v);
+}
 
 function loadWoff2() {
   const p = path.join(ROOT, 'studio', 'dotgothic16.woff2.b64');
@@ -99,6 +112,7 @@ const TOOLS = [
       required: ['report'],
       properties: {
         report: { type: 'object' },
+        programId: { type: 'string', enum: PROGRAM_LIST.map(p => p.id) },
         theme: { type: 'string', enum: ['dark', 'light'], default: 'dark' },
         profile: { type: 'object', description: 'Optional researcher branding, palette, and font profile' },
         autoRedact: { type: 'boolean', default: true }
@@ -106,6 +120,8 @@ const TOOLS = [
     }
   }
 ];
+
+const TOOL_NAMES = new Set(TOOLS.map(t => t.name));
 
 const RESOURCES = [
   {
@@ -132,6 +148,13 @@ function toolErr(msg) {
   return { isError: true, content: [{ type: 'text', text: String(msg) }] };
 }
 
+function rpcErr(code, message, data) {
+  const err = new Error(message);
+  err.rpcCode = code;
+  if (data !== undefined) err.rpcData = data;
+  return err;
+}
+
 function callTool(name, args = {}) {
   switch (name) {
     case 'list_programs': {
@@ -141,11 +164,11 @@ function callTool(name, args = {}) {
       return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
     }
     case 'get_report_template': {
-      const presetId = args.preset || 'web_api';
-      if (!PRESETS[presetId]) {
+      const presetId = args.preset === undefined ? 'web_api' : args.preset;
+      if (typeof presetId !== 'string' || !Object.hasOwn(PRESETS, presetId)) {
         return toolErr(`Unknown preset "${presetId}". Valid presets: ${Object.keys(PRESETS).join(', ')}`);
       }
-      if (args.programId && !PROGRAMS[args.programId]) {
+      if (args.programId !== undefined && (typeof args.programId !== 'string' || !Object.hasOwn(PROGRAMS, args.programId))) {
         return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
       }
       const tpl = createReportFromPreset(presetId, args.programId || null, DEFAULT_PROFILE);
@@ -163,18 +186,18 @@ function callTool(name, args = {}) {
       }
     }
     case 'redact_secrets': {
-      if (args.report) {
-        const res = redactReport(args.report);
-        return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+      if (args.report !== undefined) {
+        if (!isPlainObject(args.report)) return toolErr('Argument "report" must be a plain JSON object.');
+        return { content: [{ type: 'text', text: JSON.stringify(redactReport(args.report), null, 2) }] };
       }
-      const res = redactSecrets(args.text || '');
-      return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+      if (typeof args.text !== 'string') {
+        return toolErr('Provide either "text" (string) or "report" (object).');
+      }
+      return { content: [{ type: 'text', text: JSON.stringify(redactSecrets(args.text), null, 2) }] };
     }
     case 'lint_report': {
-      if (!args.report || typeof args.report !== 'object') {
-        return toolErr('Argument "report" (object) is required.');
-      }
-      if (args.programId && !PROGRAMS[args.programId]) {
+      if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
+      if (args.programId !== undefined && (typeof args.programId !== 'string' || !Object.hasOwn(PROGRAMS, args.programId))) {
         return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
       }
       const schema = validateReport(args.report);
@@ -182,11 +205,13 @@ function callTool(name, args = {}) {
       return { content: [{ type: 'text', text: JSON.stringify({ schema, ...lint }, null, 2) }] };
     }
     case 'render_markdown': {
-      if (!args.report || typeof args.report !== 'object') {
-        return toolErr('Argument "report" (object) is required.');
-      }
-      if (args.programId && !PROGRAMS[args.programId]) {
+      if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
+      if (args.programId !== undefined && (typeof args.programId !== 'string' || !Object.hasOwn(PROGRAMS, args.programId))) {
         return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      }
+      if (args.profile !== undefined) {
+        const pCheck = validateProfile(args.profile);
+        if (!pCheck.valid) return toolErr('Profile errors: ' + pCheck.errors.join('; '));
       }
       let rep = args.report;
       if (args.autoRedact !== false) rep = redactReport(rep).report;
@@ -196,25 +221,37 @@ function callTool(name, args = {}) {
       return { content: [{ type: 'text', text: md }] };
     }
     case 'render_html_dossier': {
-      if (!args.report || typeof args.report !== 'object') {
-        return toolErr('Argument "report" (object) is required.');
+      if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
+      if (args.programId !== undefined && (typeof args.programId !== 'string' || !Object.hasOwn(PROGRAMS, args.programId))) {
+        return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      }
+      if (args.theme !== undefined && args.theme !== 'dark' && args.theme !== 'light') {
+        return toolErr(`Invalid theme "${args.theme}". Expected "dark" or "light".`);
+      }
+      if (args.profile !== undefined) {
+        const pCheck = validateProfile(args.profile);
+        if (!pCheck.valid) return toolErr('Profile errors: ' + pCheck.errors.join('; '));
       }
       let rep = args.report;
       if (args.autoRedact !== false) rep = redactReport(rep).report;
       const check = validateReport(rep);
       if (!check.valid) return toolErr('Validation errors: ' + check.errors.join('; '));
-      const html = renderStandaloneHtml(rep, normalizeProfile(args.profile), {
+      const effective = args.programId ? { ...rep, programId: args.programId } : rep;
+      const html = renderStandaloneHtml(effective, normalizeProfile(args.profile), {
         theme: args.theme === 'light' ? 'light' : 'dark',
         woff2Base64: loadWoff2()
       });
       return { content: [{ type: 'text', text: html }] };
     }
     default:
-      return toolErr(`Unknown tool: ${name}`);
+      throw rpcErr(-32602, `Unknown tool: ${name}`);
   }
 }
 
 function readResource(uri) {
+  if (typeof uri !== 'string' || !uri) {
+    throw rpcErr(-32602, 'Invalid params: "uri" must be a non-empty string.');
+  }
   if (uri === 'bounty://schema/report') {
     return { contents: [{ uri, mimeType: 'application/schema+json', text: fs.readFileSync(path.join(ROOT, 'schema', 'report.schema.json'), 'utf8') }] };
   }
@@ -224,7 +261,7 @@ function readResource(uri) {
   if (uri === 'bounty://playbook') {
     return { contents: [{ uri, mimeType: 'text/markdown', text: fs.readFileSync(path.join(ROOT, 'docs', 'PLAYBOOK.md'), 'utf8') }] };
   }
-  throw new Error(`Resource not found: ${uri}`);
+  throw rpcErr(-32002, `Resource not found: ${uri}`, { uri });
 }
 
 let useContentLengthFraming = false;
@@ -239,59 +276,116 @@ function send(obj) {
   }
 }
 
-function handleMessage(msg) {
-  const { id, method, params } = msg || {};
-  if (method && method.startsWith('notifications/')) return;
-  if (id === undefined) return;
+function processSingleMessage(msg) {
+  if (!isPlainObject(msg)) {
+    return { jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request' } };
+  }
+  const hasValidId = msg.id === null || typeof msg.id === 'string' || typeof msg.id === 'number';
+  const respId = hasValidId ? msg.id : null;
+
+  if (msg.jsonrpc !== '2.0' || typeof msg.method !== 'string' || !msg.method) {
+    return { jsonrpc: '2.0', id: respId, error: { code: -32600, message: 'Invalid Request' } };
+  }
+  const { method, params } = msg;
+  if (method.startsWith('notifications/') || msg.id === undefined) {
+    return null; // Notifications expect no response
+  }
+  if (params !== undefined && !isPlainObject(params)) {
+    return { jsonrpc: '2.0', id: respId, error: { code: -32602, message: 'Invalid params: expected object.' } };
+  }
+
   try {
     if (method === 'initialize') {
-      send({
+      const reqVer = typeof params?.protocolVersion === 'string' ? params.protocolVersion : '';
+      const negotiated = SUPPORTED_PROTOCOL_VERSIONS.has(reqVer) ? reqVer : '2025-03-26';
+      return {
         jsonrpc: '2.0',
-        id,
+        id: respId,
         result: {
-          protocolVersion: params?.protocolVersion || '2024-11-05',
+          protocolVersion: negotiated,
           capabilities: { tools: {}, resources: {} },
           serverInfo: { name: 'bounty-report-studio', version: VERSION }
         }
-      });
-      return;
+      };
     }
     if (method === 'ping') {
-      send({ jsonrpc: '2.0', id, result: {} });
-      return;
+      return { jsonrpc: '2.0', id: respId, result: {} };
     }
     if (method === 'tools/list') {
-      send({ jsonrpc: '2.0', id, result: { tools: TOOLS } });
-      return;
+      return { jsonrpc: '2.0', id: respId, result: { tools: TOOLS } };
     }
     if (method === 'tools/call') {
-      const result = callTool(params?.name, params?.arguments || {});
-      send({ jsonrpc: '2.0', id, result });
-      return;
+      if (!params || typeof params.name !== 'string' || !TOOL_NAMES.has(params.name)) {
+        throw rpcErr(-32602, `Invalid params: unknown or missing tool "${params?.name}".`);
+      }
+      if (params.arguments !== undefined && !isPlainObject(params.arguments)) {
+        throw rpcErr(-32602, 'Invalid params: "arguments" must be a plain object.');
+      }
+      return { jsonrpc: '2.0', id: respId, result: callTool(params.name, params.arguments || {}) };
     }
     if (method === 'resources/list') {
-      send({ jsonrpc: '2.0', id, result: { resources: RESOURCES } });
-      return;
+      return { jsonrpc: '2.0', id: respId, result: { resources: RESOURCES } };
     }
     if (method === 'resources/read') {
-      const result = readResource(params?.uri);
-      send({ jsonrpc: '2.0', id, result });
-      return;
+      return { jsonrpc: '2.0', id: respId, result: readResource(params?.uri) };
     }
-    send({ jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${method}` } });
+    return { jsonrpc: '2.0', id: respId, error: { code: -32601, message: `Method not found: ${method}` } };
   } catch (err) {
-    send({ jsonrpc: '2.0', id, error: { code: -32000, message: err.message } });
+    const errorObj = { code: err.rpcCode || -32000, message: err.message };
+    if (err.rpcData !== undefined) errorObj.data = err.rpcData;
+    return { jsonrpc: '2.0', id: respId, error: errorObj };
   }
 }
 
-// Dual-transport byte-buffered STDIO parser:
-// Supports BOTH newline-delimited JSON-RPC (MCP 2024-11-05 / 2025-03-26)
-// AND Content-Length: N\r\n\r\n<N bytes> LSP-style framed messages.
+function handlePayload(parsed) {
+  if (Array.isArray(parsed)) {
+    if (parsed.length === 0) {
+      send({ jsonrpc: '2.0', id: null, error: { code: -32600, message: 'Invalid Request: empty batch' } });
+      return;
+    }
+    const responses = [];
+    for (const item of parsed) {
+      const r = processSingleMessage(item);
+      if (r !== null) responses.push(r);
+    }
+    if (responses.length > 0) send(responses);
+    return;
+  }
+  const resp = processSingleMessage(parsed);
+  if (resp !== null) send(resp);
+}
+
+function parseContentLengthHeader(headerStr) {
+  const lines = headerStr.split(/\r?\n/);
+  let contentLength = null;
+  for (const rawLine of lines) {
+    const line = rawLine.trim();
+    if (!line) continue;
+    const colon = line.indexOf(':');
+    if (colon <= 0) return { error: 'Malformed header line' };
+    const name = line.slice(0, colon).trim().toLowerCase();
+    const val = line.slice(colon + 1).trim();
+    if (name === 'content-length') {
+      if (!/^\d+$/.test(val)) return { error: 'Invalid Content-Length value' };
+      const n = Number(val);
+      if (!Number.isSafeInteger(n) || n < 0 || n > MAX_MESSAGE_BYTES) {
+        return { error: `Content-Length out of bounds (max ${MAX_MESSAGE_BYTES} bytes)` };
+      }
+      if (contentLength !== null && contentLength !== n) {
+        return { error: 'Conflicting duplicate Content-Length headers' };
+      }
+      contentLength = n;
+    }
+  }
+  if (contentLength === null) return { error: 'Missing Content-Length header' };
+  return { length: contentLength };
+}
+
+// Dual-transport byte-buffered STDIO parser with strict header & memory bounds.
 let buf = Buffer.alloc(0);
 
 function drainBuffer(isEof = false) {
   while (buf.length > 0) {
-    // Trim leading whitespace/blank lines
     let start = 0;
     while (start < buf.length && (buf[start] === 0x20 || buf[start] === 0x09 || buf[start] === 0x0d || buf[start] === 0x0a)) {
       start++;
@@ -299,28 +393,44 @@ function drainBuffer(isEof = false) {
     if (start > 0) buf = buf.subarray(start);
     if (buf.length === 0) break;
 
-    const headSample = buf.subarray(0, Math.min(buf.length, 32)).toString('ascii');
-    if (/^Content-Length:/i.test(headSample)) {
+    const headSample = buf.subarray(0, Math.min(buf.length, 48)).toString('ascii');
+    if (/^(?:Content-Length|Content-Type)[ \t]*:/i.test(headSample)) {
       useContentLengthFraming = true;
       const sepCRLF = buf.indexOf('\r\n\r\n');
       const sepLF = buf.indexOf('\n\n');
       const sepIdx = sepCRLF !== -1 && (sepLF === -1 || sepCRLF < sepLF) ? sepCRLF : sepLF;
       const sepLen = sepIdx === sepCRLF ? 4 : 2;
-      if (sepIdx === -1) break;
+      if (sepIdx === -1) {
+        if (buf.length > MAX_HEADER_BYTES || isEof) {
+          buf = Buffer.alloc(0);
+          send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Unterminated or oversized header block' } });
+        }
+        break;
+      }
+      if (sepIdx > MAX_HEADER_BYTES) {
+        buf = Buffer.alloc(0);
+        send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Header block exceeds maximum size' } });
+        break;
+      }
       const headerStr = buf.subarray(0, sepIdx).toString('ascii');
-      const match = /Content-Length:\s*(\d+)/i.exec(headerStr);
-      if (!match) {
+      const parsedHeader = parseContentLengthHeader(headerStr);
+      if (parsedHeader.error) {
         buf = buf.subarray(sepIdx + sepLen);
-        send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Malformed Content-Length header' } });
+        send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: parsedHeader.error } });
         continue;
       }
-      const len = Number(match[1]);
       const bodyStart = sepIdx + sepLen;
-      if (buf.length < bodyStart + len) break;
-      const bodyStr = buf.subarray(bodyStart, bodyStart + len).toString('utf8');
-      buf = buf.subarray(bodyStart + len);
+      if (buf.length < bodyStart + parsedHeader.length) {
+        if (isEof) {
+          buf = Buffer.alloc(0);
+          send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Truncated Content-Length body' } });
+        }
+        break;
+      }
+      const bodyStr = buf.subarray(bodyStart, bodyStart + parsedHeader.length).toString('utf8');
+      buf = buf.subarray(bodyStart + parsedHeader.length);
       try {
-        handleMessage(JSON.parse(bodyStr));
+        handlePayload(JSON.parse(bodyStr));
       } catch (err) {
         send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: ' + err.message } });
       }
@@ -330,12 +440,17 @@ function drainBuffer(isEof = false) {
     // Newline-delimited JSON-RPC
     const nl = buf.indexOf(0x0a);
     if (nl === -1) {
+      if (buf.length > MAX_MESSAGE_BYTES) {
+        buf = Buffer.alloc(0);
+        send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Message exceeds maximum size limit' } });
+        break;
+      }
       if (!isEof) break;
       const rest = buf.toString('utf8').trim();
       buf = Buffer.alloc(0);
       if (rest) {
         try {
-          handleMessage(JSON.parse(rest));
+          handlePayload(JSON.parse(rest));
         } catch (err) {
           send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: ' + err.message } });
         }
@@ -346,7 +461,7 @@ function drainBuffer(isEof = false) {
     buf = buf.subarray(nl + 1);
     if (!lineStr) continue;
     try {
-      handleMessage(JSON.parse(lineStr));
+      handlePayload(JSON.parse(lineStr));
     } catch (err) {
       send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error: ' + err.message } });
     }
@@ -354,6 +469,11 @@ function drainBuffer(isEof = false) {
 }
 
 process.stdin.on('data', chunk => {
+  if (buf.length + chunk.length > MAX_MESSAGE_BYTES + MAX_HEADER_BYTES) {
+    buf = Buffer.alloc(0);
+    send({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Input buffer exceeded maximum limit' } });
+    return;
+  }
   buf = Buffer.concat([buf, chunk]);
   drainBuffer(false);
 });

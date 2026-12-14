@@ -6,6 +6,7 @@
   "type": "object",
   "required": ["title", "programId", "vector", "tldr", "cvss", "steps"],
   "properties": {
+    "presetId": { "type": "string", "description": "Optional domain preset identifier used to seed this finding" },
     "reportId": { "type": "string", "description": "Unique local report identifier (e.g., BRS-2026-001)" },
     "dateUtc": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Submission date in YYYY-MM-DD (UTC)" },
     "programId": {
@@ -39,7 +40,6 @@
     "steps": {
       "type": "array",
       "items": { "type": "string" },
-      "minItems": 1,
       "description": "Ordered, atomic, cold-start reproduction steps"
     },
     "pocs": {
@@ -49,7 +49,10 @@
         "required": ["label", "code"],
         "properties": {
           "label": { "type": "string" },
-          "lang": { "type": "string", "enum": ["http", "bash", "python", "json", "solidity", "c", "diff", "text"] },
+          "lang": {
+            "type": "string",
+            "enum": ["http", "bash", "python", "json", "solidity", "c", "diff", "text", "javascript", "typescript", "rust", "go", "sql", "yaml"]
+          },
           "code": { "type": "string" }
         }
       },
@@ -61,7 +64,10 @@
         "type": "object",
         "required": ["dataUrl", "caption"],
         "properties": {
-          "dataUrl": { "type": "string" },
+          "dataUrl": {
+            "type": "string",
+            "pattern": "^data:image/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$"
+          },
           "caption": { "type": "string" },
           "redacted": { "type": "boolean" }
         }
@@ -113,6 +119,11 @@
         "noPii": { "type": "boolean" },
         "cleanup": { "type": "boolean" }
       }
+    },
+    "gateChecks": {
+      "type": "array",
+      "items": { "type": "boolean" },
+      "description": "Optional 16-point pre-submission triage checklist booleans"
     }
   }
 }

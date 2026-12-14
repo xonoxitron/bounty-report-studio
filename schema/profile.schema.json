@@ -15,7 +15,11 @@
     "classification": { "type": "string", "description": "Top-rail & footer classification banner (e.g., CONFIDENTIAL // PRIVATE SUBMISSION)" },
     "dossierTag": { "type": "string", "description": "Top-left dossier header label" },
     "avatarStyle": { "type": "string", "enum": ["prism_glider", "hex_badge", "minimal_shield"] },
-    "avatarDataUrl": { "type": "string", "description": "Optional custom base64 data:image/... avatar or logo URI" },
+    "avatarDataUrl": {
+      "type": "string",
+      "pattern": "^$|^data:image/(?:png|jpe?g|webp|gif);base64,[A-Za-z0-9+/]+={0,2}$",
+      "description": "Optional custom base64 raster data:image/... avatar or logo URI"
+    },
     "palette": { "type": "string", "enum": ["v4_prism", "mono_noir", "cobalt_corp", "phosphor_crt", "crimson_ops"] },
     "customAccent": { "type": "string", "pattern": "^$|^#[0-9a-fA-F]{6}$", "description": "Optional #RRGGBB override accent color" },
     "headingFont": { "type": "string", "enum": ["pixel", "mono", "sans"] },

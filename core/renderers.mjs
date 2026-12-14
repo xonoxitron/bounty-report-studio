@@ -1,7 +1,7 @@
 /**
  * Shared Zero-Dependency Renderers for:
- *  1. Platform-Native Markdown (all 12 bug bounty programs)
- *  2. Customizable V4 Dossier Inner HTML & CSS (Dark/Light, 5 Palettes + Custom Accent, 3 Typography Modes)
+ *  1. Platform-Native Markdown (all 12 bug bounty programs, table/fence/inline-code safe)
+ *  2. Customizable V4 Dossier Inner HTML & CSS (Dark/Light, 5 Palettes + Custom Accent, 3 Fonts, Mobile & Print Safe)
  *  3. Standalone Zero-JS Offline HTML Dossier (printable directly to full-bleed A4 PDF)
  */
 
@@ -15,7 +15,7 @@ import {
   PALETTES,
   VECTORS
 } from './presets.mjs';
-import { isSafeImageDataUrl, normalizeProfile, normalizeReport } from './validate.mjs';
+import { isSafeImageDataUrl, normalizeProfile, normalizeReport, sanitizeCodeLang } from './validate.mjs';
 
 export function escHtml(s) {
   return String(s ?? '')
@@ -27,15 +27,41 @@ export function escHtml(s) {
 
 export function escMdCell(s) {
   return String(s ?? '')
-    .replace(/\r?\n/g, ' ')
+    .replace(/[\r\n]+/g, ' ')
+    .replace(/\\/g, '\\\\')
     .replace(/\|/g, '\\|')
     .trim();
 }
 
+export function escMdCode(s) {
+  const clean = escMdCell(s);
+  let maxRun = 0;
+  let cur = 0;
+  for (let i = 0; i < clean.length; i++) {
+    if (clean.charCodeAt(i) === 96) {
+      cur++;
+      if (cur > maxRun) maxRun = cur;
+    } else {
+      cur = 0;
+    }
+  }
+  const delim = '`'.repeat(maxRun + 1);
+  const pad = (clean.startsWith('`') || clean.endsWith('`') || (clean.startsWith(' ') && clean.endsWith(' '))) ? ' ' : '';
+  return `${delim}${pad}${clean}${pad}${delim}`;
+}
+
 export function fenceFor(code) {
-  const matches = String(code ?? '').match(/`{3,}/g);
-  if (!matches) return '```';
-  const maxLen = Math.max(...matches.map(m => m.length));
+  const s = String(code ?? '');
+  let maxLen = 2;
+  let cur = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (s.charCodeAt(i) === 96) {
+      cur++;
+      if (cur > maxLen) maxLen = cur;
+    } else {
+      cur = 0;
+    }
+  }
   return '`'.repeat(maxLen + 1);
 }
 
@@ -45,11 +71,13 @@ export function hexToRgba(hex, alpha) {
   return `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${alpha})`;
 }
 
+const VEC_COLOR_KEY = Object.assign(Object.create(null), { ai: 'v', offsec: 'a', re_hw: 'g', crypto: 'c' });
+
 export function resolveThemeVars(profile, vector, theme) {
   const p = normalizeProfile(profile);
-  const pal = PALETTES[p.palette] || PALETTES.v4_prism;
+  const pal = Object.hasOwn(PALETTES, p.palette) ? PALETTES[p.palette] : PALETTES.v4_prism;
   const set = theme === 'light' ? pal.light : pal.dark;
-  const vecKey = { ai: 'v', offsec: 'a', re_hw: 'g', crypto: 'c' }[vector] || 'a';
+  const vecKey = (typeof vector === 'string' && Object.hasOwn(VEC_COLOR_KEY, vector)) ? VEC_COLOR_KEY[vector] : 'a';
   const acc = p.customAccent || set[vecKey];
   const headingStack = p.headingFont === 'sans'
     ? 'system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif'
@@ -76,7 +104,7 @@ export function resolveThemeVars(profile, vector, theme) {
 export function resolveAvatarSrc(profile) {
   const p = normalizeProfile(profile);
   if (p.avatarDataUrl && isSafeImageDataUrl(p.avatarDataUrl)) return p.avatarDataUrl;
-  return BUILTIN_AVATARS[p.avatarStyle] || BUILTIN_AVATARS.prism_glider;
+  return Object.hasOwn(BUILTIN_AVATARS, p.avatarStyle) ? BUILTIN_AVATARS[p.avatarStyle] : BUILTIN_AVATARS.prism_glider;
 }
 
 export function formatCodeHtml(code, lang) {
@@ -91,8 +119,14 @@ export function formatCodeHtml(code, lang) {
     }).join('\n');
   }
   if (lang === 'http') {
+    let inBody = false;
     return lines.map((l, idx) => {
+      if (!inBody && l.trim() === '') {
+        inBody = true;
+        return '';
+      }
       const e = escHtml(l);
+      if (inBody) return e;
       if (idx === 0 && /^(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS|HTTP\/)/i.test(l)) {
         return `<span class="d-diff-hdr">${e}</span>`;
       }
@@ -161,11 +195,12 @@ export const DOSSIER_CSS = `
   padding-bottom:18px;border-bottom:1px solid var(--d-line);
 }
 .d-researcher{display:flex;align-items:center;gap:14px;min-width:0}
+.d-researcher > div{min-width:0}
 .d-avatar{
   width:46px;height:46px;border-radius:50%;object-fit:cover;flex:0 0 auto;
   border:1px solid var(--d-acc-dim);padding:2px;background:var(--d-bg);
 }
-.d-r-name{font-family:var(--d-head);font-size:17px;letter-spacing:.05em;color:var(--d-fg);line-height:1.18}
+.d-r-name{font-family:var(--d-head);font-size:17px;letter-spacing:.05em;color:var(--d-fg);line-height:1.18;overflow-wrap:anywhere}
 .d-r-handle{font-family:var(--mono);font-size:10px;color:var(--d-muted);letter-spacing:.1em;margin-left:6px}
 .d-r-meta{font-size:10.5px;color:var(--d-muted);margin-top:4px;letter-spacing:.05em;overflow-wrap:anywhere}
 .d-r-meta span{color:var(--d-body)}
@@ -182,15 +217,11 @@ export const DOSSIER_CSS = `
 .d-sev-meta{display:flex;flex-direction:column;gap:2px}
 .d-sev-tier{font-family:var(--d-head);font-size:11px;letter-spacing:.13em;color:var(--d-sev-fg,var(--d-fg))}
 .d-sev-sub{font-size:9.5px;color:var(--d-muted);letter-spacing:.07em}
-.d-sev-critical{--d-sev-fg:var(--d-r);--d-sev-border:rgba(255,92,92,.58);--d-sev-bg:rgba(255,92,92,.10)}
-.d-sev-high{--d-sev-fg:var(--d-a);--d-sev-border:rgba(252,188,78,.58);--d-sev-bg:rgba(252,188,78,.10)}
-.d-sev-medium{--d-sev-fg:var(--d-c);--d-sev-border:rgba(72,216,252,.55);--d-sev-bg:rgba(72,216,252,.09)}
-.d-sev-low{--d-sev-fg:var(--d-g);--d-sev-border:rgba(68,242,146,.52);--d-sev-bg:rgba(68,242,146,.08)}
+.d-sev-critical{--d-sev-fg:var(--d-r);--d-sev-border:color-mix(in srgb,var(--d-r) 56%,transparent);--d-sev-bg:color-mix(in srgb,var(--d-r) 9%,transparent)}
+.d-sev-high{--d-sev-fg:var(--d-a);--d-sev-border:color-mix(in srgb,var(--d-a) 56%,transparent);--d-sev-bg:color-mix(in srgb,var(--d-a) 9%,transparent)}
+.d-sev-medium{--d-sev-fg:var(--d-c);--d-sev-border:color-mix(in srgb,var(--d-c) 54%,transparent);--d-sev-bg:color-mix(in srgb,var(--d-c) 8%,transparent)}
+.d-sev-low{--d-sev-fg:var(--d-g);--d-sev-border:color-mix(in srgb,var(--d-g) 52%,transparent);--d-sev-bg:color-mix(in srgb,var(--d-g) 8%,transparent)}
 .d-sev-none{--d-sev-fg:var(--d-muted);--d-sev-border:var(--d-line);--d-sev-bg:var(--d-surf)}
-.dossier[data-theme="light"] .d-sev-critical{--d-sev-border:rgba(220,38,38,.55);--d-sev-bg:rgba(220,38,38,.07)}
-.dossier[data-theme="light"] .d-sev-high{--d-sev-border:rgba(180,83,9,.52);--d-sev-bg:rgba(180,83,9,.07)}
-.dossier[data-theme="light"] .d-sev-medium{--d-sev-border:rgba(3,105,161,.50);--d-sev-bg:rgba(3,105,161,.06)}
-.dossier[data-theme="light"] .d-sev-low{--d-sev-border:rgba(4,120,87,.50);--d-sev-bg:rgba(4,120,87,.06)}
 .d-title-block{padding:18px 0 16px;border-bottom:1px solid var(--d-line)}
 .d-kicker{
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
@@ -198,10 +229,10 @@ export const DOSSIER_CSS = `
 }
 .d-title{
   font-family:var(--d-head);font-size:19px;font-weight:400;line-height:1.34;
-  letter-spacing:.03em;color:var(--d-fg);word-break:break-word;
+  letter-spacing:.03em;color:var(--d-fg);overflow-wrap:anywhere;
 }
 .d-cvss-line{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:10.5px;color:var(--d-muted)}
-.d-cvss-pill{font-size:10px;padding:2px 8px;border:1px solid var(--d-line);background:var(--d-surf);color:var(--d-fg);letter-spacing:.04em}
+.d-cvss-pill{font-size:10px;padding:2px 8px;border:1px solid var(--d-line);background:var(--d-surf);color:var(--d-fg);letter-spacing:.04em;max-width:100%;overflow-wrap:anywhere}
 .d-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--d-line)}
 .d-meta-cell{padding:9px 12px 9px 0;border-bottom:1px solid var(--d-line-soft);min-width:0}
 .d-meta-cell:nth-child(even){padding-left:14px;padding-right:0;border-left:1px solid var(--d-line-soft)}
@@ -222,30 +253,32 @@ export const DOSSIER_CSS = `
   white-space:pre-line;overflow-wrap:anywhere;
 }
 .d-impact-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
-.d-impact-card{border:1px solid var(--d-line);background:var(--d-surf);padding:11px 12px}
+.d-impact-card{border:1px solid var(--d-line);background:var(--d-surf);padding:11px 12px;min-width:0}
 .d-impact-card h2{
   font-family:var(--d-head);font-size:10.5px;font-weight:400;letter-spacing:.1em;text-transform:uppercase;
-  color:var(--d-fg);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;
+  color:var(--d-fg);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
 }
 .d-impact-card.proven{border-color:var(--d-acc-dim)}
 .d-impact-card.proven h2{color:var(--d-acc)}
 .d-steps{list-style:none;counter-reset:st;display:flex;flex-direction:column;gap:8px}
 .d-steps li{
   counter-increment:st;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;
-  font-size:11.6px;line-height:1.58;color:var(--d-body);
+  font-size:11.6px;line-height:1.58;color:var(--d-body);min-width:0;overflow-wrap:anywhere;
 }
+.d-steps li > span{min-width:0;overflow-wrap:anywhere}
 .d-steps li::before{
   content:counter(st,decimal-leading-zero);font-family:var(--d-head);font-size:10.5px;color:var(--d-acc);
   border:1px solid var(--d-acc-dim);text-align:center;padding:1px 0;line-height:1.5;
 }
-.d-code-wrap{margin-top:10px;border:1px solid var(--d-line);background:var(--d-code);break-inside:avoid}
+.d-code-wrap{margin-top:10px;border:1px solid var(--d-line);background:var(--d-code)}
 .d-code-wrap:first-child{margin-top:0}
 .d-code-head{
   display:flex;justify-content:space-between;align-items:center;gap:8px;
   padding:5px 10px;border-bottom:1px solid var(--d-line-soft);
   font-size:9.5px;letter-spacing:.12em;color:var(--d-muted);text-transform:uppercase;background:var(--d-surf);
+  break-after:avoid;
 }
-.d-code-head b{color:var(--d-fg);font-weight:500}
+.d-code-head b{color:var(--d-fg);font-weight:500;min-width:0;overflow-wrap:anywhere}
 .d-pre{
   padding:11px 12px;font-family:var(--mono);font-size:10.8px;line-height:1.56;
   color:var(--d-fg);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;margin:0;
@@ -254,14 +287,20 @@ export const DOSSIER_CSS = `
 .d-diff-del{color:var(--d-r);display:inline}
 .d-diff-hdr{color:var(--d-c);display:inline}
 .d-table{width:100%;border-collapse:collapse;font-size:10.8px;margin-top:8px}
+.d-table thead{display:table-header-group}
+.d-table tr{break-inside:avoid}
 .d-table th,.d-table td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--d-line-soft);vertical-align:top;overflow-wrap:anywhere}
 .d-table th{font-size:9.2px;letter-spacing:.13em;text-transform:uppercase;color:var(--d-muted);border-bottom:1px solid var(--d-line);background:var(--d-surf)}
+.d-table th.col-metric{width:11%}
+.d-table th.col-val{width:27%}
+.d-table th.col-ts{width:28%}
 .d-table td code{color:var(--d-acc);font-weight:600;white-space:nowrap}
 .d-ev-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:8px}
 .d-ev-grid.single{grid-template-columns:minmax(0,1fr)}
-.d-fig{border:1px solid var(--d-line);background:var(--d-surf);padding:8px;break-inside:avoid}
-.d-fig img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain;background:#050508;border:1px solid var(--d-line-soft)}
-.d-fig-cap{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:7px;font-size:10px;line-height:1.45;color:var(--d-body)}
+.d-ev-grid:not(.single) .d-fig:last-child:nth-child(odd){grid-column:1/-1}
+.d-fig{border:1px solid var(--d-line);background:var(--d-surf);padding:8px;break-inside:avoid;min-width:0}
+.d-fig img{display:block;width:100%;height:auto;max-height:320px;object-fit:contain;background:var(--d-code);border:1px solid var(--d-line-soft)}
+.d-fig-cap{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:7px;font-size:10px;line-height:1.45;color:var(--d-body);overflow-wrap:anywhere}
 .d-fig-id{font-family:var(--d-head);color:var(--d-acc);letter-spacing:.08em;white-space:nowrap}
 .d-redacted-tag{font-size:8.5px;letter-spacing:.1em;padding:1px 5px;border:1px solid var(--d-g);color:var(--d-g);white-space:nowrap}
 .d-attest{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px;margin-top:10px}
@@ -269,18 +308,22 @@ export const DOSSIER_CSS = `
 .d-attest .chk{color:var(--d-g);font-weight:700}
 .d-foot{
   display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
-  padding-top:16px;font-size:9.5px;letter-spacing:.13em;color:var(--d-muted);text-transform:uppercase;
+  padding-top:16px;font-size:9.5px;letter-spacing:.13em;color:var(--d-muted);text-transform:uppercase;overflow-wrap:anywhere;
 }
-.d-foot-brand{display:flex;align-items:center;gap:10px}
+.d-foot-brand{display:flex;align-items:center;gap:10px;min-width:0}
 .d-glider-dark{display:inline-flex}
 .d-glider-light{display:none}
 .dossier[data-theme="light"] .d-glider-dark{display:none}
 .dossier[data-theme="light"] .d-glider-light{display:inline-flex}
 @media(max-width:700px){
-  .dossier{padding:20px 16px 26px}
+  .dossier{padding:18px 14px 24px}
   .d-masthead,.d-meta-grid,.d-sec,.d-impact-split,.d-ev-grid,.d-attest{grid-template-columns:minmax(0,1fr)}
+  .d-meta-cell{padding-right:0}
   .d-meta-cell:nth-child(even){padding-left:0;border-left:none}
+  .d-meta-cell:nth-last-child(2){border-bottom:1px solid var(--d-line-soft)}
   .d-sec{gap:8px;padding:14px 0}
+  .d-table th.col-metric,.d-table th.col-val,.d-table th.col-ts{width:auto}
+  .d-table td code{white-space:normal;overflow-wrap:anywhere}
 }
 `;
 
@@ -297,7 +340,7 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
   const r = normalizeReport(rawReport);
   const p = normalizeProfile(rawProfile);
   const cv = calculateCVSS31(r.cvss);
-  const vm = VECTORS[r.vector] || VECTORS.offsec;
+  const vm = Object.hasOwn(VECTORS, r.vector) ? VECTORS[r.vector] : VECTORS.offsec;
   const prog = getProgram(r.programId);
 
   const stepsHtml = r.steps.filter(s => String(s || '').trim())
@@ -305,13 +348,13 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
 
   const pocsHtml = r.pocs.filter(b => String(b?.code || '').trim()).map(b => `
     <div class="d-code-wrap">
-      <div class="d-code-head"><b>${escHtml(b.label || 'Proof of Concept')}</b><span>${escHtml((b.lang || 'text').toUpperCase())}</span></div>
-      <pre class="d-pre">${formatCodeHtml(b.code, b.lang)}</pre>
+      <div class="d-code-head"><b>${escHtml(b.label || 'Proof of Concept')}</b><span>${escHtml(sanitizeCodeLang(b.lang).toUpperCase())}</span></div>
+      <pre class="d-pre">${formatCodeHtml(b.code, sanitizeCodeLang(b.lang))}</pre>
     </div>
   `).join('');
 
   const cvssRows = CVSS31_DEF.map(m => {
-    const val = r.cvss[m.key];
+    const val = cv.metrics[m.key];
     const lbl = (m.opts.find(o => o[0] === val) || [val, val])[1];
     const note = r.cvssNotes[m.key] || '-';
     return `<tr><td><code>${m.key}:${escHtml(val)}</code></td><td>${escHtml(m.name)} (${escHtml(lbl)})</td><td>${escHtml(note)}</td></tr>`;
@@ -422,7 +465,7 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
         </div>
         <div class="d-subh">CVSS v3.1 Metric Rationale</div>
         <table class="d-table">
-          <thead><tr><th style="width:72px">Metric</th><th style="width:170px">Value</th><th>Factual Justification</th></tr></thead>
+          <thead><tr><th class="col-metric">Metric</th><th class="col-val">Value</th><th>Factual Justification</th></tr></thead>
           <tbody>${cvssRows}</tbody>
         </table>
       </div>
@@ -453,7 +496,7 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
     <section class="d-sec">
       <div class="d-sec-off"><span class="d-off-hex">0x05</span><span class="d-off-sym">.evidence</span></div>
       <div class="d-sec-body">
-        ${pocsHtml || '<div class="d-p">Add minimal sanitized HTTP request, cURL, or script PoC.</div>'}
+        ${pocsHtml || (!evHtml ? '<div class="d-p">Add minimal sanitized HTTP request, cURL, or script PoC.</div>' : '')}
         ${evHtml}
       </div>
     </section>
@@ -478,7 +521,7 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
       <div class="d-sec-body">
         <div class="d-subh">UTC Disclosure Timeline</div>
         <table class="d-table">
-          <thead><tr><th style="width:185px">Timestamp (UTC)</th><th>Milestone</th></tr></thead>
+          <thead><tr><th class="col-ts">Timestamp (UTC)</th><th>Milestone</th></tr></thead>
           <tbody>${tlRows || '<tr><td colspan="2">No timeline entries recorded.</td></tr>'}</tbody>
         </table>
         ${p.showAttestation ? `<div class="d-subh">Safe-Harbor &amp; Ethical Handling Attestation</div><ul class="d-attest">${attList}</ul>` : ''}
@@ -499,11 +542,12 @@ export function renderStandaloneHtml(rawReport, rawProfile = DEFAULT_PROFILE, op
   const r = normalizeReport(rawReport);
   const p = normalizeProfile(rawProfile);
   const theme = options.theme === 'light' ? 'light' : 'dark';
-  const woff2Base64 = options.woff2Base64 || '';
+  const rawWoff2 = typeof options.woff2Base64 === 'string' ? options.woff2Base64.trim() : '';
+  const safeWoff2 = /^[A-Za-z0-9+/=]+$/.test(rawWoff2) ? rawWoff2 : '';
   const bgHex = theme === 'light' ? '#ffffff' : '#000000';
   const styleAttr = buildThemeStyleAttr(p, r.vector, theme);
-  const fontFace = woff2Base64
-    ? `@font-face{font-family:DotGothic16;src:url('data:font/woff2;base64,${woff2Base64}') format('woff2');font-style:normal;font-weight:400;font-display:block}`
+  const fontFace = safeWoff2
+    ? `@font-face{font-family:DotGothic16;src:url('data:font/woff2;base64,${safeWoff2}') format('woff2');font-style:normal;font-weight:400;font-display:block}`
     : '';
 
   return `<!doctype html>
@@ -512,20 +556,24 @@ export function renderStandaloneHtml(rawReport, rawProfile = DEFAULT_PROFILE, op
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline';">
 <title>${escHtml(r.reportId)} - ${escHtml(r.title)}</title>
 <style>
 ${fontFace}
 :root{--px:DotGothic16,monospace;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:${bgHex};padding:22px 16px;font-family:var(--mono);-webkit-font-smoothing:antialiased}
+html{background:${bgHex}}
+body{background:${bgHex};padding:22px 16px;font-family:var(--mono);-webkit-font-smoothing:antialiased}
+@media(max-width:700px){body{padding:10px 8px}}
 ${DOSSIER_CSS}
 @page{size:A4;margin:10mm;background:${bgHex}}
 @media print{
   html,body{padding:0 !important;background:${bgHex} !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .dossier{max-width:none !important;border:none !important;box-shadow:none !important;padding:4px 6px !important}
-  .d-code-wrap,.d-fig,.d-impact-card,.d-masthead,.d-title-block,.d-table,.d-prereqs-wrap,.d-attest{break-inside:avoid}
-  .d-subh{break-after:avoid}
+  .d-sec{display:block !important}
+  .d-sec-off{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;break-after:avoid}
+  .d-fig,.d-impact-card,.d-masthead,.d-title-block,.d-prereqs-wrap,.d-attest{break-inside:avoid}
+  .d-subh,.d-code-head{break-after:avoid}
 }
 </style>
 </head>
@@ -542,30 +590,33 @@ export function renderMarkdown(rawReport, rawProfile = DEFAULT_PROFILE, programI
   const p = normalizeProfile(rawProfile);
   const prog = getProgram(programIdOverride || r.programId);
   const cv = calculateCVSS31(r.cvss);
-  const vm = VECTORS[r.vector] || VECTORS.offsec;
+  const vm = Object.hasOwn(VECTORS, r.vector) ? VECTORS[r.vector] : VECTORS.offsec;
 
   const stepsMd = r.steps.filter(s => String(s || '').trim())
     .map((s, i) => `${i + 1}. ${s}`).join('\n');
 
   const pocsMd = r.pocs.filter(b => String(b?.code || '').trim()).map(b => {
+    const safeLang = sanitizeCodeLang(b.lang);
+    const safeLabel = String(b.label || 'Proof of Concept').replace(/[\r\n]+/g, ' ').trim();
     const f = fenceFor(b.code);
-    const blk = `${f}${b.lang || 'text'}\n${b.code}\n${f}`;
+    const blk = `${f}${safeLang}\n${b.code}\n${f}`;
     if (prog.collapsibleLongCode && b.code.split('\n').length > 18) {
-      return `<details>\n<summary><strong>${escHtml(b.label || 'Proof of Concept')}</strong> (click to expand)</summary>\n\n${blk}\n\n</details>`;
+      return `<details>\n<summary><strong>${escHtml(safeLabel)}</strong> (click to expand)</summary>\n\n${blk}\n\n</details>`;
     }
-    return `#### ${b.label || 'Proof of Concept'}\n${blk}`;
+    return `### ${safeLabel}\n${blk}`;
   }).join('\n\n');
 
   const notesMd = CVSS31_DEF.map(m => {
-    const v = r.cvss[m.key];
+    const v = cv.metrics[m.key];
     return `| \`${m.key}:${v}\` | ${m.name} | ${escMdCell(r.cvssNotes[m.key] || '-')} |`;
   }).join('\n');
 
   const tlMd = r.timeline.filter(row => (row.date || row.event || '').trim())
-    .map(row => `| \`${escMdCell(row.date)}\` | ${escMdCell(row.event)} |`).join('\n');
+    .map(row => `| ${escMdCode(row.date)} | ${escMdCell(row.event)} |`).join('\n');
 
-  const evMd = (r.evidence || []).length
-    ? '\n### Visual Exhibits\n' + r.evidence.map((ev, i) =>
+  const evItems = (r.evidence || []).filter(ev => ev && isSafeImageDataUrl(ev.dataUrl));
+  const evMd = evItems.length
+    ? '### Visual Exhibits\n' + evItems.map((ev, i) =>
         `- **FIG-${String(i + 1).padStart(2, '0')}**${ev.redacted ? ' `[REDACTED]`' : ''}: ${escMdCell(ev.caption || 'Attached screenshot')} *(attach exported image)*`
       ).join('\n')
     : '';
@@ -586,21 +637,22 @@ export function renderMarkdown(rawReport, rawProfile = DEFAULT_PROFILE, programI
   const boundaryFence = fenceFor(r.boundary);
   const rcaFence = fenceFor(r.rootCauseCode);
   const diffFence = fenceFor(r.remediationDiff);
+  const evidenceBody = [pocsMd, evMd].filter(Boolean).join('\n\n') || '_No proof-of-concept blocks attached._';
 
-  return `# ${r.title.replace(/\r?\n/g, ' ').trim()}
+  return `# ${r.title.replace(/[\r\n]+/g, ' ').trim()}
 
-> **Report ID:** \`${escMdCell(r.reportId)}\` | **Platform:** ${escMdCell(prog.name)} | **Researcher:** ${escMdCell(p.name)}${p.handle ? ` (\`${escMdCell(p.handle)}\`)` : ''}${p.website ? ` · \`${escMdCell(p.website)}\`` : ''}  
+> **Report ID:** ${escMdCode(r.reportId)} | **Date (UTC):** ${escMdCode(r.dateUtc)} | **Platform:** ${escMdCell(prog.name)} | **Researcher:** ${escMdCell(p.name)}${p.handle ? ` (${escMdCode(p.handle)})` : ''}${p.website ? ` · ${escMdCode(p.website)}` : ''}  
 > **Severity:** **${cv.tier} (${cv.score})** | **Vector:** \`${cv.vector}\`
 
 | Field | Details |
 | :--- | :--- |
 | **Program / Vendor** | ${escMdCell(r.program || '-')} |
 | **Domain Vector** | ${escMdCell(vm.label)} |
-| **Affected Asset / Scope** | \`${escMdCell(r.asset || '-')}\` |
-| **Version / Build / Commit** | \`${escMdCell(r.version || '-')}\` |
+| **Affected Asset / Scope** | ${escMdCode(r.asset || '-')} |
+| **Version / Build / Commit** | ${escMdCode(r.version || '-')} |
 | **Vulnerability Class / CWE** | ${escMdCell(r.cwe || '-')} |
 | **CVSS v3.1** | **${cv.score} (${cv.tier})** - \`${cv.vector}\` |
-${p.showCvss4 && r.cvss4 ? `| **CVSS v4.0 Reference** | \`${escMdCell(r.cvss4)}\` |\n` : ''}${extraRows}| **Reproducibility** | ${escMdCell(r.reproRate || '-')} |
+${p.showCvss4 && r.cvss4 ? `| **CVSS v4.0 Reference** | ${escMdCode(r.cvss4)} |\n` : ''}${extraRows}| **Reproducibility** | ${escMdCell(r.reproRate || '-')} |
 | **Blast Radius** | ${escMdCell(r.blastRadius || '-')} |
 
 ---
@@ -631,7 +683,7 @@ ${notesMd}
 ## Root Cause Analysis
 
 ${r.rootCause}
-${r.rootCauseCode.trim() ? `\n${rcaFence}text\n${r.rootCauseCode}\n${rcaFence}\n` : ''}
+${r.rootCauseCode.trim() ? `\n${rcaFence}\n${r.rootCauseCode}\n${rcaFence}\n` : ''}
 ## Steps to Reproduce
 
 ${r.prereqs.trim() ? `### Prerequisites\n${r.prereqs}\n\n` : ''}### Reproduction Procedure
@@ -639,8 +691,7 @@ ${stepsMd || '_No reproduction steps provided._'}
 
 ## Proof of Concept & Evidence
 
-${pocsMd || (!evMd ? '_No proof-of-concept blocks attached._' : '')}
-${evMd}
+${evidenceBody}
 
 ## Recommended Remediation
 

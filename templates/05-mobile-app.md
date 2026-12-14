@@ -1,19 +1,18 @@
 # Unvalidated Deep-Link Host Check in Exported WebView Activity Exposes Native JS Bridge to Arbitrary Origins
 
-> **Report ID:** `BRS-2026-MOB1` | **Platform:** Apple Security Bounty | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
+> **Report ID:** `BRS-2026-MOB1` | **Date (UTC):** `2026-12-14` | **Platform:** Google VRP (Web / Cloud / Chrome / Android) | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
 > **Severity:** **CRITICAL (9.3)** | **Vector:** `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:N`
 
 | Field | Details |
 | :--- | :--- |
-| **Program / Vendor** | [Mobile App Program / Apple / Android VRP] |
+| **Program / Vendor** | [Mobile App Program / Android VRP] |
 | **Domain Vector** | Offensive Security |
 | **Affected Asset / Scope** | `com.example.wallet (Deep Link Handler / Exported WebView Activity)` |
-| **Version / Build / Commit** | `App v5.12.0 (Android 15 / iOS 18.x Build)` |
+| **Version / Build / Commit** | `App v5.12.0 (Android 15 Build)` |
 | **Vulnerability Class / CWE** | CWE-926 / CWE-749: Improper Export of Mobile Component Leading to Privileged Bridge Exposure |
 | **CVSS v3.1** | **9.3 (CRITICAL)** - `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:N` |
 | **CVSS v4.0 Reference** | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N` |
-| **OS / Build / Device** | `App v5.12.0 (Android 15 / iOS 18.x Build)` |
-| **Interaction Class** | User Interaction Required |
+| **Attack Scenario / Boundary** | Verified software security boundary breach |
 | **Reproducibility** | 100% deterministic on stock unrooted test device |
 | **Blast Radius** | Authenticated Mobile Session & Local Keystore Bridge |
 
@@ -29,9 +28,9 @@ The exported DeepLinkWebViewActivity validates the incoming target_url query par
 Trust Boundary Violated: Untrusted external browser/intent origin crosses into the authenticated native WebView bridge context.
 Prerequisites: Stock unrooted device; victim taps a crafted deep link or webpage link.
 Observed Flow:
-  [External Link] -> app://open?target_url=https://evil-example.com
-                  -> endsWith("example.com") check passes
-                  -> WebView loads untrusted origin with NativeBridge
+  [Link] -> exampleapp://open?target_url=https://canary-example.com
+         -> endsWith("example.com") host check passes
+         -> WebView loads untrusted origin with NativeBridge
 ```
 
 ## Impact Analysis
@@ -58,7 +57,7 @@ Confidentiality & Integrity: High. Untrusted origins gain access to authenticate
 
 DeepLinkRouter.kt validates Uri.parse(url).host using host.endsWith("example.com") instead of exact match or leading-dot subdomain verification + HTTPS scheme enforcement.
 
-```text
+```
 // Illustrative vulnerable URI host validation
 val uri = Uri.parse(intent.getStringExtra("target_url"))
 if (uri.host?.endsWith("example.com") == true) {
@@ -81,18 +80,17 @@ if (uri.host?.endsWith("example.com") == true) {
 
 ## Proof of Concept & Evidence
 
-#### Minimal ADB Intent Trigger (Benign Local Verification)
+### Minimal ADB Intent Trigger (Benign Local Verification)
 ```bash
 adb shell am start -a android.intent.action.VIEW \
   -d "exampleapp://open?target_url=https%3A%2F%2Fcanary-example.com%2Fbridge-check.html" \
   com.example.wallet/.ui.DeepLinkWebViewActivity
 ```
 
-
 ## Recommended Remediation
 
 ### Immediate Fix
-Enforce strict HTTPS scheme and exact allowlisted hostname matching (host == "app.example.com" || host.endsWith(".example.com")) before attaching any JavaScript bridge.
+Enforce strict HTTPS scheme and exact allowlisted hostname matching (host == "example.com" || host.endsWith(".example.com")) before attaching any JavaScript bridge.
 
 ```diff
 --- a/app/src/main/java/com/example/DeepLinkRouter.kt
@@ -111,9 +109,9 @@ Enforce strict HTTPS scheme and exact allowlisted hostname matching (host == "ap
 
 | Timestamp (UTC) | Event |
 | :--- | :--- |
-| `2026-12-14 09:00 UTC` | Identified host suffix mismatch during static & dynamic mobile review. |
-| `2026-12-14 09:25 UTC` | Verified on unrooted test device with synthetic test account. |
-| `2026-12-14 09:50 UTC` | Submitted private report with ADB trigger and Kotlin host-check diff. |
+| `YYYY-MM-DD 09:00 UTC` | Identified host suffix mismatch during static & dynamic mobile review. |
+| `YYYY-MM-DD 09:25 UTC` | Verified on unrooted test device with synthetic test account. |
+| `YYYY-MM-DD 09:50 UTC` | Submitted private report with ADB trigger and Kotlin host-check diff. |
 
 - [x] Tested strictly within authorized in-scope assets.
 - [x] Minimal non-destructive PoC executed only.

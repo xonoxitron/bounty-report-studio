@@ -1,6 +1,6 @@
 # 32-bit Integer Wraparound in parse_tlv_frame() Leads to Controlled Heap Out-of-Bounds Write
 
-> **Report ID:** `BRS-2026-RE01` | **Platform:** Google VRP (Web / Cloud / Chrome / Android) | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
+> **Report ID:** `BRS-2026-RE01` | **Date (UTC):** `2026-12-14` | **Platform:** Google VRP (Web / Cloud / Chrome / Android) | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
 > **Severity:** **CRITICAL (9.8)** | **Vector:** `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H`
 
 | Field | Details |
@@ -13,7 +13,6 @@
 | **CVSS v3.1** | **9.8 (CRITICAL)** - `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` |
 | **CVSS v4.0 Reference** | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` |
 | **Attack Scenario / Boundary** | Verified software security boundary breach |
-| **Exact Build / HEAD Tested** | `Release v3.8.2 (Linux x86_64 & Embedded Target Build)` |
 | **Reproducibility** | 100% deterministic under ASan and Release builds |
 | **Blast Radius** | Privileged Parser Process / Sandbox Boundary |
 
@@ -59,7 +58,7 @@ Availability: High. Immediate remote service termination with a single malformed
 
 Length arithmetic in parse_tlv_frame() uses unsigned 32-bit addition (uint32_t alloc_sz = hdr->len + 16u) without validating hdr->len against MAX_FRAME_BYTES or the remaining input buffer length.
 
-```text
+```
 // Decompiled / source equivalent at libparser!parse_tlv_frame+0x48
 uint32_t alloc_sz = hdr->len + 16u;           // Wraps when hdr->len >= 0xFFFFFFF0
 uint8_t *dst = (uint8_t *)malloc(alloc_sz);   // Allocates 8-byte chunk
@@ -82,7 +81,7 @@ memcpy(dst, in_ptr, copy_len);                // Heap OOB write
 
 ## Proof of Concept & Evidence
 
-#### Minimal Repro Fixture Generator (Benign Crash Trigger)
+### Minimal Repro Fixture Generator (Benign Crash Trigger)
 ```python
 import struct
 
@@ -93,7 +92,7 @@ with open('repro_tlv.bin', 'wb') as f:
 print('Wrote 60-byte synthetic fixture: repro_tlv.bin')
 ```
 
-#### AddressSanitizer Diagnostic Trace (Sanitized)
+### AddressSanitizer Diagnostic Trace (Sanitized)
 ```text
 ==1337==ERROR: AddressSanitizer: heap-buffer-overflow on address 0x602000000018
 WRITE of size 48 at 0x602000000018 thread T0
@@ -101,7 +100,6 @@ WRITE of size 48 at 0x602000000018 thread T0
     #1 0x55a1e948 in parse_tlv_frame src/tlv.c:114
 0x602000000018 is located 0 bytes after 8-byte region [0x602000000010,0x602000000018)
 ```
-
 
 ## Recommended Remediation
 
@@ -129,9 +127,9 @@ Enforce an explicit upper bound (MAX_FRAME_BYTES) and verify hdr->len <= in_rem 
 
 | Timestamp (UTC) | Event |
 | :--- | :--- |
-| `2026-12-14 07:00 UTC` | Identified unchecked 32-bit addition during binary review. |
-| `2026-12-14 07:40 UTC` | Minimized fixture to 60 bytes and verified deterministic ASan crash. |
-| `2026-12-14 08:00 UTC` | Reported privately with reproducer, RCA, and patch diff. |
+| `YYYY-MM-DD 07:00 UTC` | Identified unchecked 32-bit addition during binary review. |
+| `YYYY-MM-DD 07:40 UTC` | Minimized fixture to 60 bytes and verified deterministic ASan crash. |
+| `YYYY-MM-DD 08:00 UTC` | Reported privately with reproducer, RCA, and patch diff. |
 
 - [x] Tested strictly within authorized in-scope assets.
 - [x] Minimal non-destructive PoC executed only.

@@ -1,6 +1,6 @@
 # Missing Canonical Scalar-Field Range Check in Vault.withdraw() Enables Replay of Spent Zero-Knowledge Proofs
 
-> **Report ID:** `BRS-2026-CR01` | **Platform:** Immunefi (Web3 / Smart Contracts / ZKP) | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
+> **Report ID:** `BRS-2026-CR01` | **Date (UTC):** `2026-12-14` | **Platform:** Immunefi (Web3 / Smart Contracts / ZKP) | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
 > **Severity:** **CRITICAL (10.0)** | **Vector:** `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:H/A:H`
 
 | Field | Details |
@@ -60,7 +60,7 @@ Network Safety: Strictly offline local fork verification only.
 
 BN254 scalar field order r = 21888242871839275222246405745257275088548364400416034343698204186575808495617 is strictly less than 2^256. The Vault indexes spentNullifiers[rawInput] before enforcing rawInput < r.
 
-```text
+```
 // contracts/Vault.sol (Illustrative vulnerable state check)
 function withdraw(uint256[8] calldata proof, uint256 nullifier, address recipient) external {
     require(!spentNullifiers[nullifier], "Already spent"); // Missing: require(nullifier < R)
@@ -84,7 +84,7 @@ function withdraw(uint256[8] calldata proof, uint256 nullifier, address recipien
 
 ## Proof of Concept & Evidence
 
-#### Offline Foundry Verification Test (Abstract)
+### Offline Foundry Verification Test (Abstract)
 ```solidity
 // SPDX-License-Identifier: UNLICENSED
 pragma solidity ^0.8.24;
@@ -100,7 +100,6 @@ contract NullifierAliasReproTest is Test {
     }
 }
 ```
-
 
 ## Recommended Remediation
 
@@ -125,9 +124,9 @@ Enforce strict canonical field-element range checks (input < SNARK_SCALAR_FIELD)
 
 | Timestamp (UTC) | Event |
 | :--- | :--- |
-| `2026-12-14 06:00 UTC` | Discovered missing scalar-field range check during verifier audit. |
-| `2026-12-14 06:35 UTC` | Verified deterministically on offline local Foundry fork (zero live tx). |
-| `2026-12-14 07:00 UTC` | Disclosed privately with Foundry PoC and canonical range-check patch. |
+| `YYYY-MM-DD 06:00 UTC` | Discovered missing scalar-field range check during verifier audit. |
+| `YYYY-MM-DD 06:35 UTC` | Verified deterministically on offline local Foundry fork (zero live tx). |
+| `YYYY-MM-DD 07:00 UTC` | Disclosed privately with Foundry PoC and canonical range-check patch. |
 
 - [x] Tested strictly within authorized in-scope assets.
 - [x] Minimal non-destructive PoC executed only.

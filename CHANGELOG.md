@@ -2,6 +2,18 @@
 
 All notable changes to **Bounty Report Studio** follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-14
+
+### Security & Reliability Hardening (4-Specialist Swarm Audit Pass)
+- **Strict SHA-256 Script CSP (`studio/build.mjs`):** Replaced `script-src 'unsafe-inline'` in the Web Studio with a build-time `'sha256-...'` script hash plus `base-uri 'none'; form-action 'none'; object-src 'none'`; added `</script[\s/>]` build guard and callback replacement.
+- **ReDoS Elimination & Unified Secret Engine (`core/linter.mjs`, `core/cvss31.mjs`):** Eliminated all three quadratic regexes (trailing-slash CVSS parser, PEM block matcher, and overlapping cookie regex); fixed unclosed `<REDACTED` cross-field blindspot, `<REDACTED>secret` lookahead bypass, inline `curl -H "Cookie: ..."` / `curl -b` redaction desync, quoted JSON/Python headers, short/unsigned JWTs, OAuth `#fragment` & form secrets, truncated PEM blocks, and cross-line `\s*` false positives; extended scanning to every report field.
+- **`Object.prototype` Allowlist & CVSS Scope Validation (`core/cvss31.mjs`, `core/validate.mjs`, `core/programs.mjs`, `core/presets.mjs`, `core/renderers.mjs`):** Enforced explicit Scope (`U`/`C`) validation in `calculateCVSS31`, replaced all dictionary lookups with `Object.hasOwn()`, achieved 1:1 parity between `schema/*.json` and `validateReport()` / `validateProfile()`, and canonicalized `cvss` inside `normalizeReport()` to prevent corrupted-draft boot crashes and lowercase key desyncs.
+- **Markdown Breakout Protection & Clean Tables (`core/renderers.mjs`, `core/programs.mjs`):** Added linear `fenceFor()` (no call-stack overflow), `escMdCode()` for backtick spans, backslash-before-pipe escaping, `\r` stripping, `b.lang` sanitization, `**Date (UTC):**` output, `H3` PoC headings, and removed duplicate program table rows.
+- **Full JSON-RPC 2.0 & Multi-Header MCP Compliance (`mcp/server.mjs`):** Added JSON-RPC batch support, multi-header `Content-Type` + `Content-Length` parsing with strict `8 KB` header / `32 MiB` message caps, protocol version negotiation (`2024-11-05` / `2025-03-26`), proper `-32600` / `-32602` / `-32002` error codes, `programId` on `render_html_dossier`, and `EPIPE` guard.
+- **CLI Hardening (`cli/bounty-studio.mjs`):** Fixed `--version` / `-v` precedence, `--` end-of-options, `--bool=false`, unknown-flag rejection, `--program` pass-through on HTML/PDF exports, async STDIN, private `0700`/`0600` PDF temp directory via `mkdtempSync` + `pathToFileURL` + timeout, clickjacking/Host/method hardening + graceful shutdown in `serve`, and signal forwarding in `mcp`.
+- **Studio UX, Print/PDF & Mobile Perfection (`studio/build.mjs`, `core/renderers.mjs`):** Added dynamic `--topbar-h` via `ResizeObserver` (fixes desktop tab clipping & mobile viewport fit), fixed profile checkbox double-write, always rasterizes exhibits (stripping EXIF/GPS & fixing SVG/AVIF desync), hardened Redaction Modal (zero-box guard, Tab focus trap, clamped coordinates, backdrop close), fixed mobile 320px overflow & table widths, fixed long-code PDF pagination, and preserved clean focus restoration across keyboard controls.
+- **Packaging & CI (`package.json`, `.github/workflows/ci.yml`):** Added `exports`, `prepublishOnly`, `assets/`/`CHANGELOG.md`/`SECURITY.md` to `files`, and least-privilege CI `permissions` + untracked-file drift checks.
+
 ## [1.0.2] - 2026-12-14
 
 ### Fixed & Hardened

@@ -2,16 +2,17 @@
 /**
  * Deterministic Single-File Web Studio & Standalone Template Compiler.
  * Bundles core/*.mjs + DotGothic16 WOFF2 into zero-dependency dist/bounty-report-studio.html
- * and regenerates templates/*.md from the single source of truth.
+ * with strict build-time SHA-256 script CSP, and regenerates templates/*.md cleanly.
  */
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset, GLIDER_DARK_SVG } from '../core/presets.mjs';
+import { BUILTIN_AVATARS, DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset, GLIDER_DARK_SVG } from '../core/presets.mjs';
 import { PROGRAM_LIST } from '../core/programs.mjs';
 import { DOSSIER_CSS, renderMarkdown } from '../core/renderers.mjs';
 
@@ -40,12 +41,13 @@ const STUDIO_UI_CSS = `
   --fg:#f4f4f4;--body:#c8c8c8;--muted:#8e8e9c;--bg:#050508;--panel:#0b0b10;--input:#07070b;--line:#252530;
   --px:DotGothic16,monospace;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --p-v:#c260ff;--p-a:#fcbc4e;--p-g:#44f292;--p-c:#48d8fc;--p-r:#ff5c5c;
-  --acc:#fcbc4e;--acc-dim:rgba(252,188,78,.46);
+  --acc:#fcbc4e;--acc-dim:rgba(252,188,78,.46);--topbar-h:76px;
   --prism:linear-gradient(90deg,rgba(194,96,255,.72) 0%,rgba(72,216,252,.62) 36%,rgba(68,242,146,.62) 70%,rgba(252,188,78,.56) 100%);
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{min-height:100%;background:var(--bg);color:var(--fg);font-family:var(--mono);-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font-family:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 
 .topbar{
   position:sticky;top:0;z-index:40;background:rgba(5,5,8,.96);backdrop-filter:blur(8px);
@@ -63,17 +65,18 @@ button,input,select,textarea{font-family:inherit;color:inherit}
   font-size:10.2px;letter-spacing:.05em;cursor:pointer;transition:border-color .15s,background .15s,color .15s;
   display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
 }
-.btn:hover{border-color:var(--acc);color:#fff}
-.btn.on{background:#fff;color:#000;border-color:var(--acc);font-weight:600}
+.btn:hover:not(:disabled):not(.on){border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.on,.btn.on:hover:not(:disabled){background:#fff;color:#000;border-color:var(--acc);font-weight:600}
 .btn.px{font-family:var(--px);text-transform:uppercase;font-size:9.8px;letter-spacing:.05em}
 .btn.primary{border-color:var(--acc);color:#fff;background:rgba(255,255,255,.05)}
-.btn.primary:hover{background:#fff;color:#000}
+.btn.primary:hover:not(:disabled){background:#fff;color:#000}
 .btn.danger{border-color:rgba(255,92,92,.45);color:#ff8686}
-.btn.danger:hover{background:#ff5c5c;color:#000;border-color:#ff5c5c}
+.btn.danger:hover:not(:disabled){background:#ff5c5c;color:#000;border-color:#ff5c5c}
 .btn.sm{padding:4px 7px;font-size:9.5px}
 .sel-inline{background:#0d0d14;color:#f4f4f4;border:1px solid #2b2b38;padding:4px 7px;font-size:10.2px;cursor:pointer;max-width:210px}
 
-.workspace{display:grid;grid-template-columns:minmax(360px,475px) minmax(0,1fr);min-height:calc(100vh - 54px)}
+.workspace{display:grid;grid-template-columns:minmax(360px,475px) minmax(0,1fr);min-height:calc(100vh - var(--topbar-h))}
 body[data-mode="edit"] .workspace{grid-template-columns:minmax(0,840px);justify-content:center}
 body[data-mode="edit"] .preview-pane{display:none}
 body[data-mode="preview"] .workspace{grid-template-columns:minmax(0,1fr)}
@@ -81,12 +84,12 @@ body[data-mode="preview"] .editor-pane{display:none}
 
 .editor-pane{
   background:var(--panel);border-right:1px solid var(--line);
-  display:flex;flex-direction:column;height:calc(100vh - 54px);position:sticky;top:54px;
+  display:flex;flex-direction:column;height:calc(100vh - var(--topbar-h));position:sticky;top:var(--topbar-h);
 }
 .ed-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--line);background:#08080d}
 .ed-tab{
   background:none;border:none;border-bottom:2px solid transparent;padding:10px 4px;
-  font-family:var(--px);font-size:10px;letter-spacing:.05em;color:var(--muted);cursor:pointer;text-transform:uppercase;
+  font-family:var(--px);font-size:10px;letter-spacing:.04em;color:var(--muted);cursor:pointer;text-transform:uppercase;
 }
 .ed-tab:hover{color:#fff}
 .ed-tab.on{color:#fff;border-bottom-color:var(--acc);background:rgba(255,255,255,.02)}
@@ -100,17 +103,20 @@ body[data-mode="preview"] .editor-pane{display:none}
 .grp-hint{font-size:9.5px;color:var(--muted)}
 .fld{margin-bottom:9px}
 .fld:last-child{margin-bottom:0}
-.fld label{display:flex;justify-content:space-between;align-items:center;font-size:9.4px;letter-spacing:.1em;text-transform:uppercase;color:#a8a8b8;margin-bottom:4px}
+.fld label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:9.4px;letter-spacing:.1em;text-transform:uppercase;color:#a8a8b8;margin-bottom:4px}
 .fld input[type="text"],.fld select,.fld textarea{
   width:100%;background:var(--input);border:1px solid #2b2b38;color:var(--fg);
-  padding:7px 9px;font-size:11.3px;line-height:1.48;outline:none;transition:border-color .15s;
+  padding:7px 9px;font-size:11.3px;line-height:1.48;transition:border-color .15s;
 }
 .fld input[type="text"]:focus,.fld select:focus,.fld textarea:focus{border-color:var(--acc)}
 .fld textarea{resize:vertical;min-height:62px}
 .fld textarea.code{font-size:10.6px;min-height:86px;line-height:1.45}
 .row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .color-row{display:flex;gap:8px;align-items:center}
-.color-row input[type="color"]{width:40px;height:32px;background:none;border:1px solid #2b2b38;cursor:pointer;padding:2px}
+.color-row input[type="color"]{width:40px;height:32px;background:none;border:1px solid #2b2b38;cursor:pointer;padding:2px;flex:0 0 auto}
+.paste-row{display:flex;gap:6px;align-items:center}
+.paste-row input{flex:1;min-width:0;background:var(--input);border:1px solid #2b2b38;padding:6px 8px;font-size:10.8px}
+.paste-row input:focus{border-color:var(--acc)}
 
 .dyn-item{border:1px solid #23232e;background:#0b0b12;padding:9px;margin-bottom:8px}
 .dyn-head{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px;font-size:10px;color:var(--acc)}
@@ -157,6 +163,7 @@ body[data-mode="preview"] .editor-pane{display:none}
 .toast{
   position:fixed;bottom:18px;right:18px;z-index:90;background:#0d0d14;color:#fff;
   border:1px solid var(--acc);padding:9px 14px;font-size:11px;letter-spacing:.06em;
+  max-width:calc(100vw - 24px);overflow-wrap:anywhere;
   box-shadow:0 10px 28px rgba(0,0,0,.7);opacity:0;transform:translateY(8px);
   pointer-events:none;transition:opacity .18s,transform .18s;
 }
@@ -170,9 +177,19 @@ body[data-mode="preview"] .editor-pane{display:none}
 #redactCanvas{max-width:100%;max-height:66vh;cursor:crosshair;border:1px solid #303040;touch-action:none}
 .modal-f{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;padding:10px 14px;border-top:1px solid #262634;font-size:10.5px;color:var(--muted)}
 
+@media(prefers-reduced-motion:reduce){
+  .btn,.fld input,.fld select,.fld textarea,.toast{transition:none}
+}
+@media(max-width:1080px),(max-height:560px){
+  .topbar{position:static}
+}
 @media(max-width:1080px){
   .workspace{grid-template-columns:minmax(0,1fr)}
   .editor-pane{height:auto;position:static;border-right:none;border-bottom:1px solid var(--line)}
+}
+@media(max-width:480px){
+  .row2{grid-template-columns:minmax(0,1fr)}
+  .preview-pane{padding:12px 10px 36px}
 }
 @page{size:A4;margin:10mm;background:#000}
 @media print{
@@ -182,8 +199,10 @@ body[data-mode="preview"] .editor-pane{display:none}
   .workspace{display:block !important;min-height:0 !important}
   body[data-mode="edit"] .preview-pane,.preview-pane{display:block !important;padding:0 !important;background:none !important;overflow:visible !important}
   .dossier{max-width:none !important;width:100% !important;border:none !important;box-shadow:none !important;padding:4px 6px !important;margin:0 !important}
-  .d-code-wrap,.d-fig,.d-impact-card,.d-masthead,.d-title-block,.d-table,.d-prereqs-wrap,.d-attest{break-inside:avoid}
-  .d-subh{break-after:avoid}
+  .d-sec{display:block !important}
+  .d-sec-off{display:flex;align-items:baseline;gap:10px;margin-bottom:8px;break-after:avoid}
+  .d-fig,.d-impact-card,.d-masthead,.d-title-block,.d-prereqs-wrap,.d-attest{break-inside:avoid}
+  .d-subh,.d-code-head{break-after:avoid}
 }
 `;
 
@@ -199,9 +218,13 @@ const STUDIO_APP_JS = `
   const $ = s => document.querySelector(s);
   const $$ = s => Array.from(document.querySelectorAll(s));
 
+  function safeLsGet(k) {
+    try { return localStorage.getItem(k); } catch (_) { return null; }
+  }
+
   let profile = (() => {
     try {
-      const saved = localStorage.getItem(PROFILE_KEY);
+      const saved = safeLsGet(PROFILE_KEY);
       if (saved) return normalizeProfile(JSON.parse(saved));
     } catch (_) {}
     return normalizeProfile(DEFAULT_PROFILE);
@@ -209,10 +232,12 @@ const STUDIO_APP_JS = `
 
   let state = (() => {
     try {
-      const saved = localStorage.getItem(DRAFT_KEY);
+      const saved = safeLsGet(DRAFT_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (parsed && parsed.cvss && Array.isArray(parsed.steps)) return normalizeReport(parsed);
+        if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && validateReport(parsed).valid) {
+          return normalizeReport(parsed);
+        }
       }
     } catch (_) {}
     return createReportFromPreset('web_api', 'hackerone', profile);
@@ -221,24 +246,49 @@ const STUDIO_APP_JS = `
   let reportTheme = 'dark';
   let viewMode = 'split';
   let toastTimer = 0;
+  let quotaWarned = false;
+  let lastReportPrefix = (profile.reportPrefix || 'BRS').replace(/[^A-Za-z0-9_-]/g, '') || 'BRS';
 
   function toast(msg) {
     const t = $('#toast');
     t.textContent = msg;
     t.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
   }
 
   function persist() {
+    let draftOk = true;
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profile)); } catch (_) {}
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(state));
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
-      $('#saveStatus').textContent = 'AUTOSAVED LOCAL';
+      quotaWarned = false;
     } catch (_) {
-      $('#saveStatus').textContent = 'USE JSON EXPORT';
+      draftOk = false;
+    }
+    if (draftOk) {
+      $('#saveStatus').textContent = 'AUTOSAVED LOCAL';
+    } else {
+      $('#saveStatus').textContent = 'STORAGE FULL (USE SAVE JSON)';
+      if (!quotaWarned) {
+        quotaWarned = true;
+        toast('Browser storage full (large exhibits) - use Save JSON to back up your draft.');
+      }
     }
   }
+
+  // Keep --topbar-h synced with wrapped topbar height so sticky editor tabs are never clipped
+  const topbarEl = $('.topbar');
+  function syncTopbarHeight() {
+    if (topbarEl) {
+      document.documentElement.style.setProperty('--topbar-h', topbarEl.offsetHeight + 'px');
+    }
+  }
+  if (typeof ResizeObserver !== 'undefined' && topbarEl) {
+    new ResizeObserver(syncTopbarHeight).observe(topbarEl);
+  }
+  window.addEventListener('resize', syncTopbarHeight);
+  syncTopbarHeight();
 
   function applyChromeTheme() {
     const tv = resolveThemeVars(profile, state.vector, 'dark');
@@ -283,6 +333,8 @@ const STUDIO_APP_JS = `
     $('#readinessPill').textContent = 'TRIAGE GATE ' + lint.readiness + '%';
     $('#readinessPill').style.borderColor = lint.errCount > 0 ? '#ff5c5c' : lint.readiness >= 85 ? '#44f292' : '#fcbc4e';
     $('#lintSummary').textContent = lint.errCount + ' blockers · ' + lint.warnCount + ' advisories · ' + lint.checkedCount + '/' + GATE_ITEMS.length + ' checks';
+    const gateTab = $('#tabBtnGate');
+    if (gateTab) gateTab.textContent = 'Gate (' + lint.checkedCount + '/' + GATE_ITEMS.length + ')';
 
     const box = $('#lintResults');
     if (!lint.findings.length) {
@@ -313,30 +365,35 @@ const STUDIO_APP_JS = `
       if (cb) cb.checked = !!state.attest[ak];
     }
 
-    // Profile inputs
     const pKeys = ['name', 'handle', 'role', 'organization', 'website', 'pgp', 'reportPrefix', 'classification', 'dossierTag', 'avatarStyle', 'palette', 'headingFont'];
     for (const pk of pKeys) {
       const el = $('#p_' + pk);
       if (el) el.value = profile[pk] ?? '';
     }
+    const activeAcc = resolveThemeVars(profile, state.vector, 'dark').acc;
     $('#p_customAccentHex').value = profile.customAccent || '';
-    $('#p_customAccentPick').value = profile.customAccent || '#c260ff';
+    $('#p_customAccentPick').value = profile.customAccent || activeAcc;
     for (const tb of ['showAvatar', 'showGlider', 'showCvss4', 'showAttestation']) {
       const cb = $('#p_' + tb);
       if (cb) cb.checked = !!profile[tb];
     }
     $('#avatarPreviewThumb').src = resolveAvatarSrc(profile);
-    $$('.preset-btn').forEach(b => b.classList.toggle('on', b.dataset.preset === state.presetId));
+    $$('.preset-btn').forEach(b => {
+      const on = !!state.presetId && b.dataset.preset === state.presetId;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   }
 
   function renderStepsEditor() {
+    const len = (state.steps || []).length;
     $('#stepsList').innerHTML = (state.steps || []).map((s, i) => \`
       <div class="dyn-item">
         <div class="dyn-head">
           <span>STEP \${String(i + 1).padStart(2, '0')}</span>
           <div class="dyn-actions">
-            <button type="button" class="btn sm" data-act="up" data-i="\${i}">Up</button>
-            <button type="button" class="btn sm" data-act="dn" data-i="\${i}">Dn</button>
+            <button type="button" class="btn sm" data-act="up" data-i="\${i}"\${i === 0 ? ' disabled' : ''}>Up</button>
+            <button type="button" class="btn sm" data-act="dn" data-i="\${i}"\${i === len - 1 ? ' disabled' : ''}>Dn</button>
             <button type="button" class="btn sm danger" data-act="del" data-i="\${i}">Del</button>
           </div>
         </div>
@@ -346,8 +403,11 @@ const STUDIO_APP_JS = `
   }
 
   function renderPocsEditor() {
-    const langs = ['http', 'bash', 'python', 'json', 'solidity', 'c', 'diff', 'text'];
-    $('#pocsList').innerHTML = (state.pocs || []).map((p, i) => \`
+    const baseLangs = ['http', 'bash', 'python', 'json', 'solidity', 'c', 'diff', 'text', 'javascript', 'typescript', 'rust', 'go', 'sql', 'yaml'];
+    $('#pocsList').innerHTML = (state.pocs || []).map((p, i) => {
+      const curLang = sanitizeCodeLang(p.lang);
+      const langs = baseLangs.includes(curLang) ? baseLangs : [...baseLangs, curLang];
+      return \`
       <div class="dyn-item">
         <div class="dyn-head">
           <span>POC BLOCK \${String(i + 1).padStart(2, '0')}</span>
@@ -355,11 +415,12 @@ const STUDIO_APP_JS = `
         </div>
         <div class="row2" style="margin-bottom:6px">
           <div class="fld"><input type="text" aria-label="PoC block \${i + 1} label" placeholder="Label" value="\${escHtml(p.label)}" data-poc-k="label" data-poc-i="\${i}"></div>
-          <div class="fld"><select aria-label="PoC block \${i + 1} language" data-poc-k="lang" data-poc-i="\${i}">\${langs.map(l => '<option value="' + l + '"' + (p.lang === l ? ' selected' : '') + '>' + l.toUpperCase() + '</option>').join('')}</select></div>
+          <div class="fld"><select aria-label="PoC block \${i + 1} language" data-poc-k="lang" data-poc-i="\${i}">\${langs.map(l => '<option value="' + escHtml(l) + '"' + (curLang === l ? ' selected' : '') + '>' + escHtml(l.toUpperCase()) + '</option>').join('')}</select></div>
         </div>
         <div class="fld"><textarea class="code" rows="5" aria-label="PoC block \${i + 1} code" data-poc-k="code" data-poc-i="\${i}">\${escHtml(p.code)}</textarea></div>
       </div>
-    \`).join('');
+    \`;
+    }).join('');
   }
 
   function renderTimelineEditor() {
@@ -378,26 +439,32 @@ const STUDIO_APP_JS = `
   }
 
   function renderCvssEditor() {
-    $('#cvssMetricsHost').innerHTML = CVSS31_DEF.map(m => \`
+    $('#cvssMetricsHost').innerHTML = CVSS31_DEF.map(m => {
+      const curVal = escHtml(state.cvss[m.key] || '');
+      return \`
       <div class="metric-row">
-        <div class="metric-lbl"><span>\${m.name} (\${m.key})</span><span>\${state.cvss[m.key]}</span></div>
+        <div class="metric-lbl"><span>\${escHtml(m.name)} (\${m.key})</span><span>\${curVal}</span></div>
         <div class="seg-row">
-          \${m.opts.map(([code, label]) => '<button type="button" class="seg ' + (state.cvss[m.key] === code ? 'on' : '') + '" data-cvss-k="' + m.key + '" data-cvss-v="' + code + '">' + code + ': ' + label + '</button>').join('')}
+          \${m.opts.map(([code, label]) => {
+            const on = state.cvss[m.key] === code;
+            return '<button type="button" class="seg ' + (on ? 'on' : '') + '" aria-pressed="' + (on ? 'true' : 'false') + '" data-cvss-k="' + m.key + '" data-cvss-v="' + code + '">' + code + ': ' + escHtml(label) + '</button>';
+          }).join('')}
         </div>
-        <div class="fld"><input type="text" aria-label="Justification for \${m.name}" placeholder="1-line factual justification for \${m.key}..." value="\${escHtml(state.cvssNotes[m.key] || '')}" data-cvss-note="\${m.key}"></div>
+        <div class="fld"><input type="text" aria-label="Justification for \${escHtml(m.name)}" placeholder="1-line factual justification for \${m.key}..." value="\${escHtml(state.cvssNotes[m.key] || '')}" data-cvss-note="\${m.key}"></div>
       </div>
-    \`).join('');
+    \`;
+    }).join('');
   }
 
   function renderEvidenceEditor() {
     const items = state.evidence || [];
     if (!items.length) {
-      $('#evidenceList').innerHTML = '<div class="grp-hint">No visual exhibits attached yet. Drop PNG/JPG/WebP files above or press Ctrl+V to paste directly.</div>';
+      $('#evidenceList').innerHTML = '<div class="grp-hint">No visual exhibits attached yet. Drop PNG/JPG/WebP files above, click, or press Ctrl+V to paste directly.</div>';
       return;
     }
     $('#evidenceList').innerHTML = items.map((ev, i) => \`
       <div class="ev-item">
-        <img class="ev-thumb" src="\${ev.dataUrl}" alt="FIG-\${i + 1}">
+        <img class="ev-thumb" src="\${escHtml(ev.dataUrl)}" alt="FIG-\${i + 1}">
         <div>
           <div class="dyn-head">
             <span>FIG-\${String(i + 1).padStart(2, '0')} \${ev.redacted ? '[REDACTED]' : ''}</span>
@@ -413,8 +480,10 @@ const STUDIO_APP_JS = `
   }
 
   function renderGateEditor() {
-    if (!Array.isArray(state.gateChecks) || state.gateChecks.length !== GATE_ITEMS.length) {
+    if (!Array.isArray(state.gateChecks) || state.gateChecks.length === 0) {
       state.gateChecks = GATE_ITEMS.map((_, i) => i < 12);
+    } else if (state.gateChecks.length !== GATE_ITEMS.length) {
+      state.gateChecks = GATE_ITEMS.map((_, i) => !!state.gateChecks[i]);
     }
     $('#gateList').innerHTML = GATE_ITEMS.map((txt, i) => \`
       <label class="chk-row">
@@ -435,22 +504,27 @@ const STUDIO_APP_JS = `
     renderPreviewAndLinter();
   }
 
-  // Image ingestion (auto-scales oversized screenshots >1600px wide for clean PDF/HTML size) & Custom Avatar compression
+  // Always rasterize uploaded exhibits via canvas -> PNG (strips EXIF/GPS, normalizes SVG/AVIF/BMP, caps width at 1600px)
   function addImageFile(file) {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file || !file.type || !file.type.startsWith('image/')) {
+      toast('Unsupported file type - please upload PNG, JPG, WebP, or GIF');
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => toast('Failed to read image file');
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        let finalUrl = reader.result;
         const maxW = 1600;
-        if (img.width > maxW) {
-          const c = document.createElement('canvas');
-          const ratio = maxW / img.width;
-          c.width = maxW;
-          c.height = Math.round(img.height * ratio);
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-          finalUrl = c.toDataURL('image/png');
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const finalUrl = c.toDataURL('image/png');
+        if (!isSafeImageDataUrl(finalUrl)) {
+          toast('Image encoding rejected by safety filter');
+          return;
         }
         state.evidence = state.evidence || [];
         state.evidence.push({
@@ -469,8 +543,12 @@ const STUDIO_APP_JS = `
   }
 
   function ingestCustomAvatar(file) {
-    if (!file || !file.type.startsWith('image/')) return;
+    if (!file || !file.type || !file.type.startsWith('image/')) {
+      toast('Unsupported avatar file - upload PNG, JPG, WebP, or SVG');
+      return;
+    }
     const reader = new FileReader();
+    reader.onerror = () => toast('Failed to read avatar file');
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
@@ -481,35 +559,57 @@ const STUDIO_APP_JS = `
         const sx = (img.width - side) / 2;
         const sy = (img.height - side) / 2;
         ctx.drawImage(img, sx, sy, side, side, 0, 0, 128, 128);
-        profile.avatarDataUrl = c.toDataURL('image/webp', 0.88);
+        let uri = c.toDataURL('image/webp', 0.88);
+        if (!isSafeImageDataUrl(uri)) uri = c.toDataURL('image/png');
+        if (!isSafeImageDataUrl(uri)) { toast('Avatar encoding failed'); return; }
+        profile.avatarDataUrl = uri;
         $('#avatarPreviewThumb').src = profile.avatarDataUrl;
         renderPreviewAndLinter();
         toast('Custom avatar/logo applied');
       };
+      img.onerror = () => toast('Could not decode avatar image');
       img.src = reader.result;
     };
     reader.readAsDataURL(file);
   }
 
-  // Burn-In Canvas Redaction Modal
-  let redIdx = -1, redImg = null, redBoxes = [], dragStart = null;
+  // Burn-In Canvas Redaction Modal (accessible focus trap, zero-box guard, clamped coordinates)
+  let redIdx = -1, redEv = null, redImg = null, redBoxes = [], dragStart = null, redTriggerEl = null;
   const rCanvas = $('#redactCanvas');
   const rCtx = rCanvas.getContext('2d');
+
+  function syncRedactorControls() {
+    const n = redBoxes.length;
+    $('#btnRedactUndo').disabled = n === 0;
+    $('#btnRedactApply').disabled = n === 0;
+    $('#btnRedactUndo').textContent = n > 0 ? 'Undo Box (' + n + ')' : 'Undo Box';
+  }
+
+  function closeRedactor(restoreFocus = true) {
+    $('#redactModal').classList.remove('open');
+    redIdx = -1; redEv = null; redImg = null; redBoxes = []; dragStart = null;
+    syncRedactorControls();
+    if (restoreFocus && redTriggerEl && document.contains(redTriggerEl)) {
+      redTriggerEl.focus();
+    }
+    redTriggerEl = null;
+  }
 
   function drawRedactionCanvas(previewBox) {
     if (!redImg) return;
     rCtx.clearRect(0, 0, rCanvas.width, rCanvas.height);
     rCtx.drawImage(redImg, 0, 0, rCanvas.width, rCanvas.height);
     const all = previewBox ? [...redBoxes, previewBox] : redBoxes;
+    const scale = Math.max(1, rCanvas.width / 700);
     for (const b of all) {
       rCtx.fillStyle = '#000000';
       rCtx.fillRect(b.x, b.y, b.w, b.h);
       rCtx.strokeStyle = '#ff5c5c';
-      rCtx.lineWidth = 2;
+      rCtx.lineWidth = Math.round(2 * scale);
       rCtx.strokeRect(b.x + 1, b.y + 1, Math.max(0, b.w - 2), Math.max(0, b.h - 2));
-      if (b.w > 64 && b.h > 18) {
+      if (b.w > 64 * scale && b.h > 18 * scale) {
         rCtx.fillStyle = '#f4f4f4';
-        rCtx.font = 'bold 11px ui-monospace, monospace';
+        rCtx.font = 'bold ' + Math.round(11 * scale) + 'px ui-monospace, monospace';
         rCtx.textAlign = 'center';
         rCtx.textBaseline = 'middle';
         rCtx.fillText('[REDACTED]', b.x + b.w / 2, b.y + b.h / 2);
@@ -517,30 +617,41 @@ const STUDIO_APP_JS = `
     }
   }
 
-  function openRedactor(idx) {
-    redIdx = idx; redBoxes = [];
+  function openRedactor(idx, triggerEl) {
     const ev = state.evidence[idx];
     if (!ev) return;
+    redIdx = idx; redEv = ev; redBoxes = []; dragStart = null; redTriggerEl = triggerEl || null;
+    syncRedactorControls();
     const img = new Image();
     img.onload = () => {
+      if (state.evidence[redIdx] !== redEv) { closeRedactor(false); return; }
       redImg = img;
-      const scale = img.width > 1400 ? 1400 / img.width : 1;
-      rCanvas.width = Math.round(img.width * scale);
-      rCanvas.height = Math.round(img.height * scale);
+      const scale = img.width > 1600 ? 1600 / img.width : 1;
+      rCanvas.width = Math.max(1, Math.round(img.width * scale));
+      rCanvas.height = Math.max(1, Math.round(img.height * scale));
       drawRedactionCanvas(null);
       $('#redactModal').classList.add('open');
+      $('#btnRedactCancel').focus();
     };
+    img.onerror = () => { closeRedactor(true); toast('Could not load exhibit for redaction'); };
     img.src = ev.dataUrl;
   }
 
   function canvasCoords(e) {
     const rect = rCanvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return { x: 0, y: 0 };
+    const x = (e.clientX - rect.left) * (rCanvas.width / rect.width);
+    const y = (e.clientY - rect.top) * (rCanvas.height / rect.height);
     return {
-      x: (e.clientX - rect.left) * (rCanvas.width / rect.width),
-      y: (e.clientY - rect.top) * (rCanvas.height / rect.height)
+      x: Math.max(0, Math.min(rCanvas.width, x)),
+      y: Math.max(0, Math.min(rCanvas.height, y))
     };
   }
-  rCanvas.addEventListener('pointerdown', e => { dragStart = canvasCoords(e); rCanvas.setPointerCapture(e.pointerId); });
+  rCanvas.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    dragStart = canvasCoords(e);
+    rCanvas.setPointerCapture(e.pointerId);
+  });
   rCanvas.addEventListener('pointermove', e => {
     if (!dragStart) return;
     const cur = canvasCoords(e);
@@ -551,26 +662,41 @@ const STUDIO_APP_JS = `
     const cur = canvasCoords(e);
     const box = { x: Math.min(dragStart.x, cur.x), y: Math.min(dragStart.y, cur.y), w: Math.abs(cur.x - dragStart.x), h: Math.abs(cur.y - dragStart.y) };
     dragStart = null;
-    if (box.w > 6 && box.h > 6) redBoxes.push(box);
+    if (box.w > 6 && box.h > 6) { redBoxes.push(box); syncRedactorControls(); }
     drawRedactionCanvas(null);
   });
-  $('#btnRedactUndo').addEventListener('click', () => { redBoxes.pop(); drawRedactionCanvas(null); });
-  $('#btnRedactCancel').addEventListener('click', () => $('#redactModal').classList.remove('open'));
+  rCanvas.addEventListener('pointercancel', () => { dragStart = null; drawRedactionCanvas(null); });
+  $('#btnRedactUndo').addEventListener('click', () => { redBoxes.pop(); syncRedactorControls(); drawRedactionCanvas(null); });
+  $('#btnRedactCancel').addEventListener('click', () => closeRedactor(true));
+  $('#redactModal').addEventListener('click', e => { if (e.target === $('#redactModal')) closeRedactor(true); });
   window.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && $('#redactModal').classList.contains('open')) {
-      $('#redactModal').classList.remove('open');
+    const modal = $('#redactModal');
+    if (!modal.classList.contains('open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeRedactor(true); return; }
+    if (e.key === 'Tab') {
+      const focusable = Array.from(modal.querySelectorAll('button:not(:disabled)'));
+      if (!focusable.length) return;
+      const first = focusable[0], last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
   });
   $('#btnRedactApply').addEventListener('click', () => {
-    if (redIdx >= 0 && state.evidence[redIdx]) {
+    if (!redBoxes.length) { toast('Draw at least one redaction mask box first'); return; }
+    if (redIdx >= 0 && state.evidence[redIdx] && state.evidence[redIdx] === redEv) {
       drawRedactionCanvas(null);
       state.evidence[redIdx].dataUrl = rCanvas.toDataURL('image/png');
       state.evidence[redIdx].redacted = true;
+      const targetIdx = redIdx;
+      closeRedactor(false);
       renderEvidenceEditor();
       renderPreviewAndLinter();
+      const btn = document.querySelector('button[data-ev-act="redact"][data-i="' + targetIdx + '"]');
+      if (btn) btn.focus();
       toast('Redaction burned permanently into exhibit pixels');
+    } else {
+      closeRedactor(true);
     }
-    $('#redactModal').classList.remove('open');
   });
 
   function downloadFile(filename, content, mime) {
@@ -588,19 +714,34 @@ const STUDIO_APP_JS = `
     return (state.dateUtc || 'draft') + '_' + id + '_' + (state.programId || 'report') + '_' + cv.tier;
   }
 
-  // Event Wiring
-  $$('.preset-btn').forEach(btn => btn.addEventListener('click', () => {
-    state = createReportFromPreset(btn.dataset.preset, null, profile);
-    renderAll();
-    toast('Loaded preset: ' + (PRESETS[btn.dataset.preset]?.label || btn.dataset.preset));
-  }));
-  $$('.ed-tab').forEach(tab => tab.addEventListener('click', () => {
-    $$('.ed-tab').forEach(t => {
+  // Tab Activation + Keyboard Roving Tabindex
+  const tabBtns = $$('.ed-tab');
+  function activateTab(tab, focusIt = false) {
+    tabBtns.forEach(t => {
       const on = t === tab;
       t.classList.toggle('on', on);
       t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.setAttribute('tabindex', on ? '0' : '-1');
     });
     $$('.ed-panel').forEach(p => p.classList.toggle('on', p.id === tab.dataset.panel));
+    if (focusIt) tab.focus();
+  }
+  tabBtns.forEach((tab, idx) => {
+    tab.addEventListener('click', () => activateTab(tab, false));
+    tab.addEventListener('keydown', e => {
+      if (e.key === 'ArrowRight') { e.preventDefault(); activateTab(tabBtns[(idx + 1) % tabBtns.length], true); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); activateTab(tabBtns[(idx - 1 + tabBtns.length) % tabBtns.length], true); }
+      else if (e.key === 'Home') { e.preventDefault(); activateTab(tabBtns[0], true); }
+      else if (e.key === 'End') { e.preventDefault(); activateTab(tabBtns[tabBtns.length - 1], true); }
+    });
+  });
+
+  // Event Wiring
+  $$('.preset-btn').forEach(btn => btn.addEventListener('click', () => {
+    state = createReportFromPreset(btn.dataset.preset, null, profile);
+    $('#cvssPasteInput').value = '';
+    renderAll();
+    toast('Loaded preset: ' + (PRESETS[btn.dataset.preset]?.label || btn.dataset.preset));
   }));
   $$('.mode-btn').forEach(btn => btn.addEventListener('click', () => {
     viewMode = btn.dataset.mode;
@@ -634,6 +775,9 @@ const STUDIO_APP_JS = `
     if (t.id && t.id.startsWith('f_')) {
       state[t.id.slice(2)] = t.value;
       if (t.id === 'f_programId') $('#topProgramSel').value = t.value;
+      if (t.id === 'f_vector' && !profile.customAccent) {
+        $('#p_customAccentPick').value = resolveThemeVars(profile, state.vector, 'dark').acc;
+      }
       renderPreviewAndLinter();
       return;
     }
@@ -647,23 +791,29 @@ const STUDIO_APP_JS = `
       const v = t.value.trim();
       if (/^#[0-9a-fA-F]{6}$/.test(v) || v === '') {
         profile.customAccent = v;
-        if (v) $('#p_customAccentPick').value = v;
+        $('#p_customAccentPick').value = v || resolveThemeVars(profile, state.vector, 'dark').acc;
         renderPreviewAndLinter();
       }
       return;
     }
-    if (t.id && t.id.startsWith('p_')) {
+    if (t.id && t.id.startsWith('p_') && t.type !== 'checkbox') {
       const key = t.id.slice(2);
-      const prevVal = profile[key];
       profile[key] = t.value;
-      if (key === 'reportPrefix' && prevVal && state.reportId && state.reportId.startsWith(prevVal + '-')) {
+      if (key === 'reportPrefix') {
         const cleanPref = t.value.replace(/[^A-Za-z0-9_-]/g, '');
-        if (cleanPref) {
-          state.reportId = cleanPref + state.reportId.slice(prevVal.length);
+        if (cleanPref && state.reportId && state.reportId.startsWith(lastReportPrefix + '-')) {
+          state.reportId = cleanPref + state.reportId.slice(lastReportPrefix.length);
           if ($('#f_reportId')) $('#f_reportId').value = state.reportId;
+          lastReportPrefix = cleanPref;
         }
       }
-      if (t.id === 'p_avatarStyle') $('#avatarPreviewThumb').src = resolveAvatarSrc(profile);
+      if (key === 'avatarStyle') {
+        profile.avatarDataUrl = '';
+        $('#avatarPreviewThumb').src = resolveAvatarSrc(profile);
+      }
+      if (key === 'palette' && !profile.customAccent) {
+        $('#p_customAccentPick').value = resolveThemeVars(profile, state.vector, 'dark').acc;
+      }
       renderPreviewAndLinter();
       return;
     }
@@ -683,21 +833,37 @@ const STUDIO_APP_JS = `
 
   document.addEventListener('click', e => {
     const btn = e.target.closest('button');
-    if (!btn) return;
-    if (btn.dataset.cvssK) { state.cvss[btn.dataset.cvssK] = btn.dataset.cvssV; renderCvssEditor(); renderPreviewAndLinter(); return; }
+    if (!btn || btn.disabled) return;
+    if (btn.dataset.cvssK) {
+      const k = btn.dataset.cvssK, v = btn.dataset.cvssV;
+      state.cvss[k] = v;
+      renderCvssEditor();
+      renderPreviewAndLinter();
+      const nextFocus = document.querySelector('button.seg[data-cvss-k="' + k + '"][data-cvss-v="' + v + '"]');
+      if (nextFocus) nextFocus.focus();
+      return;
+    }
     if (btn.dataset.act && btn.dataset.i !== undefined) {
-      const i = Number(btn.dataset.i);
-      if (btn.dataset.act === 'del') state.steps.splice(i, 1);
-      if (btn.dataset.act === 'up' && i > 0) [state.steps[i - 1], state.steps[i]] = [state.steps[i], state.steps[i - 1]];
-      if (btn.dataset.act === 'dn' && i < state.steps.length - 1) [state.steps[i + 1], state.steps[i]] = [state.steps[i], state.steps[i + 1]];
-      renderStepsEditor(); renderPreviewAndLinter(); return;
+      const i = Number(btn.dataset.i), act = btn.dataset.act;
+      let focusIdx = i;
+      if (act === 'del') state.steps.splice(i, 1);
+      if (act === 'up' && i > 0) { [state.steps[i - 1], state.steps[i]] = [state.steps[i], state.steps[i - 1]]; focusIdx = i - 1; }
+      if (act === 'dn' && i < state.steps.length - 1) { [state.steps[i + 1], state.steps[i]] = [state.steps[i], state.steps[i + 1]]; focusIdx = i + 1; }
+      renderStepsEditor();
+      renderPreviewAndLinter();
+      if (act === 'up' || act === 'dn') {
+        const moved = document.querySelector('#stepsList button[data-act="' + act + '"][data-i="' + focusIdx + '"]:not(:disabled)')
+          || document.querySelector('#stepsList textarea[data-step-i="' + focusIdx + '"]');
+        if (moved) moved.focus();
+      }
+      return;
     }
     if (btn.dataset.pocDel !== undefined) { state.pocs.splice(Number(btn.dataset.pocDel), 1); renderPocsEditor(); renderPreviewAndLinter(); return; }
     if (btn.dataset.tlDel !== undefined) { state.timeline.splice(Number(btn.dataset.tlDel), 1); renderTimelineEditor(); renderPreviewAndLinter(); return; }
     if (btn.dataset.evAct) {
       const i = Number(btn.dataset.i);
       if (btn.dataset.evAct === 'del') { state.evidence.splice(i, 1); renderEvidenceEditor(); renderPreviewAndLinter(); }
-      else if (btn.dataset.evAct === 'redact') openRedactor(i);
+      else if (btn.dataset.evAct === 'redact') openRedactor(i, btn);
     }
   });
 
@@ -736,6 +902,7 @@ const STUDIO_APP_JS = `
   $('#btnClearAccent').addEventListener('click', () => {
     profile.customAccent = '';
     $('#p_customAccentHex').value = '';
+    $('#p_customAccentPick').value = resolveThemeVars(profile, state.vector, 'dark').acc;
     renderPreviewAndLinter();
     toast('Restored palette vector accents');
   });
@@ -748,9 +915,14 @@ const STUDIO_APP_JS = `
     const f = e.target.files?.[0];
     if (!f) return;
     const r = new FileReader();
+    r.onerror = () => toast('Failed to read profile JSON');
     r.onload = () => {
       try {
-        profile = normalizeProfile(JSON.parse(r.result));
+        const parsed = JSON.parse(r.result);
+        const check = validateProfile(parsed);
+        if (!check.valid) throw new Error(check.errors[0]);
+        profile = normalizeProfile(parsed);
+        lastReportPrefix = (profile.reportPrefix || 'BRS').replace(/[^A-Za-z0-9_-]/g, '') || 'BRS';
         renderAll();
         toast('Imported profile: ' + profile.name);
       } catch (err) { toast('Invalid profile JSON: ' + err.message); }
@@ -760,24 +932,37 @@ const STUDIO_APP_JS = `
   });
   $('#btnResetProfile').addEventListener('click', () => {
     profile = normalizeProfile(DEFAULT_PROFILE);
+    lastReportPrefix = 'BRS';
     renderAll();
     toast('Reset researcher branding profile to defaults');
   });
 
-  // Evidence Dropzone & Clipboard Paste
+  // Accessible Evidence Dropzone & Smart Clipboard Paste
   const dz = $('#evDropzone'), fi = $('#evFileInput');
   dz.addEventListener('click', () => fi.click());
+  dz.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fi.click(); }
+  });
   fi.addEventListener('change', () => { Array.from(fi.files || []).forEach(addImageFile); fi.value = ''; });
   dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
   dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
-  dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('drag'); Array.from(e.dataTransfer.files || []).forEach(addImageFile); });
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('drag');
+    Array.from(e.dataTransfer.files || []).forEach(addImageFile);
+  });
   window.addEventListener('paste', e => {
-    for (const it of Array.from(e.clipboardData?.items || [])) {
-      if (it.type && it.type.startsWith('image/')) addImageFile(it.getAsFile());
+    if ($('#redactModal').classList.contains('open')) return;
+    const active = document.activeElement;
+    const inTextField = active && (active.tagName === 'TEXTAREA' || (active.tagName === 'INPUT' && active.type === 'text'));
+    if (inTextField && e.clipboardData?.getData('text/plain')) return;
+    const imgItems = Array.from(e.clipboardData?.items || []).filter(it => it.type && it.type.startsWith('image/'));
+    if (imgItems.length) {
+      e.preventDefault();
+      imgItems.forEach(it => addImageFile(it.getAsFile()));
     }
   });
 
-  // Exports (with non-blocking secret-leak warning guardrail)
+  // Exports (with non-blocking secret-leak warning guardrail + clean PDF filename title)
   function warnIfSecretsPresent(okMsg) {
     const lint = lintReport(state, state.programId);
     if (lint.errCount > 0) {
@@ -789,6 +974,11 @@ const STUDIO_APP_JS = `
   $('#btnPrintPdf').addEventListener('click', () => {
     const lint = lintReport(state, state.programId);
     if (lint.errCount > 0) toast('WARNING: ' + lint.errCount + ' secret leak risk(s) detected before print!');
+    const origTitle = document.title;
+    document.title = safeSlug();
+    const restore = () => { document.title = origTitle; };
+    window.addEventListener('afterprint', restore, { once: true });
+    setTimeout(restore, 3000);
     window.print();
   });
   $('#btnCopyMd').addEventListener('click', async () => {
@@ -819,12 +1009,14 @@ const STUDIO_APP_JS = `
     const f = e.target.files?.[0];
     if (!f) return;
     const r = new FileReader();
+    r.onerror = () => toast('Failed to read finding JSON');
     r.onload = () => {
       try {
         const parsed = JSON.parse(r.result);
         const check = validateReport(parsed);
         if (!check.valid) throw new Error(check.errors[0]);
         state = normalizeReport(parsed);
+        $('#cvssPasteInput').value = '';
         renderAll();
         toast('Loaded finding JSON: ' + f.name);
       } catch (err) { toast('Load failed: ' + err.message); }
@@ -851,22 +1043,26 @@ const STUDIO_APP_JS = `
 function buildHtml() {
   const coreBundle = buildCoreBundle();
   const fullJs = STUDIO_APP_JS
-    .replace('__WOFF2_JSON__', JSON.stringify(WOFF2))
-    .replace('__CORE_BUNDLE__', coreBundle);
+    .replace('__WOFF2_JSON__', () => JSON.stringify(WOFF2))
+    .replace('__CORE_BUNDLE__', () => coreBundle);
 
-  // Guard against literal </script> inside bundled JS
-  if (fullJs.toLowerCase().includes('</script>')) {
-    throw new Error('Bundled Studio JS contains unsafe literal </script> sequence');
+  // Guard against any HTML5 script end-tag sequence inside bundled JS
+  if (/<\/script[\s/>]/i.test(fullJs)) {
+    throw new Error('Bundled Studio JS contains unsafe </script sequence');
   }
 
-  // Verify bundled JS syntax with `node --check`
-  const tmp = path.join(os.tmpdir(), `brs-studio-check-${Date.now()}.js`);
-  fs.writeFileSync(tmp, fullJs, 'utf8');
+  // Verify bundled JS syntax with `node --check` in private temp dir
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brs-build-'));
+  const tmpJs = path.join(tmpDir, 'studio-check.js');
+  fs.writeFileSync(tmpJs, fullJs, 'utf8');
   try {
-    execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' });
+    execFileSync(process.execPath, ['--check', tmpJs], { stdio: 'pipe' });
   } finally {
-    if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+    fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+
+  const scriptBody = `\n${fullJs}\n`;
+  const scriptSha = crypto.createHash('sha256').update(scriptBody, 'utf8').digest('base64');
 
   const groups = new Map();
   for (const p of PROGRAM_LIST) {
@@ -886,7 +1082,7 @@ function buildHtml() {
     blank: 'Blank'
   };
   const presetBtns = Object.values(PRESETS).map((p, idx) =>
-    `<button type="button" class="btn px preset-btn${idx === 0 ? ' on' : ''}" data-preset="${p.id}">${PRESET_BTN_LABELS[p.id] || p.label}</button>`
+    `<button type="button" class="btn px preset-btn${idx === 0 ? ' on' : ''}" aria-pressed="${idx === 0 ? 'true' : 'false'}" data-preset="${p.id}">${PRESET_BTN_LABELS[p.id] || p.label}</button>`
   ).join('');
 
   return `<!doctype html>
@@ -895,7 +1091,7 @@ function buildHtml() {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src 'self' data: blob:; font-src data:; style-src 'unsafe-inline'; script-src 'sha256-${scriptSha}'; connect-src 'none';">
 <link rel="icon" href="${FAV}">
 <title>Bounty Report Studio v${VERSION} // Open-Source Manual &amp; Agentic Disclosure Workbench</title>
 <style>
@@ -941,15 +1137,15 @@ ${DOSSIER_CSS}
 <div class="workspace">
   <aside class="editor-pane" aria-label="Report editor">
     <nav class="ed-tabs" role="tablist" aria-label="Editor sections">
-      <button type="button" class="ed-tab on" role="tab" aria-selected="true" aria-controls="tabDossier" data-panel="tabDossier">Dossier</button>
-      <button type="button" class="ed-tab" role="tab" aria-selected="false" aria-controls="tabCvss" data-panel="tabCvss">CVSS 3.1</button>
-      <button type="button" class="ed-tab" role="tab" aria-selected="false" aria-controls="tabGate" data-panel="tabGate">Gate (12)</button>
-      <button type="button" class="ed-tab" role="tab" aria-selected="false" aria-controls="tabBrand" data-panel="tabBrand">Brand</button>
+      <button type="button" class="ed-tab on" id="tabBtnDossier" role="tab" tabindex="0" aria-selected="true" aria-controls="tabDossier" data-panel="tabDossier">Dossier</button>
+      <button type="button" class="ed-tab" id="tabBtnCvss" role="tab" tabindex="-1" aria-selected="false" aria-controls="tabCvss" data-panel="tabCvss">CVSS 3.1</button>
+      <button type="button" class="ed-tab" id="tabBtnGate" role="tab" tabindex="-1" aria-selected="false" aria-controls="tabGate" data-panel="tabGate">Gate (12/16)</button>
+      <button type="button" class="ed-tab" id="tabBtnBrand" role="tab" tabindex="-1" aria-selected="false" aria-controls="tabBrand" data-panel="tabBrand">Brand</button>
     </nav>
 
     <div class="ed-scroll">
       <!-- TAB 1: DOSSIER -->
-      <div class="ed-panel on" id="tabDossier" role="tabpanel">
+      <div class="ed-panel on" id="tabDossier" role="tabpanel" aria-labelledby="tabBtnDossier">
         <div class="grp">
           <div class="grp-h"><span class="grp-title">Target &amp; Scope Ledger</span><span class="grp-hint">Header metadata</span></div>
           <div class="row2">
@@ -1014,9 +1210,9 @@ ${DOSSIER_CSS}
             <button type="button" class="btn sm primary" id="btnAddPoc">+ PoC Block</button>
           </div>
           <div id="pocsList"></div>
-          <div class="dropzone" id="evDropzone">
+          <div class="dropzone" id="evDropzone" role="button" tabindex="0">
             Drop screenshots here, click to browse, or press <b>Ctrl+V</b> to paste.<br>
-            <span class="grp-hint">Click "Redact" on any exhibit to permanently burn obsidian masks over sensitive pixels.</span>
+            <span class="grp-hint">Images are rasterized locally (EXIF stripped). Click "Redact" to permanently burn obsidian masks.</span>
             <input type="file" id="evFileInput" aria-label="Upload visual evidence images" accept="image/*" multiple hidden>
           </div>
           <div id="evidenceList"></div>
@@ -1045,7 +1241,7 @@ ${DOSSIER_CSS}
       </div>
 
       <!-- TAB 2: CVSS 3.1 -->
-      <div class="ed-panel" id="tabCvss" role="tabpanel">
+      <div class="ed-panel" id="tabCvss" role="tabpanel" aria-labelledby="tabBtnCvss">
         <div class="cvss-hero">
           <div>
             <div class="grp-title" id="cvssTierBadge">HIGH</div>
@@ -1056,8 +1252,8 @@ ${DOSSIER_CSS}
         <div class="cvss-vec-out" id="cvssVecString">CVSS:3.1/...</div>
         <div class="grp">
           <div class="grp-h"><span class="grp-title">Quick-Paste Vector Parser</span><span class="grp-hint">FIRST.org v3.1</span></div>
-          <div style="display:flex;gap:6px">
-            <input type="text" id="cvssPasteInput" aria-label="Paste CVSS v3.1 vector string" placeholder="CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N" style="flex:1;background:var(--input);border:1px solid #2b2b38;padding:6px 8px;font-size:10.8px">
+          <div class="paste-row">
+            <input type="text" id="cvssPasteInput" aria-label="Paste CVSS v3.1 vector string" placeholder="CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N">
             <button type="button" class="btn primary sm" id="btnApplyVec">Apply</button>
           </div>
         </div>
@@ -1072,7 +1268,7 @@ ${DOSSIER_CSS}
       </div>
 
       <!-- TAB 3: PROGRAM-AWARE TRIAGE GATE -->
-      <div class="ed-panel" id="tabGate" role="tabpanel">
+      <div class="ed-panel" id="tabGate" role="tabpanel" aria-labelledby="tabBtnGate">
         <div class="grp">
           <div class="grp-h">
             <span class="grp-title">Secret &amp; Triage Linter</span>
@@ -1093,7 +1289,7 @@ ${DOSSIER_CSS}
       </div>
 
       <!-- TAB 4: BRAND & THEME CUSTOMIZATION -->
-      <div class="ed-panel" id="tabBrand" role="tabpanel">
+      <div class="ed-panel" id="tabBrand" role="tabpanel" aria-labelledby="tabBtnBrand">
         <div class="grp">
           <div class="grp-h">
             <span class="grp-title">Researcher / Team Identity</span>
@@ -1123,7 +1319,7 @@ ${DOSSIER_CSS}
         <div class="grp">
           <div class="grp-h"><span class="grp-title">Avatar / Team Logo</span><span class="grp-hint">Embedded locally</span></div>
           <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
-            <img id="avatarPreviewThumb" src="" alt="Avatar preview" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1px solid var(--acc-dim);background:#000">
+            <img id="avatarPreviewThumb" src="${BUILTIN_AVATARS.prism_glider}" alt="Avatar preview" style="width:48px;height:48px;border-radius:50%;object-fit:cover;border:1px solid var(--acc-dim);background:#000">
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               <button type="button" class="btn sm primary" id="btnUploadAvatar">Upload Custom Image</button>
               <button type="button" class="btn sm" id="btnClearAvatar">Use SVG Mark</button>
@@ -1165,7 +1361,7 @@ ${DOSSIER_CSS}
           <div class="fld">
             <label for="p_customAccentHex">Custom Accent Override (Optional #RRGGBB)</label>
             <div class="color-row">
-              <input type="color" id="p_customAccentPick" aria-label="Custom accent color picker" value="#c260ff">
+              <input type="color" id="p_customAccentPick" aria-label="Custom accent color picker" value="#fcbc4e">
               <input type="text" id="p_customAccentHex" placeholder="Leave blank for vector-adaptive palette">
               <button type="button" class="btn sm" id="btnClearAccent">Reset</button>
             </div>
@@ -1203,8 +1399,8 @@ ${DOSSIER_CSS}
     <div class="modal-f">
       <span>Click and drag over tokens, cookies, emails, or victim IDs to mask pixels permanently.</span>
       <div style="display:flex;gap:8px">
-        <button type="button" class="btn" id="btnRedactUndo">Undo Box</button>
-        <button type="button" class="btn primary" id="btnRedactApply">Burn Redaction &amp; Save</button>
+        <button type="button" class="btn" id="btnRedactUndo" disabled>Undo Box</button>
+        <button type="button" class="btn primary" id="btnRedactApply" disabled>Burn Redaction &amp; Save</button>
       </div>
     </div>
   </div>
@@ -1212,9 +1408,7 @@ ${DOSSIER_CSS}
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script>
-${fullJs}
-</script>
+<script>${scriptBody}</script>
 </body>
 </html>`;
 }
@@ -1227,11 +1421,15 @@ function buildTemplates() {
     ['02-ai-agentic-vrp.md', 'ai_agentic', 'google_ai_vrp'],
     ['03-binary-re-hardware.md', 're_binary', 'google_vrp'],
     ['04-crypto-zkp-web3.md', 'crypto_zkp', 'immunefi'],
-    ['05-mobile-app.md', 'mobile_app', 'apple_bounty']
+    ['05-mobile-app.md', 'mobile_app', 'google_vrp']
   ];
   for (const [fname, presetId, progId] of map) {
     const rep = createReportFromPreset(presetId, progId, DEFAULT_PROFILE);
     rep.dateUtc = 'YYYY-MM-DD';
+    rep.timeline = rep.timeline.map(row => ({
+      date: row.date.replace(/^\d{4}-\d{2}-\d{2}/, 'YYYY-MM-DD'),
+      event: row.event
+    }));
     const md = renderMarkdown(rep, DEFAULT_PROFILE, progId);
     fs.writeFileSync(path.join(tplDir, fname), md, 'utf8');
   }

@@ -1,6 +1,6 @@
 /**
  * Official FIRST.org CVSS v3.1 Base Score Calculator, Appendix A Roundup,
- * Vector Parser, and Cross-Platform Severity Mapper.
+ * Linear-Time Vector Parser, and Cross-Platform Severity Mapper.
  * Zero external dependencies. Safe for Browser, Node CLI, and MCP Server.
  */
 
@@ -15,9 +15,27 @@ export const CVSS31_DEF = [
   { key: 'A',  name: 'Availability',        opts: [['N', 'None'], ['L', 'Low'], ['H', 'High']] }
 ];
 
-const VALID_MAP = Object.fromEntries(
-  CVSS31_DEF.map(m => [m.key, new Set(m.opts.map(o => o[0]))])
+const VALID_MAP = Object.assign(
+  Object.create(null),
+  Object.fromEntries(CVSS31_DEF.map(m => [m.key, new Set(m.opts.map(o => o[0]))]))
 );
+
+const OPTIONAL_METRICS = Object.assign(Object.create(null), {
+  E:   new Set(['X', 'U', 'P', 'F', 'H']),
+  RL:  new Set(['X', 'O', 'T', 'W', 'U']),
+  RC:  new Set(['X', 'U', 'R', 'C']),
+  CR:  new Set(['X', 'L', 'M', 'H']),
+  IR:  new Set(['X', 'L', 'M', 'H']),
+  AR:  new Set(['X', 'L', 'M', 'H']),
+  MAV: new Set(['X', 'N', 'A', 'L', 'P']),
+  MAC: new Set(['X', 'L', 'H']),
+  MPR: new Set(['X', 'N', 'L', 'H']),
+  MUI: new Set(['X', 'N', 'R']),
+  MS:  new Set(['X', 'U', 'C']),
+  MC:  new Set(['X', 'N', 'L', 'H']),
+  MI:  new Set(['X', 'N', 'L', 'H']),
+  MA:  new Set(['X', 'N', 'L', 'H'])
+});
 
 /**
  * FIRST.org CVSS v3.1 Appendix A integer-based Roundup to avoid IEEE-754 drift.
@@ -28,56 +46,49 @@ export function roundup31(input) {
   return (Math.floor(intInput / 10000) + 1) / 10.0;
 }
 
-const OPTIONAL_METRICS = {
-  E: new Set(['X', 'U', 'P', 'F', 'H']),
-  RL: new Set(['X', 'O', 'T', 'W', 'U']),
-  RC: new Set(['X', 'U', 'R', 'C']),
-  CR: new Set(['X', 'L', 'M', 'H']),
-  IR: new Set(['X', 'L', 'M', 'H']),
-  AR: new Set(['X', 'L', 'M', 'H']),
-  MAV: new Set(['X', 'N', 'A', 'L', 'P']),
-  MAC: new Set(['X', 'L', 'H']),
-  MPR: new Set(['X', 'N', 'L', 'H']),
-  MUI: new Set(['X', 'N', 'R']),
-  MS: new Set(['X', 'U', 'C']),
-  MC: new Set(['X', 'N', 'L', 'H']),
-  MI: new Set(['X', 'N', 'L', 'H']),
-  MA: new Set(['X', 'N', 'L', 'H'])
-};
-
 /**
- * Parse a CVSS:3.1/... vector string into a base metrics object.
- * Explicitly rejects non-3.x prefixes, unknown metric keys, and duplicates.
+ * Linear-time CVSS v3.1 vector parser (ReDoS-free).
+ * Rejects non-3.1 prefixes, empty // segments, unknown metric keys, and duplicates.
  * Returns null if invalid.
  */
 export function parseVector31(vectorStr) {
-  if (typeof vectorStr !== 'string') return null;
+  if (typeof vectorStr !== 'string' || vectorStr.length > 512) return null;
   const trimmed = vectorStr.trim();
-  if (/^CVSS:/i.test(trimmed) && !/^CVSS:3\.[01]\//i.test(trimmed)) return null;
-  const clean = trimmed.replace(/^CVSS:3\.[01]\//i, '').replace(/\/+$/, '');
+  if (!trimmed) return null;
+  if (/^CVSS:/i.test(trimmed) && !/^CVSS:3\.1\//i.test(trimmed)) return null;
+
+  let clean = trimmed.replace(/^CVSS:3\.1\//i, '');
+  if (clean.endsWith('/')) clean = clean.slice(0, -1);
+  if (!clean) return null;
+
   const parts = clean.split('/');
-  const out = {};
+  const out = Object.create(null);
   const seenOpt = new Set();
+
   for (const part of parts) {
-    if (!part) continue;
-    const segs = part.split(':');
-    if (segs.length !== 2) return null;
-    const K = segs[0].toUpperCase();
-    const V = segs[1].toUpperCase();
-    if (VALID_MAP[K]) {
-      if (!VALID_MAP[K].has(V) || out[K]) return null;
+    if (!part) return null; // Reject empty // segments
+    const colon = part.indexOf(':');
+    if (colon <= 0 || colon !== part.lastIndexOf(':')) return null;
+    const K = part.slice(0, colon).toUpperCase();
+    const V = part.slice(colon + 1).toUpperCase();
+    if (Object.hasOwn(VALID_MAP, K)) {
+      if (!VALID_MAP[K].has(V) || Object.hasOwn(out, K)) return null;
       out[K] = V;
-    } else if (OPTIONAL_METRICS[K]) {
+    } else if (Object.hasOwn(OPTIONAL_METRICS, K)) {
       if (!OPTIONAL_METRICS[K].has(V) || seenOpt.has(K)) return null;
       seenOpt.add(K);
     } else {
       return null;
     }
   }
+
   for (const m of CVSS31_DEF) {
-    if (!out[m.key]) return null;
+    if (!Object.hasOwn(out, m.key)) return null;
   }
-  return out;
+  return {
+    AV: out.AV, AC: out.AC, PR: out.PR, UI: out.UI,
+    S: out.S, C: out.C, I: out.I, A: out.A
+  };
 }
 
 /**
@@ -87,13 +98,20 @@ export function calculateCVSS31(metricsOrVector) {
   const raw = typeof metricsOrVector === 'string'
     ? parseVector31(metricsOrVector)
     : metricsOrVector;
-  if (!raw || typeof raw !== 'object') {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
     throw new Error('Invalid CVSS v3.1 metrics or vector string');
   }
+
   const c = {};
   for (const m of CVSS31_DEF) {
-    const val = raw[m.key] ?? raw[m.key.toLowerCase()];
+    const val = Object.hasOwn(raw, m.key)
+      ? raw[m.key]
+      : (Object.hasOwn(raw, m.key.toLowerCase()) ? raw[m.key.toLowerCase()] : undefined);
     c[m.key] = typeof val === 'string' ? val.trim().toUpperCase() : undefined;
+  }
+
+  if (c.S !== 'U' && c.S !== 'C') {
+    throw new Error('Missing or out-of-range CVSS v3.1 Scope (S) metric value');
   }
 
   const avW = { N: 0.85, A: 0.62, L: 0.55, P: 0.20 }[c.AV];
@@ -124,10 +142,10 @@ export function calculateCVSS31(metricsOrVector) {
 
   let score = 0.0;
   if (impact > 0) {
-    const raw = c.S === 'U'
+    const rawScore = c.S === 'U'
       ? Math.min(impact + exploitability, 10)
       : Math.min(1.08 * (impact + exploitability), 10);
-    score = roundup31(raw);
+    score = roundup31(rawScore);
   }
 
   let tier = 'NONE';

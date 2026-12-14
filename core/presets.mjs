@@ -4,7 +4,7 @@
  * All sample presets use purely illustrative responsible-disclosure placeholders.
  */
 
-export const VERSION = '1.0.2';
+export const VERSION = '1.1.0';
 
 export const VECTORS = {
   ai:     { id: 'ai',     label: 'AI Security Research', short: '0xAI // AGENTIC',   colorDark: '#c260ff', colorLight: '#7e22ce' },
@@ -141,9 +141,9 @@ export const PRESETS = {
       'Trust Boundary Violated: Multi-tenant isolation between Organization A (low-privileged test account) and Organization B (separate test tenant owned by the researcher).\n' +
       'Prerequisites: Standard authenticated account with Member role; no administrative privileges or victim interaction required.\n' +
       'Observed Flow:\n' +
-      '  [Tenant A Session] -> GET /v2/workspaces/{tenant_b_id}/exports\n' +
-      '                     -> Middleware validates JWT only (no org bind)\n' +
-      '                     -> Storage returns signed URL for Tenant B',
+      '  [Tenant A] -> GET /v2/workspaces/{tenant_b_id}/exports\n' +
+      '             -> Middleware checks JWT only (no org bind)\n' +
+      '             -> Storage returns signed URL for Tenant B',
     provenImpact:
       'Demonstrated strictly between two researcher-owned test tenants (Tenant A and Tenant B). Using Tenant A\'s session token, the endpoint returned ' +
       'Tenant B\'s export record metadata and a valid pre-signed download link for a benign canary file created inside Tenant B.',
@@ -183,7 +183,7 @@ export const PRESETS = {
       },
       {
         label: 'Observed Server Response (Redacted Canary)',
-        lang: 'json',
+        lang: 'http',
         code:
           'HTTP/2 200 OK\nContent-Type: application/json\n\n{\n  "workspace_id": "<WORKSPACE_B_ID>",\n  "exports": [\n    {\n      "id": "exp_canary_001",\n      "status": "ready",\n      "download_url": "https://storage.example.com/exports/<REDACTED_SIGNED_URL>"\n    }\n  ]\n}'
       }
@@ -534,13 +534,13 @@ export const PRESETS = {
 
   mobile_app: {
     id: 'mobile_app',
-    label: 'Mobile (iOS / Android)',
-    defaultProgram: 'apple_bounty',
+    label: 'Mobile (Android / iOS)',
+    defaultProgram: 'google_vrp',
     vector: 'offsec',
     reportId: 'BRS-2026-MOB1',
-    program: '[Mobile App Program / Apple / Android VRP]',
+    program: '[Mobile App Program / Android VRP]',
     asset: 'com.example.wallet (Deep Link Handler / Exported WebView Activity)',
-    version: 'App v5.12.0 (Android 15 / iOS 18.x Build)',
+    version: 'App v5.12.0 (Android 15 Build)',
     cwe: 'CWE-926 / CWE-749: Improper Export of Mobile Component Leading to Privileged Bridge Exposure',
     reproRate: '100% deterministic on stock unrooted test device',
     blastRadius: 'Authenticated Mobile Session & Local Keystore Bridge',
@@ -552,9 +552,9 @@ export const PRESETS = {
       'Trust Boundary Violated: Untrusted external browser/intent origin crosses into the authenticated native WebView bridge context.\n' +
       'Prerequisites: Stock unrooted device; victim taps a crafted deep link or webpage link.\n' +
       'Observed Flow:\n' +
-      '  [External Link] -> app://open?target_url=https://evil-example.com\n' +
-      '                  -> endsWith("example.com") check passes\n' +
-      '                  -> WebView loads untrusted origin with NativeBridge',
+      '  [Link] -> exampleapp://open?target_url=https://canary-example.com\n' +
+      '         -> endsWith("example.com") host check passes\n' +
+      '         -> WebView loads untrusted origin with NativeBridge',
     provenImpact:
       'Verified on a researcher-owned test device logged into a test account. Launching the crafted intent loaded a benign local test HTML page ' +
       'which successfully read the non-sensitive test user profile object exposed by window.NativeAuthBridge.getAccountMetadata().',
@@ -590,7 +590,7 @@ export const PRESETS = {
       }
     ],
     remediationImmediate:
-      'Enforce strict HTTPS scheme and exact allowlisted hostname matching (host == "app.example.com" || host.endsWith(".example.com")) before attaching any JavaScript bridge.',
+      'Enforce strict HTTPS scheme and exact allowlisted hostname matching (host == "example.com" || host.endsWith(".example.com")) before attaching any JavaScript bridge.',
     remediationDiff:
       '--- a/app/src/main/java/com/example/DeepLinkRouter.kt\n' +
       '+++ b/app/src/main/java/com/example/DeepLinkRouter.kt\n' +
@@ -666,11 +666,19 @@ export const PRESETS = {
 };
 
 export function createReportFromPreset(presetId = 'web_api', programOverride = null, profile = DEFAULT_PROFILE) {
-  const src = PRESETS[presetId] || PRESETS.web_api;
+  const src = (typeof presetId === 'string' && Object.hasOwn(PRESETS, presetId))
+    ? PRESETS[presetId]
+    : PRESETS.web_api;
   const copy = JSON.parse(JSON.stringify(src));
-  const prefix = (profile?.reportPrefix || 'BRS').replace(/[^A-Za-z0-9_-]/g, '') || 'BRS';
-  copy.presetId = copy.id;
-  copy.programId = programOverride || copy.defaultProgram || 'hackerone';
+  const rawPrefix = typeof profile?.reportPrefix === 'string' ? profile.reportPrefix : 'BRS';
+  const prefix = rawPrefix.replace(/[^A-Za-z0-9_-]/g, '') || 'BRS';
+  const defaultProg = copy.defaultProgram || 'hackerone';
+  const resolvedPresetId = copy.id;
+  delete copy.id;
+  delete copy.label;
+  delete copy.defaultProgram;
+  copy.presetId = resolvedPresetId;
+  copy.programId = programOverride || defaultProg;
   copy.dateUtc = new Date().toISOString().slice(0, 10);
   if (copy.reportId && copy.reportId.startsWith('BRS-')) {
     copy.reportId = prefix + copy.reportId.slice(3);

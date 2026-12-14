@@ -1,10 +1,7 @@
 {
-  "id": "web_api",
-  "label": "Web / API / Cloud",
-  "defaultProgram": "hackerone",
   "vector": "offsec",
   "reportId": "BRS-2026-001",
-  "program": "[Program / Vendor Name]",
+  "program": "Example Cloud Security Program",
   "asset": "https://api.example.com/v2/workspaces/{workspace_id}/exports",
   "version": "Production (Observed API v2.4)",
   "cwe": "CWE-639: Authorization Bypass Through User-Controlled Key (BOLA / IDOR)",
@@ -12,7 +9,7 @@
   "blastRadius": "Cross-Tenant Production Data",
   "title": "Cross-Tenant Authorization Bypass in /v2/workspaces/{id}/exports Exposes Other Organizations' Export Archives",
   "tldr": "The workspace export status endpoint at /v2/workspaces/{workspace_id}/exports verifies that the caller holds a valid authenticated session, but fails to verify membership in the referenced workspace_id. Any low-privileged authenticated user can supply another organization's workspace identifier to retrieve export metadata and pre-signed download links belonging to unrelated tenants.",
-  "boundary": "Trust Boundary Violated: Multi-tenant isolation between Organization A (low-privileged test account) and Organization B (separate test tenant owned by the researcher).\nPrerequisites: Standard authenticated account with Member role; no administrative privileges or victim interaction required.\nObserved Flow:\n  [Tenant A Session] -> GET /v2/workspaces/{tenant_b_id}/exports\n                     -> Middleware validates JWT only (no org bind)\n                     -> Storage returns signed URL for Tenant B",
+  "boundary": "Trust Boundary Violated: Multi-tenant isolation between Organization A (low-privileged test account) and Organization B (separate test tenant owned by the researcher).\nPrerequisites: Standard authenticated account with Member role; no administrative privileges or victim interaction required.\nObserved Flow:\n  [Tenant A] -> GET /v2/workspaces/{tenant_b_id}/exports\n             -> Middleware checks JWT only (no org bind)\n             -> Storage returns signed URL for Tenant B",
   "provenImpact": "Demonstrated strictly between two researcher-owned test tenants (Tenant A and Tenant B). Using Tenant A's session token, the endpoint returned Tenant B's export record metadata and a valid pre-signed download link for a benign canary file created inside Tenant B.",
   "businessImpact": "Confidentiality: High. Cross-tenant disclosure of workspace exports, which in production contain customer records, audit logs, and billing reports across organizations.\nIntegrity / Availability: None observed on this read-only endpoint.\nCompliance & Trust: Direct multi-tenant boundary breach affecting customer isolation guarantees.",
   "rootCause": "The route handler extracts workspace_id from the URL path and queries the exports repository directly without scoping the lookup to req.auth.orgId or invoking the workspace membership policy guard applied to sibling routes.",
@@ -32,7 +29,7 @@
     },
     {
       "label": "Observed Server Response (Redacted Canary)",
-      "lang": "json",
+      "lang": "http",
       "code": "HTTP/2 200 OK\nContent-Type: application/json\n\n{\n  \"workspace_id\": \"<WORKSPACE_B_ID>\",\n  \"exports\": [\n    {\n      \"id\": \"exp_canary_001\",\n      \"status\": \"ready\",\n      \"download_url\": \"https://storage.example.com/exports/<REDACTED_SIGNED_URL>\"\n    }\n  ]\n}"
     }
   ],
@@ -76,7 +73,7 @@
   ],
   "presetId": "web_api",
   "programId": "hackerone",
-  "dateUtc": "2026-12-14",
+  "dateUtc": "2026-01-15",
   "evidence": [],
   "attest": {
     "scope": true,
@@ -97,9 +94,9 @@
     true,
     true,
     true,
-    false,
-    false,
-    false,
-    false
+    true,
+    true,
+    true,
+    true
   ]
 }

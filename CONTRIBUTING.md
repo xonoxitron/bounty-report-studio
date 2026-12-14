@@ -16,7 +16,7 @@ npm test
 ## Adding a New Bug Bounty Program Adapter
 1. Add the program definition in `core/programs.mjs` (severity scale, payout multipliers, rejection traps, Markdown metadata rows, and optional `extraLint` checks).
 2. Add the program ID to `schema/report.schema.json` (`programId.enum`).
-3. Update `docs/PROGRAMS_MATRIX.md`, run `npm run build && npm test`, and open a Pull Request.
+3. Update `docs/PROGRAMS_MATRIX.md`, `README.md` (supported program count/list), and the expected program count in `tests/test.mjs`, then run `npm run build && npm test` and open a Pull Request.
 
 ## Safety & Privacy Rules
 - Keep zero external runtime dependencies and preserve strict offline CSP (`connect-src 'none'`).

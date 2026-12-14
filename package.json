@@ -1,6 +1,6 @@
 {
   "name": "bounty-report-studio",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Zero-dependency, offline-first, customizable Bug Bounty & Vulnerability Disclosure Report Studio with 12-program adapters, FIRST.org CVSS v3.1 engine, burn-in screenshot redaction, CLI, and native MCP server for manual and agentic workflows.",
   "type": "module",
   "license": "MIT",
@@ -33,6 +33,14 @@
   "engines": {
     "node": ">=18.0.0"
   },
+  "exports": {
+    "./core/cvss31": "./core/cvss31.mjs",
+    "./core/programs": "./core/programs.mjs",
+    "./core/presets": "./core/presets.mjs",
+    "./core/linter": "./core/linter.mjs",
+    "./core/validate": "./core/validate.mjs",
+    "./core/renderers": "./core/renderers.mjs"
+  },
   "bin": {
     "bounty-studio": "./cli/bounty-studio.mjs",
     "bounty-studio-mcp": "./mcp/server.mjs"
@@ -42,11 +50,15 @@
     "LICENSE",
     "OFL-DotGothic16.txt",
     "README.md",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "assets/",
     "core/",
     "cli/",
     "mcp/",
     "schema/",
-    "studio/",
+    "studio/dotgothic16.woff2.b64",
+    "studio/favicon.datauri.txt",
     "dist/",
     "templates/",
     "agent-skills/",
@@ -56,6 +68,7 @@
     "build": "node studio/build.mjs",
     "test": "node --test tests/test.mjs",
     "serve": "node cli/bounty-studio.mjs serve",
-    "mcp": "node mcp/server.mjs"
+    "mcp": "node mcp/server.mjs",
+    "prepublishOnly": "npm run build && npm test"
   }
 }

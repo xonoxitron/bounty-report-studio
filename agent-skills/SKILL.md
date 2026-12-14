@@ -20,5 +20,5 @@ Use this skill whenever transforming raw vulnerability research notes, HTTP trac
 4. **Verify Exact CVSS Math:** Call `calculate_cvss31` to confirm score, tier, and platform alignment (Bugcrowd VRT / MSRC / Intigriti).
 5. **Run Strict Triage Gate:** Call `lint_report` (or `bounty-studio lint --strict`). Fix every blocker (`errCount === 0`) and program-specific advisory before rendering.
 6. **Render Final Deliverables:**
-   - Platform-native Markdown: `render_markdown` or `bounty-studio render --format md --program <id>`
-   - Styled offline HTML / PDF Dossier: `render_html_dossier` or `bounty-studio render --format html|pdf --theme dark|light --profile <profile.json>`
+   - Platform-native Markdown: `render_markdown` or `bounty-studio render <finding.json> --format md --program <id> -o <report.md>`
+   - Styled offline HTML / PDF Dossier: `render_html_dossier` or `bounty-studio render <finding.json> --format html|pdf --program <id> --theme dark|light --profile <profile.json> -o <dossier.html|dossier.pdf>`

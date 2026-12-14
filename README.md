@@ -4,7 +4,7 @@
 
 Built in the minimalist **ELF64 / Visor-Prism** visual language, Bounty Report Studio transforms raw findings into executive-grade, triage-ready vulnerability dossiers across **all 12 major bug bounty platforms and flagship VRPs**, enforcing secret redaction, exact FIRST.org CVSS v3.1 math, and program-specific quality gates.
 
-[![Version](https://img.shields.io/badge/version-1.0.2-c260ff?style=flat-square)](./VERSION)
+[![Version](https://img.shields.io/badge/version-1.1.0-c260ff?style=flat-square)](./VERSION)
 [![License: MIT](https://img.shields.io/badge/license-MIT-44f292?style=flat-square)](./LICENSE)
 [![Dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-48d8fc?style=flat-square)](./package.json)
 [![Node >= 18](https://img.shields.io/badge/node-%3E%3D18-fcbc4e?style=flat-square)](./package.json)
@@ -24,7 +24,7 @@ Built in the minimalist **ELF64 / Visor-Prism** visual language, Bounty Report S
 
 Finding a critical vulnerability is half the battle; **how you package and prove it dictates whether it gets triaged in 10 minutes at top bracket or downgraded to Medium/Informative.**
 
-- **Single-File Offline Web Studio** (`dist/bounty-report-studio.html`, ~178 KB): Double-click via `file://` or serve locally. Strict `Content-Security-Policy: connect-src 'none'` guarantees your undisclosed 0-days never touch a third-party server.
+- **Single-File Offline Web Studio** (`dist/bounty-report-studio.html`, ~200 KB): Double-click via `file://` or serve locally. Enforces strict build-time SHA-256 `script-src` and `connect-src 'none'` CSP so undisclosed findings never leave your machine.
 - **12 Top Bug Bounty Program Adapters:** Tailor Markdown structure, severity mapping, and automated lint rules for **HackerOne, Bugcrowd (VRT), Intigriti, YesWeHack, Google VRP, Google AI VRP, OpenAI Safety & Security Bug Bounty, Anthropic VRP, Microsoft MSRC, Apple Security Bounty, Immunefi, and ZDI / GitHub Security Advisory**.
 - **6 Clean Domain Presets:** Web/API/Cloud, AI/Agentic VRP, Binary/RE/Hardware, Cryptography/ZKP/Web3, Mobile (iOS/Android), and Blank Skeleton.
 - **Official FIRST.org CVSS v3.1 Engine:** Spec-compliant Appendix A integer `Roundup`, instant vector paste parser, per-metric factual justification table, Bugcrowd VRT (`P1`-`P5`), MSRC, and Intigriti mappings, plus optional CVSS v4.0 reference pill.
@@ -61,7 +61,7 @@ flowchart LR
 Open [`dist/bounty-report-studio.html`](./dist/bounty-report-studio.html) directly in any modern browser, or launch the local no-cache server:
 
 ```bash
-git clone git@github.com:xonoxitron/bounty-report-studio.git
+git clone https://github.com/xonoxitron/bounty-report-studio.git
 cd bounty-report-studio
 npm run serve
 # -> http://127.0.0.1:4180/

@@ -9,14 +9,14 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { calculateCVSS31 } from '../core/cvss31.mjs';
 import { PROGRAM_LIST, PROGRAMS, getProgram } from '../core/programs.mjs';
 import { DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
 import { renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
-import { normalizeProfile, validateReport } from '../core/validate.mjs';
+import { normalizeProfile, validateProfile, validateReport } from '../core/validate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -29,52 +29,88 @@ function loadWoff2() {
 const BOOLEAN_FLAGS = new Set(['json', 'strict', 'redact', 'json-report', 'help', 'version']);
 const VALUE_FLAGS = new Set(['preset', 'program', 'profile', 'format', 'theme', 'port', 'out']);
 
+function usageError(msg) {
+  const err = new Error(msg);
+  err.exitCode = 2;
+  return err;
+}
+
 function parseArgs(argv) {
   const pos = [];
-  const flags = {};
+  const flags = Object.create(null);
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
+    if (a === '--') {
+      pos.push(...argv.slice(i + 1));
+      break;
+    }
+    if (a === '-h') {
+      flags.help = true;
+      continue;
+    }
+    if (a === '-v') {
+      flags.version = true;
+      continue;
+    }
     if (a === '-o') {
-      if (i + 1 >= argv.length) throw new Error('Flag -o requires an output path.');
-      flags.out = argv[++i];
-    } else if (a.startsWith('--')) {
+      const next = argv[i + 1];
+      if (next === undefined || next === '' || next.startsWith('-')) {
+        throw usageError('Flag -o requires a non-empty output path.');
+      }
+      flags.out = next;
+      i++;
+      continue;
+    }
+    if (a.startsWith('--')) {
       const eq = a.indexOf('=');
       if (eq !== -1) {
-        flags[a.slice(2, eq)] = a.slice(eq + 1);
+        const k = a.slice(2, eq);
+        const val = a.slice(eq + 1);
+        if (BOOLEAN_FLAGS.has(k)) {
+          if (val === 'true') flags[k] = true;
+          else if (val === 'false') flags[k] = false;
+          else throw usageError(`Boolean flag --${k} expects true or false, got "${val}".`);
+        } else if (VALUE_FLAGS.has(k)) {
+          if (val === '') throw usageError(`Flag --${k} requires a non-empty value.`);
+          flags[k] = val;
+        } else {
+          throw usageError(`Unknown flag: --${k}`);
+        }
       } else {
         const k = a.slice(2);
         if (BOOLEAN_FLAGS.has(k)) {
           flags[k] = true;
         } else if (VALUE_FLAGS.has(k)) {
           const next = argv[i + 1];
-          if (next === undefined || next.startsWith('--')) {
-            throw new Error(`Flag --${k} requires a value.`);
+          if (next === undefined || next === '' || next.startsWith('-')) {
+            throw usageError(`Flag --${k} requires a value.`);
           }
           flags[k] = next;
           i++;
         } else {
-          const next = argv[i + 1];
-          if (next !== undefined && !next.startsWith('--')) {
-            flags[k] = next;
-            i++;
-          } else {
-            flags[k] = true;
-          }
+          throw usageError(`Unknown flag: --${k}`);
         }
       }
-    } else {
-      pos.push(a);
+      continue;
     }
+    if (a.startsWith('-') && a !== '-') {
+      throw usageError(`Unknown flag: ${a}`);
+    }
+    pos.push(a);
   }
-  return { cmd: pos[0] || 'help', args: pos.slice(1), flags };
+  return { cmd: pos[0] || '', args: pos.slice(1), flags };
 }
 
-function readInput(fileArg) {
+async function readInput(fileArg) {
   if (!fileArg || fileArg === '-') {
     if (process.stdin.isTTY) {
-      throw new Error('No input file specified and nothing piped on STDIN. Pass a file path or pipe JSON (e.g., cat finding.json | bounty-studio render -).');
+      throw usageError('No input file specified and nothing piped on STDIN. Pass a file path or pipe JSON (e.g., cat finding.json | bounty-studio render -).');
     }
-    return fs.readFileSync(0, 'utf8');
+    const chunks = [];
+    for await (const chunk of process.stdin) {
+      chunks.push(typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk);
+    }
+    return Buffer.concat(chunks).toString('utf8');
   }
   return fs.readFileSync(path.resolve(fileArg), 'utf8');
 }
@@ -93,6 +129,10 @@ function writeOutput(outPath, content) {
 function loadProfile(profilePath) {
   if (!profilePath) return DEFAULT_PROFILE;
   const raw = JSON.parse(fs.readFileSync(path.resolve(profilePath), 'utf8'));
+  const check = validateProfile(raw);
+  if (!check.valid) {
+    throw new Error('Invalid profile JSON:\n - ' + check.errors.join('\n - '));
+  }
   return normalizeProfile(raw);
 }
 
@@ -114,6 +154,12 @@ function findChromeBinary() {
   return null;
 }
 
+function needsNoSandbox() {
+  if (process.env.BRS_CHROME_NO_SANDBOX === '1' || process.env.CI === 'true') return true;
+  if (typeof process.getuid === 'function' && process.getuid() === 0) return true;
+  return fs.existsSync('/.dockerenv');
+}
+
 function printHelp() {
   console.log(`bounty-studio v${VERSION} - Zero-Dependency Manual & Agentic Bug Bounty Report Engine
 
@@ -121,36 +167,36 @@ USAGE:
   bounty-studio <command> [options]
 
 COMMANDS:
-  init       Generate a structured finding JSON from a domain preset
-             [--preset web_api|ai_agentic|re_binary|crypto_zkp|mobile_app|blank]
-             [--program <program_id>] [--profile <profile.json>] [-o finding.json]
+  init          Generate a structured finding JSON from a domain preset
+                [--preset web_api|ai_agentic|re_binary|crypto_zkp|mobile_app|blank]
+                [--program <program_id>] [--profile <profile.json>] [-o finding.json]
 
   profile-init  Generate a customizable researcher branding profile JSON
-             [-o profile.json]
+                [-o profile.json]
 
-  cvss       Calculate official FIRST.org CVSS v3.1 score & platform mappings
-             <CVSS:3.1/AV:.../A:...>
+  cvss          Calculate official FIRST.org CVSS v3.1 score & platform mappings
+                <CVSS:3.1/AV:.../A:...>
 
-  redact     Deterministically scrub live tokens, JWTs, API keys & cookies
-             [file|-] [--json-report] [-o output]
+  redact        Deterministically scrub live tokens, JWTs, API keys & cookies
+                [file|-] [--json-report] [-o output]
 
-  lint       Validate schema + run secret-leak, hype & program-specific triage gate
-             [file|-] [--program <id>] [--strict] [--json]
+  lint          Validate schema + run secret-leak, hype & program-specific triage gate
+                [file|-] [--program <id>] [--strict] [--json]
 
-  render     Compile finding JSON to platform Markdown, standalone HTML, or A4 PDF
-             [file|-] [--format md|html|pdf|json] [--program <id>]
-             [--theme dark|light] [--profile <profile.json>] [--redact] [-o out]
+  render        Compile finding JSON to platform Markdown, standalone HTML, or A4 PDF
+                [file|-] [--format md|html|pdf|json] [--program <id>]
+                [--theme dark|light] [--profile <profile.json>] [--redact] [-o out]
 
-  programs   List all 12 supported bug bounty platforms & VRP adapters [--json]
-  presets    List all 6 domain presets [--json]
-  schema     Print strict JSON Schema for agents [report|profile]
-  serve      Launch local zero-telemetry Web Studio server [--port 4180]
-  mcp        Start native STDIO MCP server (for Claude Code / Cursor / Agents)
-  version    Print version
+  programs      List all 12 supported bug bounty platforms & VRP adapters [--json]
+  presets       List all 6 domain presets [--json]
+  schema        Print strict JSON Schema for agents [report|profile]
+  serve         Launch local zero-telemetry Web Studio server [--port 4180]
+  mcp           Start native STDIO MCP server (for Claude Code / Cursor / Agents)
+  version       Print version (-v / --version)
 
 EXAMPLES:
   bounty-studio init --preset ai_agentic --program google_ai_vrp -o finding.json
-  bounty-studio lint finding.json --strict
+  bounty-studio lint --strict finding.json
   cat finding.json | bounty-studio render --program hackerone --format md -o report.md
   bounty-studio render finding.json --format html --theme dark --profile my.json -o report.html
 `);
@@ -159,12 +205,12 @@ EXAMPLES:
 async function main() {
   const { cmd, args, flags } = parseArgs(process.argv.slice(2));
 
-  if (cmd === 'help' || cmd === '--help' || cmd === '-h' || flags.help) {
-    printHelp();
+  if (flags.version || cmd === 'version') {
+    console.log(VERSION);
     return;
   }
-  if (cmd === 'version' || cmd === '--version' || cmd === '-v') {
-    console.log(VERSION);
+  if (!cmd || cmd === 'help' || flags.help) {
+    printHelp();
     return;
   }
 
@@ -196,6 +242,9 @@ async function main() {
 
   if (cmd === 'schema') {
     const which = (args[0] || 'report').toLowerCase();
+    if (which !== 'report' && which !== 'profile') {
+      throw usageError(`Unknown schema "${args[0]}". Expected "report" or "profile".`);
+    }
     const fname = which === 'profile' ? 'profile.schema.json' : 'report.schema.json';
     process.stdout.write(fs.readFileSync(path.join(ROOT, 'schema', fname), 'utf8'));
     return;
@@ -208,13 +257,11 @@ async function main() {
 
   if (cmd === 'init') {
     const presetId = flags.preset || 'web_api';
-    if (!PRESETS[presetId]) {
-      console.error(`Unknown preset "${presetId}". Valid presets: ${Object.keys(PRESETS).join(', ')}`);
-      process.exit(2);
+    if (!Object.hasOwn(PRESETS, presetId)) {
+      throw usageError(`Unknown preset "${presetId}". Valid presets: ${Object.keys(PRESETS).join(', ')}`);
     }
-    if (flags.program && !PROGRAMS[flags.program]) {
-      console.error(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
-      process.exit(2);
+    if (flags.program && !Object.hasOwn(PROGRAMS, flags.program)) {
+      throw usageError(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
     }
     const profile = loadProfile(flags.profile);
     const report = createReportFromPreset(presetId, flags.program || null, profile);
@@ -225,17 +272,19 @@ async function main() {
   if (cmd === 'cvss') {
     const vec = args[0];
     if (!vec) {
-      console.error('Error: Provide a CVSS v3.1 vector string, e.g. CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N');
-      process.exit(2);
+      throw usageError('Provide a CVSS v3.1 vector string, e.g. CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N');
     }
     console.log(JSON.stringify(calculateCVSS31(vec), null, 2));
     return;
   }
 
   if (cmd === 'redact') {
-    const raw = readInput(args[0]);
+    const raw = await readInput(args[0]);
     if (flags['json-report']) {
       const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('--json-report expects a JSON object finding.');
+      }
       const { report, replacements } = redactReport(parsed);
       console.error(`Redacted ${replacements} sensitive pattern(s) across report JSON.`);
       writeOutput(flags.out, JSON.stringify(report, null, 2) + '\n');
@@ -248,11 +297,10 @@ async function main() {
   }
 
   if (cmd === 'lint') {
-    if (flags.program && !PROGRAMS[flags.program]) {
-      console.error(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
-      process.exit(2);
+    if (flags.program && !Object.hasOwn(PROGRAMS, flags.program)) {
+      throw usageError(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
     }
-    const report = JSON.parse(readInput(args[0]));
+    const report = JSON.parse(await readInput(args[0]));
     const schemaCheck = validateReport(report);
     const lint = lintReport(report, flags.program || null);
     const result = { schema: schemaCheck, ...lint };
@@ -272,11 +320,14 @@ async function main() {
   }
 
   if (cmd === 'render') {
-    if (flags.program && !PROGRAMS[flags.program]) {
-      console.error(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
-      process.exit(2);
+    if (flags.program && !Object.hasOwn(PROGRAMS, flags.program)) {
+      throw usageError(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
     }
-    let report = JSON.parse(readInput(args[0]));
+    const theme = flags.theme === undefined ? 'dark' : String(flags.theme).toLowerCase();
+    if (theme !== 'dark' && theme !== 'light') {
+      throw usageError(`Unknown theme "${flags.theme}". Expected "dark" or "light".`);
+    }
+    let report = JSON.parse(await readInput(args[0]));
     if (flags.redact) {
       const r = redactReport(report);
       report = r.report;
@@ -290,123 +341,149 @@ async function main() {
     const profile = loadProfile(flags.profile);
     const fmt = String(flags.format || 'md').toLowerCase();
     const progId = flags.program || report.programId;
-    const theme = flags.theme === 'light' ? 'light' : 'dark';
+    const effectiveReport = { ...report, programId: progId };
 
     if (fmt === 'md' || fmt === 'markdown') {
-      const md = renderMarkdown(report, profile, progId);
-      writeOutput(flags.out, md);
+      writeOutput(flags.out, renderMarkdown(effectiveReport, profile, progId));
       return;
     }
     if (fmt === 'json') {
-      const cv = calculateCVSS31(report.cvss);
-      const lint = lintReport(report, progId);
-      writeOutput(flags.out, JSON.stringify({ report, cvss: cv, lint, program: getProgram(progId).name }, null, 2) + '\n');
+      const cv = calculateCVSS31(effectiveReport.cvss);
+      const lint = lintReport(effectiveReport, progId);
+      writeOutput(flags.out, JSON.stringify({ report: effectiveReport, cvss: cv, lint, program: getProgram(progId).name }, null, 2) + '\n');
       return;
     }
     if (fmt === 'html') {
-      const html = renderStandaloneHtml(report, profile, { theme, woff2Base64: loadWoff2() });
-      writeOutput(flags.out, html);
+      writeOutput(flags.out, renderStandaloneHtml(effectiveReport, profile, { theme, woff2Base64: loadWoff2() }));
       return;
     }
     if (fmt === 'pdf') {
       if (!flags.out) {
-        console.error('Error: --format pdf requires -o <output.pdf>');
-        process.exit(2);
+        throw usageError('--format pdf requires -o <output.pdf>');
       }
       const chrome = findChromeBinary();
       if (!chrome) {
-        console.error('Error: No local Chrome/Chromium binary found for headless PDF export. Render --format html and print to PDF in any browser, or set CHROME_PATH.');
-        process.exit(2);
+        throw usageError('No local Chrome/Chromium binary found for headless PDF export. Render --format html and print to PDF in any browser, or set CHROME_PATH.');
       }
-      const html = renderStandaloneHtml(report, profile, { theme, woff2Base64: loadWoff2() });
-      const tmpHtml = path.join(os.tmpdir(), `brs-${Date.now()}.html`);
+      const html = renderStandaloneHtml(effectiveReport, profile, { theme, woff2Base64: loadWoff2() });
+      const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brs-'));
+      const tmpHtml = path.join(tmpDir, 'report.html');
       const absPdf = path.resolve(flags.out);
       fs.mkdirSync(path.dirname(absPdf), { recursive: true });
-      fs.writeFileSync(tmpHtml, html, 'utf8');
+      fs.writeFileSync(tmpHtml, html, { encoding: 'utf8', mode: 0o600 });
       try {
-        const res = spawnSync(chrome, [
+        const chromeArgs = [
           '--headless=new',
           '--disable-gpu',
           '--disable-dev-shm-usage',
-          '--no-sandbox',
+          ...(needsNoSandbox() ? ['--no-sandbox'] : []),
           '--no-pdf-header-footer',
           `--print-to-pdf=${absPdf}`,
-          `file://${tmpHtml}`
-        ], { encoding: 'utf8' });
-        if (res.status !== 0 || !fs.existsSync(absPdf)) {
-          console.error('Chrome PDF export failed:', res.stderr || res.stdout);
+          pathToFileURL(tmpHtml).href
+        ];
+        const res = spawnSync(chrome, chromeArgs, { encoding: 'utf8', timeout: 60000 });
+        if (res.error || res.status !== 0 || !fs.existsSync(absPdf)) {
+          console.error('Chrome PDF export failed:', res.error?.message || res.stderr || res.stdout || `exit ${res.status}`);
           process.exit(1);
         }
         console.error(`Wrote ${absPdf} (${fs.statSync(absPdf).size} bytes)`);
       } finally {
-        if (fs.existsSync(tmpHtml)) fs.unlinkSync(tmpHtml);
+        fs.rmSync(tmpDir, { recursive: true, force: true });
       }
       return;
     }
-    console.error(`Unknown format "${fmt}". Expected md, html, pdf, or json.`);
-    process.exit(2);
+    throw usageError(`Unknown format "${fmt}". Expected md, html, pdf, or json.`);
   }
 
   if (cmd === 'serve') {
-    const port = Number(flags.port || 4180);
-    if (!Number.isInteger(port) || port < 1 || port > 65535) {
-      console.error(`Invalid port: ${flags.port}`);
-      process.exit(2);
+    const port = flags.port === undefined ? 4180 : Number(flags.port);
+    if (!Number.isInteger(port) || port < 0 || port > 65535) {
+      throw usageError(`Invalid port: ${flags.port}`);
     }
     const studioFile = path.join(ROOT, 'dist', 'bounty-report-studio.html');
     if (!fs.existsSync(studioFile)) {
-      console.error('dist/bounty-report-studio.html not found. Run `npm run build` first.');
-      process.exit(1);
+      throw new Error('dist/bounty-report-studio.html not found. Run `npm run build` first.');
     }
     const server = http.createServer((req, res) => {
+      const host = String(req.headers.host || '');
+      if (host && !/^(?:127\.0\.0\.1|localhost|\[::1\])(?::\d+)?$/i.test(host)) {
+        res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Forbidden Host');
+        return;
+      }
+      if (req.method !== 'GET' && req.method !== 'HEAD') {
+        res.writeHead(405, { Allow: 'GET, HEAD', 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Method Not Allowed');
+        return;
+      }
+      const secHeaders = {
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Content-Security-Policy': "frame-ancestors 'none'",
+        'Referrer-Policy': 'no-referrer',
+        'Cross-Origin-Opener-Policy': 'same-origin',
+        'Cache-Control': 'no-store, no-cache, must-revalidate'
+      };
       const pathname = (req.url || '/').split('?')[0];
       if (pathname === '/favicon.ico') {
-        res.writeHead(204);
+        res.writeHead(204, secHeaders);
         res.end();
         return;
       }
       if (pathname === '/health') {
-        const health = JSON.stringify({ status: 'ok', version: VERSION });
-        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        const health = Buffer.from(JSON.stringify({ status: 'ok', version: VERSION }), 'utf8');
+        res.writeHead(200, { ...secHeaders, 'Content-Type': 'application/json; charset=utf-8', 'Content-Length': health.length });
         res.end(req.method === 'HEAD' ? undefined : health);
         return;
       }
       if (pathname !== '/' && pathname !== '/index.html' && pathname !== '/bounty-report-studio.html') {
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.writeHead(404, { ...secHeaders, 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Not Found');
         return;
       }
-      const body = fs.readFileSync(studioFile);
-      res.writeHead(200, {
-        'Content-Type': 'text/html; charset=utf-8',
-        'Content-Length': body.length,
-        'X-Content-Type-Options': 'nosniff',
-        'Cache-Control': 'no-store, no-cache, must-revalidate'
-      });
-      if (req.method === 'HEAD') { res.end(); return; }
-      res.end(body);
+      try {
+        const body = fs.readFileSync(studioFile);
+        res.writeHead(200, { ...secHeaders, 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': body.length });
+        res.end(req.method === 'HEAD' ? undefined : body);
+      } catch (_) {
+        res.writeHead(500, { ...secHeaders, 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Studio bundle unavailable');
+      }
     });
     server.on('error', err => {
       console.error(`Failed to start server on 127.0.0.1:${port}: ${err.message}`);
       process.exit(1);
     });
+    const shutdown = () => {
+      server.close(() => process.exit(0));
+      setTimeout(() => process.exit(0), 1500).unref();
+    };
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
     server.listen(port, '127.0.0.1', () => {
-      console.log(`Bounty Report Studio v${VERSION} running locally at http://127.0.0.1:${port}/ (100% offline, zero telemetry)`);
+      const actualPort = server.address().port;
+      console.log(`Bounty Report Studio v${VERSION} running locally at http://127.0.0.1:${actualPort}/ (100% offline, zero telemetry)`);
     });
     return;
   }
 
   if (cmd === 'mcp') {
     const child = spawn(process.execPath, [path.join(ROOT, 'mcp', 'server.mjs')], { stdio: 'inherit' });
-    child.on('exit', code => process.exit(code ?? 0));
+    const forward = sig => { if (!child.killed) child.kill(sig); };
+    process.on('SIGINT', forward);
+    process.on('SIGTERM', forward);
+    child.on('error', err => {
+      console.error('Failed to start MCP server:', err.message);
+      process.exit(1);
+    });
+    child.on('exit', (code, signal) => process.exit(signal ? 1 : (code ?? 0)));
     return;
   }
 
-  console.error(`Unknown command: ${cmd}. Run "bounty-studio help".`);
-  process.exit(2);
+  throw usageError(`Unknown command: ${cmd}. Run "bounty-studio help".`);
 }
 
 main().catch(err => {
   console.error('Error:', err.message);
-  process.exit(1);
+  process.exit(err.exitCode || 1);
 });

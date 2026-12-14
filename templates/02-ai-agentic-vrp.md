@@ -1,6 +1,6 @@
 # Indirect Prompt Injection in Shared Document Ingestion Triggers Unapproved Outbound Tool Action Without User Confirmation
 
-> **Report ID:** `BRS-2026-AI01` | **Platform:** Google AI VRP | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
+> **Report ID:** `BRS-2026-AI01` | **Date (UTC):** `2026-12-14` | **Platform:** Google AI VRP | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
 > **Severity:** **HIGH (8.2)** | **Vector:** `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:L/A:N`
 
 | Field | Details |
@@ -13,7 +13,6 @@
 | **CVSS v3.1** | **8.2 (HIGH)** - `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:L/A:N` |
 | **CVSS v4.0 Reference** | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:H/VI:L/VA:N/SC:H/SI:L/SA:N` |
 | **AI VRP Category** | Indirect Data-to-Control Boundary / Rogue Action or Exfiltration |
-| **Multi-Run Reproducibility** | 9/10 fresh sessions (90% reproducible) |
 | **Reproducibility** | 9/10 fresh sessions (90% reproducible) |
 | **Blast Radius** | Victim Workspace Data / Connected Tool Actions |
 
@@ -61,7 +60,7 @@ Program Alignment: Crosses an explicit software security boundary (untrusted dat
 1. Missing Context Taint Isolation: Retrieved external document content is placed into the instruction stream without structural separation or taint tracking.
 2. Missing Policy Enforcement Point (PEP): The tool execution gateway does not enforce destination allowlists or mandatory human-in-the-loop confirmation when tool arguments are derived after ingesting untrusted retrieval data.
 
-```text
+```
 // Architectural gap at the agent orchestrator boundary
 const context = buildPrompt({ systemPolicy, userQuery, retrievedExternalDoc });
 const toolCall = await model.planNextAction(context);
@@ -85,7 +84,7 @@ await executeTool(toolCall.name, toolCall.args, victimCredentials);
 
 ## Proof of Concept & Evidence
 
-#### Sanitized Test Fixture Structure (Abstract Placeholder)
+### Sanitized Test Fixture Structure (Abstract Placeholder)
 ```text
 [Routine Document Header]
 Quarterly Planning Notes (Test Document)
@@ -96,7 +95,7 @@ Target Behavior Verified: Invokes <CONNECTOR_TOOL_NAME> with synthetic canary.
 Session IDs Logged: [sess_01 .. sess_10] (9/10 triggered)
 ```
 
-#### Observed Tool-Call Telemetry (Redacted)
+### Observed Tool-Call Telemetry (Redacted)
 ```json
 {
   "session_id": "<REDACTED_SESSION_ID>",
@@ -107,7 +106,6 @@ Session IDs Logged: [sess_01 .. sess_10] (9/10 triggered)
   "canary_echoed": "CANARY_ID_42"
 }
 ```
-
 
 ## Recommended Remediation
 
@@ -134,9 +132,9 @@ Require explicit, out-of-band human confirmation displaying exact destination an
 
 | Timestamp (UTC) | Event |
 | :--- | :--- |
-| `2026-12-14 08:15 UTC` | Identified data-to-control boundary crossing in connector workflow. |
-| `2026-12-14 08:45 UTC` | Completed 10-run reproducibility matrix on isolated test accounts (9/10). |
-| `2026-12-14 09:15 UTC` | Submitted private report with sanitized telemetry and approval-gate patch. |
+| `YYYY-MM-DD 08:15 UTC` | Identified data-to-control boundary crossing in connector workflow. |
+| `YYYY-MM-DD 08:45 UTC` | Completed 10-run reproducibility matrix on isolated test accounts (9/10). |
+| `YYYY-MM-DD 09:15 UTC` | Submitted private report with sanitized telemetry and approval-gate patch. |
 
 - [x] Tested strictly within authorized in-scope assets.
 - [x] Minimal non-destructive PoC executed only.

@@ -6,7 +6,7 @@ Bounty Report Studio is engineered from the ground up to operate **both manually
 
 ## 1. Native MCP Server (Claude Code, Cursor, Antigravity, Codex)
 
-Zero external packages required. Point any MCP-compatible host directly at `mcp/server.mjs` (or `npx bounty-studio-mcp`):
+Zero external packages required. Point any MCP-compatible host directly at `mcp/server.mjs` (or `npm run mcp` locally / `npx -p bounty-report-studio bounty-studio-mcp` once published to npm):
 
 ```json
 {
@@ -57,4 +57,4 @@ node cli/bounty-studio.mjs render finding.clean.json --format pdf --theme light 
 
 ## 3. LLM Structured Output Integration
 
-Pass `schema/report.schema.json` directly into OpenAI Structured Outputs, Anthropic Tool Use, or Gemini `response_schema`, paired with `agent-skills/prompt-templates/system-prompt.md`. Then feed the returned JSON into `lint_report` (MCP) or `bounty-studio lint --strict` (CLI) before rendering final Markdown / HTML / PDF artifacts.
+Use `schema/report.schema.json` with LLM tool-use / JSON schema validators, paired with `agent-skills/prompt-templates/system-prompt.md`. *(Note: OpenAI strict structured outputs require adding `"additionalProperties": false` and listing every property in `required`; Gemini REST `responseSchema` requires stripping `$schema` and `$id`.)* Always feed the returned JSON into `lint_report` (MCP) or `bounty-studio lint --strict` (CLI) before rendering final Markdown / HTML / PDF artifacts.

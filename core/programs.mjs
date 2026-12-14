@@ -1,9 +1,19 @@
 /**
  * Registry of the 12 Top Bug Bounty Platforms & Flagship VRPs.
  * Encodes severity taxonomy, payout multipliers, rejection traps, and lint rules.
+ * Non-duplicate metadata rows keep rendered Markdown concise and scannable.
  */
 
-const cell = s => String(s ?? '').replace(/\r?\n/g, ' ').replace(/\|/g, '\\|').trim();
+const cell = s => String(s ?? '').replace(/[\r\n]+/g, ' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').trim();
+const str = v => (typeof v === 'string' ? v : '');
+
+function hasHalfOrHigherRepro(reproStr) {
+  const pct = /(\d+(?:\.\d+)?)\s*%/.exec(reproStr);
+  if (pct) return Number(pct[1]) >= 50;
+  const frac = /(\d+)\s*\/\s*(\d+)/.exec(reproStr);
+  if (frac && Number(frac[2]) > 0) return (Number(frac[1]) / Number(frac[2])) >= 0.5;
+  return false;
+}
 
 export const PROGRAMS = {
   hackerone: {
@@ -23,8 +33,7 @@ export const PROGRAMS = {
       'Demanding a specific bounty amount or arguing emotionally in initial submission.',
       'Unverified theoretical chains phrased with speculative language ("could potentially").'
     ],
-    markdownExtraRows: (report, cvss) => [
-      `| **Weakness (CWE)** | ${cell(report.cwe) || 'TBD'} |`,
+    markdownExtraRows: (_report, cvss) => [
       `| **HackerOne Severity Alignment** | **${cvss.tier}** (${cvss.score}) |`
     ]
   },
@@ -45,9 +54,8 @@ export const PROGRAMS = {
       'Fighting VRT default priority without demonstrating concrete escalated boundary impact.',
       'Missing prerequisite account roles or environment state causing "Unable to Reproduce".'
     ],
-    markdownExtraRows: (report, cvss) => [
-      `| **Bugcrowd VRT Alignment** | **${cvss.vrt}** |`,
-      `| **CVSS v3.1 Reference** | \`${cvss.vector}\` (${cvss.score}) |`
+    markdownExtraRows: (_report, cvss) => [
+      `| **Bugcrowd VRT Alignment** | **${cvss.vrt}** |`
     ]
   },
 
@@ -66,7 +74,7 @@ export const PROGRAMS = {
       'Testing out-of-scope subdomains or third-party SaaS assets excluded in program policy.',
       'Ambiguous reproduction instructions lacking exact headers or parameters.'
     ],
-    markdownExtraRows: (report, cvss) => [
+    markdownExtraRows: (_report, cvss) => [
       `| **Intigriti Tier Alignment** | **${cvss.intigriti}** (${cvss.score}) |`
     ]
   },
@@ -86,7 +94,7 @@ export const PROGRAMS = {
       'Submitting unchained low-impact misconfigurations or unverified theoretical issues.',
       'Including unredacted third-party personal data in screenshots or HTTP dumps.'
     ],
-    markdownExtraRows: (report, cvss) => [
+    markdownExtraRows: (_report, cvss) => [
       `| **YesWeHack Severity** | **${cvss.tier}** (${cvss.score}) |`
     ]
   },
@@ -107,16 +115,15 @@ export const PROGRAMS = {
       'Submitting unminimized crashers or bugs already fixed on Chromium/Android HEAD.',
       'Reporting non-security bugs or self-inflicted actions without a real attacker scenario.'
     ],
-    markdownExtraRows: (report) => [
-      `| **Attack Scenario / Boundary** | Verified software security boundary breach |`,
-      `| **Exact Build / HEAD Tested** | \`${cell(report.version) || 'Specify exact build/commit'}\` |`
+    markdownExtraRows: () => [
+      `| **Attack Scenario / Boundary** | Verified software security boundary breach |`
     ],
     extraLint: (report) => {
       const warns = [];
-      if (!report.version || report.version.trim().length < 4) {
+      if (str(report.version).trim().length < 4) {
         warns.push('[GOOGLE VRP] Specify exact target build, release channel, or HEAD commit hash.');
       }
-      if (!report.boundary || report.boundary.trim().length < 25) {
+      if (str(report.boundary).trim().length < 25) {
         warns.push('[GOOGLE VRP] Explicitly name the exact security boundary violated in Section 0x01.');
       }
       return warns;
@@ -140,16 +147,15 @@ export const PROGRAMS = {
       'Hallucinations or model alignment quirks that do not cross a software/tool security boundary.',
       'Flaky 1-in-20 prompt chains without reproducible deterministic triggers.'
     ],
-    markdownExtraRows: (report) => [
-      `| **AI VRP Category** | Indirect Data-to-Control Boundary / Rogue Action or Exfiltration |`,
-      `| **Multi-Run Reproducibility** | ${cell(report.reproRate) || 'Provide X/10 fresh-session rate'} |`
+    markdownExtraRows: () => [
+      `| **AI VRP Category** | Indirect Data-to-Control Boundary / Rogue Action or Exfiltration |`
     ],
     extraLint: (report) => {
       const warns = [];
-      if (!/\d+\s*\/\s*\d+|\d+\s*%/.test(report.reproRate || '')) {
+      if (!/\d+\s*\/\s*\d+|\d+\s*%/.test(str(report.reproRate))) {
         warns.push('[GOOGLE AI VRP] Quantify multi-run reproducibility (e.g., "9/10 fresh sessions (90%)").');
       }
-      if (!/approval|confirm|zero-click|unapproved|silent/i.test((report.boundary || '') + ' ' + (report.tldr || ''))) {
+      if (!/approval|confirm|zero-click|unapproved|silent/i.test(str(report.boundary) + ' ' + str(report.tldr))) {
         warns.push('[GOOGLE AI VRP] Explicitly clarify whether user confirmation / approval gates were absent or bypassed.');
       }
       return warns;
@@ -172,14 +178,17 @@ export const PROGRAMS = {
       'Model safety/content jailbreaks without concrete tool execution, exfiltration, or infrastructure impact.',
       'Reproducibility below 50% or non-reproducible one-off chat transcripts.'
     ],
-    markdownExtraRows: (report) => [
-      `| **Reproducibility Benchmark** | ${cell(report.reproRate) || 'Must meet >= 50% fresh-session threshold'} |`,
-      `| **Model / Agent Build** | \`${cell(report.version) || 'Specify model & connector build'}\` |`
+    markdownExtraRows: () => [
+      `| **OpenAI Security Track** | Agentic Tool Boundary / Infrastructure Security |`
     ],
     extraLint: (report) => {
       const warns = [];
-      if (!/\d+\s*\/\s*\d+|\d+\s*%/.test(report.reproRate || '')) {
-        warns.push('[OPENAI BOUNTY] Document explicit reproducibility rate (>= 50% required for agentic findings).');
+      const repro = str(report.reproRate);
+      if (!hasHalfOrHigherRepro(repro)) {
+        warns.push('[OPENAI BOUNTY] Document explicit reproducibility rate >= 50% (e.g., "8/10 sessions (80%)").');
+      }
+      if (str(report.version).trim().length < 4) {
+        warns.push('[OPENAI BOUNTY] Specify exact model ID, connector, or platform build tested.');
       }
       return warns;
     }
@@ -200,9 +209,8 @@ export const PROGRAMS = {
       'Generic text-only prompt jailbreaks without security-boundary compromise or unauthorized tool execution.',
       'Missing clear separation between untrusted input source and privileged tool invocation.'
     ],
-    markdownExtraRows: (report) => [
-      `| **Execution / MCP Boundary** | Documented in Security Boundary section |`,
-      `| **Observed Reproducibility** | ${cell(report.reproRate) || 'Provide X/10 rate'} |`
+    markdownExtraRows: () => [
+      `| **Execution / MCP Boundary** | Documented in Security Boundary section |`
     ]
   },
 
@@ -221,13 +229,12 @@ export const PROGRAMS = {
       'Issues requiring Administrator/SYSTEM privileges to exploit (violates no security boundary under MSRC criteria).',
       'Missing exact OS/product build number or crash dump / stack trace for memory corruption.'
     ],
-    markdownExtraRows: (report, cvss) => [
-      `| **MSRC Severity Alignment** | **${cvss.msrc}** (CVSS ${cvss.score}) |`,
-      `| **Target Build / SKU** | \`${cell(report.version) || 'Specify exact OS/Cloud build'}\` |`
+    markdownExtraRows: (_report, cvss) => [
+      `| **MSRC Severity Alignment** | **${cvss.msrc}** (CVSS ${cvss.score}) |`
     ],
     extraLint: (report) => {
       const warns = [];
-      if (!report.version || report.version.trim().length < 4) {
+      if (str(report.version).trim().length < 4) {
         warns.push('[MSRC] Include exact Windows/Product/Cloud build version and architecture.');
       }
       return warns;
@@ -250,13 +257,12 @@ export const PROGRAMS = {
       'Testing on outdated OS versions without verifying reproducibility on the latest release.',
       'Missing crash reports, entitlements context, or concrete proof of bypassing a documented Apple security boundary.'
     ],
-    markdownExtraRows: (report) => [
-      `| **OS / Build / Device** | \`${cell(report.version) || 'Specify iOS/macOS build & device'}\` |`,
-      `| **Interaction Class** | ${report.cvss?.UI === 'N' ? 'Zero-Click / No User Interaction' : 'User Interaction Required'} |`
+    markdownExtraRows: (report, cvss) => [
+      `| **Interaction Class** | ${cvss.metrics.UI === 'N' ? 'Zero-Click / No User Interaction' : 'User Interaction Required'} |`
     ],
     extraLint: (report) => {
       const warns = [];
-      if (!report.version || report.version.trim().length < 4) {
+      if (str(report.version).trim().length < 4) {
         warns.push('[APPLE BOUNTY] Specify exact OS version, build number, and hardware model tested.');
       }
       return warns;
@@ -280,17 +286,18 @@ export const PROGRAMS = {
       'Theoretical cryptographic or math observations without a working local fork PoC.',
       'Inflating temporary griefing or dust rounding into Critical loss-of-funds.'
     ],
-    markdownExtraRows: (report, cvss) => [
+    markdownExtraRows: (_report, cvss) => [
       `| **Immunefi Severity Tier** | **${cvss.tier}** |`,
       `| **Network Safety Attestation** | Verified strictly offline on local fork (zero live mainnet/testnet tx) |`
     ],
     extraLint: (report) => {
       const warns = [];
-      const blob = [report.provenImpact, report.businessImpact, report.prereqs, ...(report.steps || [])].join(' ');
+      const steps = Array.isArray(report.steps) ? report.steps.filter(s => typeof s === 'string') : [];
+      const blob = [str(report.provenImpact), str(report.businessImpact), str(report.prereqs), ...steps].join(' ');
       if (!/fork|local|anvil|foundry|hardhat|offline|sandbox/i.test(blob)) {
         warns.push('[IMMUNEFI] Explicitly confirm PoC was verified strictly offline on a local fork (Foundry/Hardhat/Anvil).');
       }
-      if (!/drain|fund|balance|solvency|liquidity|tvl|freeze|soundness/i.test((report.businessImpact || '') + ' ' + (report.provenImpact || ''))) {
+      if (!/drain|fund|balance|solvency|liquidity|tvl|freeze|soundness/i.test(str(report.businessImpact) + ' ' + str(report.provenImpact))) {
         warns.push('[IMMUNEFI] Quantify concrete Funds-at-Risk, permanent freeze, or protocol soundness impact.');
       }
       return warns;
@@ -313,9 +320,8 @@ export const PROGRAMS = {
       'Unclear affected version range or missing symbol/offset context for binary targets.',
       'Publicly disclosing before coordinated patch window closes.'
     ],
-    markdownExtraRows: (report, cvss) => [
-      `| **Disclosure Model** | Coordinated Vulnerability Disclosure (Private Advisory) |`,
-      `| **CVSS v3.1 Severity** | **${cvss.tier}** (${cvss.score}) |`
+    markdownExtraRows: () => [
+      `| **Disclosure Model** | Coordinated Vulnerability Disclosure (Private Advisory) |`
     ]
   }
 };
@@ -323,5 +329,5 @@ export const PROGRAMS = {
 export const PROGRAM_LIST = Object.values(PROGRAMS);
 
 export function getProgram(id) {
-  return PROGRAMS[id] || PROGRAMS.hackerone;
+  return (typeof id === 'string' && Object.hasOwn(PROGRAMS, id)) ? PROGRAMS[id] : PROGRAMS.hackerone;
 }

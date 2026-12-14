@@ -1,6 +1,6 @@
 # Cross-Tenant Authorization Bypass in /v2/workspaces/{id}/exports Exposes Other Organizations' Export Archives
 
-> **Report ID:** `BRS-2026-001` | **Platform:** HackerOne | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
+> **Report ID:** `BRS-2026-001` | **Date (UTC):** `2026-12-14` | **Platform:** HackerOne | **Researcher:** Alex Mercer (`@researcher`) · `researcher.example.com`  
 > **Severity:** **HIGH (7.7)** | **Vector:** `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N`
 
 | Field | Details |
@@ -12,7 +12,6 @@
 | **Vulnerability Class / CWE** | CWE-639: Authorization Bypass Through User-Controlled Key (BOLA / IDOR) |
 | **CVSS v3.1** | **7.7 (HIGH)** - `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` |
 | **CVSS v4.0 Reference** | `CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N` |
-| **Weakness (CWE)** | CWE-639: Authorization Bypass Through User-Controlled Key (BOLA / IDOR) |
 | **HackerOne Severity Alignment** | **HIGH** (7.7) |
 | **Reproducibility** | 100% deterministic (5/5 verification runs) |
 | **Blast Radius** | Cross-Tenant Production Data |
@@ -29,9 +28,9 @@ The workspace export status endpoint at /v2/workspaces/{workspace_id}/exports ve
 Trust Boundary Violated: Multi-tenant isolation between Organization A (low-privileged test account) and Organization B (separate test tenant owned by the researcher).
 Prerequisites: Standard authenticated account with Member role; no administrative privileges or victim interaction required.
 Observed Flow:
-  [Tenant A Session] -> GET /v2/workspaces/{tenant_b_id}/exports
-                     -> Middleware validates JWT only (no org bind)
-                     -> Storage returns signed URL for Tenant B
+  [Tenant A] -> GET /v2/workspaces/{tenant_b_id}/exports
+             -> Middleware checks JWT only (no org bind)
+             -> Storage returns signed URL for Tenant B
 ```
 
 ## Impact Analysis
@@ -60,7 +59,7 @@ Compliance & Trust: Direct multi-tenant boundary breach affecting customer isola
 
 The route handler extracts workspace_id from the URL path and queries the exports repository directly without scoping the lookup to req.auth.orgId or invoking the workspace membership policy guard applied to sibling routes.
 
-```text
+```
 // Illustrative vulnerable authorization pattern
 app.get('/v2/workspaces/:workspaceId/exports', requireAuth, async (req, res) => {
   // Missing check: verify req.user belongs to req.params.workspaceId
@@ -84,7 +83,7 @@ app.get('/v2/workspaces/:workspaceId/exports', requireAuth, async (req, res) => 
 
 ## Proof of Concept & Evidence
 
-#### Minimal Verification Request (Redacted)
+### Minimal Verification Request (Redacted)
 ```http
 GET /v2/workspaces/<WORKSPACE_B_ID>/exports HTTP/2
 Host: api.example.com
@@ -92,8 +91,8 @@ Authorization: Bearer <REDACTED_TENANT_A_TOKEN>
 Accept: application/json
 ```
 
-#### Observed Server Response (Redacted Canary)
-```json
+### Observed Server Response (Redacted Canary)
+```http
 HTTP/2 200 OK
 Content-Type: application/json
 
@@ -108,7 +107,6 @@ Content-Type: application/json
   ]
 }
 ```
-
 
 ## Recommended Remediation
 
@@ -136,9 +134,9 @@ Enforce tenant membership authorization in the route middleware and scope every 
 
 | Timestamp (UTC) | Event |
 | :--- | :--- |
-| `2026-12-14 09:00 UTC` | Vulnerability discovered during scoped API authorization review. |
-| `2026-12-14 09:30 UTC` | Verified deterministically between two researcher-owned test tenants only. |
-| `2026-12-14 10:00 UTC` | Canary artifacts deleted and report submitted privately via program portal. |
+| `YYYY-MM-DD 09:00 UTC` | Vulnerability discovered during scoped API authorization review. |
+| `YYYY-MM-DD 09:30 UTC` | Verified deterministically between two researcher-owned test tenants only. |
+| `YYYY-MM-DD 10:00 UTC` | Canary artifacts deleted and report submitted privately via program portal. |
 
 - [x] Tested strictly within authorized in-scope assets.
 - [x] Minimal non-destructive PoC executed only.
