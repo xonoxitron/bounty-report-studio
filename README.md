@@ -4,7 +4,7 @@
 
 Built in the minimalist **ELF64 / Visor-Prism** visual language, Bounty Report Studio transforms raw findings into executive-grade, triage-ready vulnerability dossiers across **all 12 major bug bounty platforms and flagship VRPs**, enforcing secret redaction, exact FIRST.org CVSS v3.1 math, and program-specific quality gates.
 
-[![Version](https://img.shields.io/badge/version-1.1.0-c260ff?style=flat-square)](./VERSION)
+[![Version](https://img.shields.io/badge/version-1.1.1-c260ff?style=flat-square)](./VERSION)
 [![License: MIT](https://img.shields.io/badge/license-MIT-44f292?style=flat-square)](./LICENSE)
 [![Dependencies: 0](https://img.shields.io/badge/runtime%20dependencies-0-48d8fc?style=flat-square)](./package.json)
 [![Node >= 18](https://img.shields.io/badge/node-%3E%3D18-fcbc4e?style=flat-square)](./package.json)
@@ -16,7 +16,7 @@ Built in the minimalist **ELF64 / Visor-Prism** visual language, Bounty Report S
 ![Bounty Report Studio - Obsidian Dark Workbench](./assets/studio-dark.png)
 
 ### Boardroom Light Mode (Print-Ready A4 Dossier)
-![Bounty Report Studio - Boardroom Light AI VRP Dossier](./assets/dossier-light.png)
+![Bounty Report Studio - Boardroom Light Web/API Dossier (HackerOne)](./assets/dossier-light.png)
 
 ---
 
@@ -24,7 +24,7 @@ Built in the minimalist **ELF64 / Visor-Prism** visual language, Bounty Report S
 
 Finding a critical vulnerability is half the battle; **how you package and prove it dictates whether it gets triaged in 10 minutes at top bracket or downgraded to Medium/Informative.**
 
-- **Single-File Offline Web Studio** (`dist/bounty-report-studio.html`, ~200 KB): Double-click via `file://` or serve locally. Enforces strict build-time SHA-256 `script-src` and `connect-src 'none'` CSP so undisclosed findings never leave your machine.
+- **Single-File Offline Web Studio** (`dist/bounty-report-studio.html`, ~215 KB): Double-click via `file://` or serve locally. Enforces strict build-time SHA-256 `script-src` and `connect-src 'none'` CSP so undisclosed findings never leave your machine.
 - **12 Top Bug Bounty Program Adapters:** Tailor Markdown structure, severity mapping, and automated lint rules for **HackerOne, Bugcrowd (VRT), Intigriti, YesWeHack, Google VRP, Google AI VRP, OpenAI Safety & Security Bug Bounty, Anthropic VRP, Microsoft MSRC, Apple Security Bounty, Immunefi, and ZDI / GitHub Security Advisory**.
 - **6 Clean Domain Presets:** Web/API/Cloud, AI/Agentic VRP, Binary/RE/Hardware, Cryptography/ZKP/Web3, Mobile (iOS/Android), and Blank Skeleton.
 - **Official FIRST.org CVSS v3.1 Engine:** Spec-compliant Appendix A integer `Roundup`, instant vector paste parser, per-metric factual justification table, Bugcrowd VRT (`P1`-`P5`), MSRC, and Intigriti mappings, plus optional CVSS v4.0 reference pill.
@@ -67,6 +67,8 @@ npm run serve
 # -> http://127.0.0.1:4180/
 ```
 
+See [`docs/WEB_STUDIO_GUIDE.md`](./docs/WEB_STUDIO_GUIDE.md) for themes, burn-in screenshot redaction, keyboard navigation, and `profile.json` branding.
+
 ### 2. CLI Mode (Manual Scripting & CI Pipelines)
 
 Zero `npm install` required (pure Node.js >= 18):
@@ -98,6 +100,8 @@ node cli/bounty-studio.mjs render finding.clean.json --format html --theme dark 
 node cli/bounty-studio.mjs render finding.clean.json --format pdf --theme light --profile profiles/me.local.json -o dossier.pdf
 ```
 
+> **PDF Export Note:** CLI `--format pdf` invokes a local Chrome/Chromium binary (override via `CHROME_PATH`), whereas the Offline Browser Studio uses native browser Print-to-PDF (`Export PDF`). See [`docs/CLI_REFERENCE.md`](./docs/CLI_REFERENCE.md) for all 12 subcommands, flags, exit codes, and CI gates.
+
 ### 3. Agentic Mode (Native MCP Server & Agent Skill)
 
 Add Bounty Report Studio directly to **Claude Code, Cursor, Antigravity, Codex, or Windsurf** via STDIO MCP (zero external packages):
@@ -116,6 +120,39 @@ Add Bounty Report Studio directly to **Claude Code, Cursor, Antigravity, Codex, 
 - **7 MCP Tools:** `list_programs`, `get_report_template`, `calculate_cvss31`, `redact_secrets`, `lint_report`, `render_markdown`, `render_html_dossier`
 - **3 MCP Resources:** `bounty://schema/report`, `bounty://schema/profile`, `bounty://playbook`
 - **Drop-In Agent Skill:** See [`agent-skills/SKILL.md`](./agent-skills/SKILL.md) and [`docs/AGENTIC_WORKFLOWS.md`](./docs/AGENTIC_WORKFLOWS.md).
+
+### 4. Programmatic Node.js API (ESM)
+
+Import any of the 6 zero-dependency ES modules directly (works both inside a cloned repo via Node ESM self-reference and as an installed package):
+
+```js
+import { calculateCVSS31 } from 'bounty-report-studio/core/cvss31';
+import { createReportFromPreset } from 'bounty-report-studio/core/presets';
+import { lintReport, redactReport } from 'bounty-report-studio/core/linter';
+import { renderMarkdown } from 'bounty-report-studio/core/renderers';
+
+const { score, tier } = calculateCVSS31('CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N'); // 7.7 HIGH
+const { report } = redactReport(createReportFromPreset('web_api', 'hackerone'));
+const md = lintReport(report).strictPassed ? renderMarkdown(report) : '';
+```
+
+See [`docs/API_REFERENCE.md`](./docs/API_REFERENCE.md) for all 6 exported subpaths (`core/cvss31`, `core/programs`, `core/presets`, `core/linter`, `core/validate`, `core/renderers`).
+
+---
+
+## Documentation
+
+| Guide | Covers |
+| :--- | :--- |
+| [`docs/WEB_STUDIO_GUIDE.md`](./docs/WEB_STUDIO_GUIDE.md) | Offline Browser Studio workflows, burn-in screenshot redaction, keyboard navigation, and `profile.json` branding/themes |
+| [`docs/CLI_REFERENCE.md`](./docs/CLI_REFERENCE.md) | All 12 `bounty-studio` subcommands, flags, exit codes, STDIN/STDOUT piping, PDF export, local `serve`, and CI gates |
+| [`docs/API_REFERENCE.md`](./docs/API_REFERENCE.md) | All 6 zero-dependency Node.js ESM subpaths, signatures, return shapes, and runnable examples |
+| [`docs/AGENTIC_WORKFLOWS.md`](./docs/AGENTIC_WORKFLOWS.md) | Native STDIO MCP server (7 tools, 3 resources), host configs, JSON-RPC contract, and LLM schema pipelines |
+| [`docs/PROGRAMS_MATRIX.md`](./docs/PROGRAMS_MATRIX.md) | All 12 program adapters: severity scales, payout multipliers, rejection traps, and `extraLint` triggers |
+| [`docs/SECURITY_REDACTION.md`](./docs/SECURITY_REDACTION.md) | Offline CSP architecture, XSS/ReDoS hardening, complete auto-redaction rulebook, and human-review boundaries |
+| [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md) | 15-second triage rule, impact-first title formula, payout multipliers, and post-submission diplomacy |
+
+**Project Governance & Releases:** [`CHANGELOG.md`](./CHANGELOG.md) · [`CONTRIBUTING.md`](./CONTRIBUTING.md) · [`SECURITY.md`](./SECURITY.md) · [`agent-skills/SKILL.md`](./agent-skills/SKILL.md)
 
 ---
 
@@ -148,6 +185,7 @@ Also check [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md) for the distilled triage & p
 
 - **Zero Telemetry & Zero Network Calls:** The Web Studio enforces `default-src 'none'; connect-src 'none'`. All fonts, icons, CVSS math, redaction, and exports run locally in memory.
 - **Private Profiles Gitignored:** Save personal branding configs as `profiles/*.local.json` (excluded automatically by `.gitignore`) so custom avatars, PGP details, and local drafts never leak into version control.
+- **Threat Model & Redaction Spec:** See [`SECURITY.md`](./SECURITY.md) for the security policy and threat-model summary, and [`docs/SECURITY_REDACTION.md`](./docs/SECURITY_REDACTION.md) for the full CSP breakdown and credential-scrubbing rulebook.
 
 ---
 
@@ -155,7 +193,7 @@ Also check [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md) for the distilled triage & p
 
 ```bash
 npm run build   # Rebuilds dist/bounty-report-studio.html & templates/*.md from core/
-npm test        # Runs CVSS v3.1, 12-program, linter, CLI & MCP integration tests
+npm test        # Runs CVSS v3.1, 12-program, linter, CLI, MCP & doc-link tests
 ```
 
 ---

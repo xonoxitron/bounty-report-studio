@@ -2,6 +2,13 @@
 
 All notable changes to **Bounty Report Studio** follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-14
+
+### Documentation & Quality Assurance
+- **4 New Reference Manuals (`docs/`):** Added complete source-verified guides — `docs/CLI_REFERENCE.md` (all 12 CLI subcommands, flag grammar, exit codes, piping, PDF export, local `serve` hardening & CI quality gate), `docs/API_REFERENCE.md` (all 6 ESM subpaths & 39 exports with runnable Node.js examples), `docs/WEB_STUDIO_GUIDE.md` (offline Web Studio workbench, 5 palettes, burn-in screenshot redaction, branding & keyboard shortcuts), and `docs/SECURITY_REDACTION.md` (offline CSP comparison, XSS/Markdown hardening, `O(n)` ReDoS guarantees & full secret-redaction rulebook).
+- **Upgraded Guides, Hub & Agent Skill:** Expanded and synchronized `docs/AGENTIC_WORKFLOWS.md`, `docs/PROGRAMS_MATRIX.md`, `agent-skills/SKILL.md`, `README.md` (central documentation hub), `CONTRIBUTING.md`, and `SECURITY.md` for 100% parity with the runtime codebase.
+- **Automated Link & Hub Integrity Test (`tests/test.mjs`):** Added automated Markdown verification ensuring every relative link across all docs resolves within the repository and `README.md` links every `docs/*.md` manual.
+
 ## [1.1.0] - 2026-12-14
 
 ### Security & Reliability Hardening (4-Specialist Swarm Audit Pass)

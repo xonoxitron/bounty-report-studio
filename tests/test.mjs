@@ -481,3 +481,119 @@ test('Built dist/bounty-report-studio.html enforces strict SHA-256 script-src CS
   assert.ok(html.includes('aria-selected="true"'));
   assert.ok(html.includes(`v${VERSION}`));
 });
+
+test('Documentation link integrity across all Markdown docs and README docs/* hub coverage', () => {
+  const stripInlineCode = line => {
+    let out = '';
+    let i = 0;
+    while (i < line.length) {
+      if (line[i] === '`') {
+        let n = 0;
+        while (i + n < line.length && line[i + n] === '`') n++;
+        const delim = '`'.repeat(n);
+        let close = line.indexOf(delim, i + n);
+        while (close !== -1 && (line[close - 1] === '`' || line[close + n] === '`')) {
+          close = line.indexOf(delim, close + 1);
+        }
+        if (close !== -1) {
+          i = close + n;
+          continue;
+        }
+        out += delim;
+        i += n;
+      } else {
+        out += line[i++];
+      }
+    }
+    return out;
+  };
+
+  const stripMarkdownCode = md => {
+    const lines = md.split(/\r?\n/);
+    const out = [];
+    let fenceChar = '';
+    let fenceLen = 0;
+    for (const line of lines) {
+      const m = line.match(/^[ ]{0,3}(`{3,}|~{3,})/);
+      if (!fenceChar) {
+        if (m && (m[1][0] === '~' || !line.slice(m[0].length).includes('`'))) {
+          fenceChar = m[1][0];
+          fenceLen = m[1].length;
+          continue;
+        }
+        out.push(stripInlineCode(line));
+      } else if (m && m[1][0] === fenceChar && m[1].length >= fenceLen && line.trim().slice(m[1].length).trim() === '') {
+        fenceChar = '';
+        fenceLen = 0;
+      }
+    }
+    return out.join('\n');
+  };
+
+  const extractLinks = md => {
+    const cleaned = stripMarkdownCode(md);
+    const targets = [];
+    const inlineRe = /!?\[(?:\\.|[^\[\]\\\r\n])*\]\(\s*(?:<([^>\r\n]+)>|([^)\s]+))(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+    const badgeRe = /\[\s*!\[(?:\\.|[^\[\]\\\r\n])*\]\([^)]*\)\s*\]\(\s*(?:<([^>\r\n]+)>|([^)\s]+))(?:\s+(?:"[^"]*"|'[^']*'))?\s*\)/g;
+    const refRe = /^[ \t]*\[[^\]\r\n]+\]:[ \t]*(?:<([^>\r\n]+)>|([^ \t\r\n]+))/gm;
+    for (const re of [inlineRe, badgeRe, refRe]) {
+      for (const m of cleaned.matchAll(re)) targets.push(m[1] || m[2]);
+    }
+    return targets;
+  };
+
+  const docsDir = path.join(ROOT, 'docs');
+  const skillsDir = path.join(ROOT, 'agent-skills');
+  const docFiles = fs.readdirSync(docsDir).filter(f => f.endsWith('.md')).sort();
+  const skillFiles = fs.readdirSync(skillsDir).filter(f => f.endsWith('.md')).sort();
+  assert.ok(docFiles.length > 0, 'Expected at least one docs/*.md file');
+
+  const mdFiles = [
+    path.join(ROOT, 'README.md'),
+    path.join(ROOT, 'CONTRIBUTING.md'),
+    path.join(ROOT, 'SECURITY.md'),
+    path.join(ROOT, 'CHANGELOG.md'),
+    ...docFiles.map(f => path.join(docsDir, f)),
+    ...skillFiles.map(f => path.join(skillsDir, f))
+  ];
+
+  const readmePath = path.join(ROOT, 'README.md');
+  const readmeResolvedTargets = new Set();
+  const broken = [];
+
+  for (const mdFile of mdFiles) {
+    const raw = fs.readFileSync(mdFile, 'utf8');
+    const relSource = path.relative(ROOT, mdFile);
+    for (const rawTarget of extractLinks(raw)) {
+      if (rawTarget.startsWith('#') || /^[a-z][a-z0-9+.-]*:/i.test(rawTarget)) continue;
+      const withoutHash = rawTarget.split('#')[0].split('?')[0];
+      if (!withoutHash) continue;
+      let decoded;
+      try {
+        decoded = decodeURIComponent(withoutHash);
+      } catch (_) {
+        broken.push(`${relSource} -> ${rawTarget} (invalid URI encoding)`);
+        continue;
+      }
+      const resolved = path.resolve(path.dirname(mdFile), decoded);
+      if (resolved !== ROOT && !resolved.startsWith(ROOT + path.sep)) {
+        broken.push(`${relSource} -> ${rawTarget} (escapes repository root)`);
+        continue;
+      }
+      if (!fs.existsSync(resolved)) {
+        broken.push(`${relSource} -> ${rawTarget}`);
+        continue;
+      }
+      if (mdFile === readmePath) readmeResolvedTargets.add(resolved);
+    }
+  }
+
+  assert.deepEqual(broken, [], `Broken relative Markdown links:\n  ${broken.join('\n  ')}`);
+
+  const missingInReadme = docFiles.filter(f => !readmeResolvedTargets.has(path.join(docsDir, f)));
+  assert.deepEqual(
+    missingInReadme,
+    [],
+    `README.md must link every docs/*.md file; missing: ${missingInReadme.join(', ')}`
+  );
+});
