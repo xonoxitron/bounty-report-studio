@@ -223,12 +223,12 @@ export const DOSSIER_CSS = `
 }
 .d-impact-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px}
 .d-impact-card{border:1px solid var(--d-line);background:var(--d-surf);padding:11px 12px}
-.d-impact-card h4{
-  font-family:var(--d-head);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;
+.d-impact-card h2{
+  font-family:var(--d-head);font-size:10.5px;font-weight:400;letter-spacing:.1em;text-transform:uppercase;
   color:var(--d-fg);margin-bottom:6px;display:flex;align-items:center;justify-content:space-between;
 }
 .d-impact-card.proven{border-color:var(--d-acc-dim)}
-.d-impact-card.proven h4{color:var(--d-acc)}
+.d-impact-card.proven h2{color:var(--d-acc)}
 .d-steps{list-style:none;counter-reset:st;display:flex;flex-direction:column;gap:8px}
 .d-steps li{
   counter-increment:st;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;
@@ -412,11 +412,11 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
       <div class="d-sec-body">
         <div class="d-impact-split">
           <div class="d-impact-card proven">
-            <h4>Proven Impact <span>CONTROLLED TEST</span></h4>
+            <h2>Proven Impact <span>CONTROLLED TEST</span></h2>
             <div class="d-p">${escHtml(r.provenImpact || '-')}</div>
           </div>
           <div class="d-impact-card">
-            <h4>Business &amp; Security Risk</h4>
+            <h2>Business &amp; Security Risk</h2>
             <div class="d-p">${escHtml(r.businessImpact || '-')}</div>
           </div>
         </div>
@@ -479,7 +479,7 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
         <div class="d-subh">UTC Disclosure Timeline</div>
         <table class="d-table">
           <thead><tr><th style="width:185px">Timestamp (UTC)</th><th>Milestone</th></tr></thead>
-          <tbody>${tlRows}</tbody>
+          <tbody>${tlRows || '<tr><td colspan="2">No timeline entries recorded.</td></tr>'}</tbody>
         </table>
         ${p.showAttestation ? `<div class="d-subh">Safe-Harbor &amp; Ethical Handling Attestation</div><ul class="d-attest">${attList}</ul>` : ''}
       </div>
@@ -635,24 +635,20 @@ ${r.rootCauseCode.trim() ? `\n${rcaFence}text\n${r.rootCauseCode}\n${rcaFence}\n
 ## Steps to Reproduce
 
 ${r.prereqs.trim() ? `### Prerequisites\n${r.prereqs}\n\n` : ''}### Reproduction Procedure
-${stepsMd}
+${stepsMd || '_No reproduction steps provided._'}
 
 ## Proof of Concept & Evidence
 
-${pocsMd}
+${pocsMd || (!evMd ? '_No proof-of-concept blocks attached._' : '')}
 ${evMd}
 
 ## Recommended Remediation
 
 ### Immediate Fix
-${r.remediationImmediate}
+${r.remediationImmediate || '_Pending remediation notes._'}
 ${r.remediationDiff.trim() ? `\n${diffFence}diff\n${r.remediationDiff}\n${diffFence}\n` : ''}
 ${r.remediationArch.trim() ? `### Defense-in-Depth & Regression Testing\n${r.remediationArch}\n` : ''}
 ## Disclosure Timeline & Safe-Harbor Attestation
-
-| Timestamp (UTC) | Event |
-| :--- | :--- |
-${tlMd}
-${attMd}
+${tlMd ? `\n| Timestamp (UTC) | Event |\n| :--- | :--- |\n${tlMd}\n` : '\n_No timeline entries recorded._\n'}${attMd}
 `;
 }

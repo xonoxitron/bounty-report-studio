@@ -340,7 +340,7 @@ const STUDIO_APP_JS = `
             <button type="button" class="btn sm danger" data-act="del" data-i="\${i}">Del</button>
           </div>
         </div>
-        <div class="fld"><textarea rows="2" data-step-i="\${i}">\${escHtml(s)}</textarea></div>
+        <div class="fld"><textarea rows="2" aria-label="Reproduction step \${i + 1}" data-step-i="\${i}">\${escHtml(s)}</textarea></div>
       </div>
     \`).join('');
   }
@@ -354,10 +354,10 @@ const STUDIO_APP_JS = `
           <button type="button" class="btn sm danger" data-poc-del="\${i}">Remove</button>
         </div>
         <div class="row2" style="margin-bottom:6px">
-          <div class="fld"><input type="text" placeholder="Label" value="\${escHtml(p.label)}" data-poc-k="label" data-poc-i="\${i}"></div>
-          <div class="fld"><select data-poc-k="lang" data-poc-i="\${i}">\${langs.map(l => '<option value="' + l + '"' + (p.lang === l ? ' selected' : '') + '>' + l.toUpperCase() + '</option>').join('')}</select></div>
+          <div class="fld"><input type="text" aria-label="PoC block \${i + 1} label" placeholder="Label" value="\${escHtml(p.label)}" data-poc-k="label" data-poc-i="\${i}"></div>
+          <div class="fld"><select aria-label="PoC block \${i + 1} language" data-poc-k="lang" data-poc-i="\${i}">\${langs.map(l => '<option value="' + l + '"' + (p.lang === l ? ' selected' : '') + '>' + l.toUpperCase() + '</option>').join('')}</select></div>
         </div>
-        <div class="fld"><textarea class="code" rows="5" data-poc-k="code" data-poc-i="\${i}">\${escHtml(p.code)}</textarea></div>
+        <div class="fld"><textarea class="code" rows="5" aria-label="PoC block \${i + 1} code" data-poc-k="code" data-poc-i="\${i}">\${escHtml(p.code)}</textarea></div>
       </div>
     \`).join('');
   }
@@ -370,8 +370,8 @@ const STUDIO_APP_JS = `
           <button type="button" class="btn sm danger" data-tl-del="\${i}">Del</button>
         </div>
         <div class="row2">
-          <div class="fld"><input type="text" value="\${escHtml(r.date)}" placeholder="YYYY-MM-DD HH:MM UTC" data-tl-k="date" data-tl-i="\${i}"></div>
-          <div class="fld"><input type="text" value="\${escHtml(r.event)}" placeholder="Milestone" data-tl-k="event" data-tl-i="\${i}"></div>
+          <div class="fld"><input type="text" aria-label="Timeline event \${i + 1} timestamp" value="\${escHtml(r.date)}" placeholder="YYYY-MM-DD HH:MM UTC" data-tl-k="date" data-tl-i="\${i}"></div>
+          <div class="fld"><input type="text" aria-label="Timeline event \${i + 1} description" value="\${escHtml(r.event)}" placeholder="Milestone" data-tl-k="event" data-tl-i="\${i}"></div>
         </div>
       </div>
     \`).join('');
@@ -384,7 +384,7 @@ const STUDIO_APP_JS = `
         <div class="seg-row">
           \${m.opts.map(([code, label]) => '<button type="button" class="seg ' + (state.cvss[m.key] === code ? 'on' : '') + '" data-cvss-k="' + m.key + '" data-cvss-v="' + code + '">' + code + ': ' + label + '</button>').join('')}
         </div>
-        <div class="fld"><input type="text" placeholder="1-line factual justification for \${m.key}..." value="\${escHtml(state.cvssNotes[m.key] || '')}" data-cvss-note="\${m.key}"></div>
+        <div class="fld"><input type="text" aria-label="Justification for \${m.name}" placeholder="1-line factual justification for \${m.key}..." value="\${escHtml(state.cvssNotes[m.key] || '')}" data-cvss-note="\${m.key}"></div>
       </div>
     \`).join('');
   }
@@ -406,7 +406,7 @@ const STUDIO_APP_JS = `
               <button type="button" class="btn sm danger" data-ev-act="del" data-i="\${i}">Del</button>
             </div>
           </div>
-          <div class="fld"><input type="text" value="\${escHtml(ev.caption)}" placeholder="Figure caption..." data-ev-cap="\${i}"></div>
+          <div class="fld"><input type="text" aria-label="Figure \${i + 1} caption" value="\${escHtml(ev.caption)}" placeholder="Figure caption..." data-ev-cap="\${i}"></div>
         </div>
       </div>
     \`).join('');
@@ -435,20 +435,35 @@ const STUDIO_APP_JS = `
     renderPreviewAndLinter();
   }
 
-  // Image ingestion & Custom Avatar compression
+  // Image ingestion (auto-scales oversized screenshots >1600px wide for clean PDF/HTML size) & Custom Avatar compression
   function addImageFile(file) {
     if (!file || !file.type.startsWith('image/')) return;
     const reader = new FileReader();
     reader.onload = () => {
-      state.evidence = state.evidence || [];
-      state.evidence.push({
-        dataUrl: reader.result,
-        caption: file.name ? file.name.replace(/\\.[^.]+$/, '') : 'Proof of concept exhibit',
-        redacted: false
-      });
-      renderEvidenceEditor();
-      renderPreviewAndLinter();
-      toast('Added exhibit FIG-' + String(state.evidence.length).padStart(2, '0'));
+      const img = new Image();
+      img.onload = () => {
+        let finalUrl = reader.result;
+        const maxW = 1600;
+        if (img.width > maxW) {
+          const c = document.createElement('canvas');
+          const ratio = maxW / img.width;
+          c.width = maxW;
+          c.height = Math.round(img.height * ratio);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          finalUrl = c.toDataURL('image/png');
+        }
+        state.evidence = state.evidence || [];
+        state.evidence.push({
+          dataUrl: finalUrl,
+          caption: file.name ? file.name.replace(/\\.[^.]+$/, '') : 'Proof of concept exhibit',
+          redacted: false
+        });
+        renderEvidenceEditor();
+        renderPreviewAndLinter();
+        toast('Added exhibit FIG-' + String(state.evidence.length).padStart(2, '0'));
+      };
+      img.onerror = () => toast('Could not decode image file');
+      img.src = reader.result;
     };
     reader.readAsDataURL(file);
   }
@@ -580,17 +595,29 @@ const STUDIO_APP_JS = `
     toast('Loaded preset: ' + (PRESETS[btn.dataset.preset]?.label || btn.dataset.preset));
   }));
   $$('.ed-tab').forEach(tab => tab.addEventListener('click', () => {
-    $$('.ed-tab').forEach(t => t.classList.toggle('on', t === tab));
+    $$('.ed-tab').forEach(t => {
+      const on = t === tab;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
     $$('.ed-panel').forEach(p => p.classList.toggle('on', p.id === tab.dataset.panel));
   }));
   $$('.mode-btn').forEach(btn => btn.addEventListener('click', () => {
     viewMode = btn.dataset.mode;
-    $$('.mode-btn').forEach(b => b.classList.toggle('on', b === btn));
+    $$('.mode-btn').forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     applyChromeTheme();
   }));
   $$('.theme-btn').forEach(btn => btn.addEventListener('click', () => {
     reportTheme = btn.dataset.rtheme;
-    $$('.theme-btn').forEach(b => b.classList.toggle('on', b === btn));
+    $$('.theme-btn').forEach(b => {
+      const on = b === btn;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
     applyChromeTheme();
     toast('Paper theme: ' + (reportTheme === 'light' ? 'Boardroom Light' : 'Obsidian Dark'));
   }));
@@ -626,7 +653,16 @@ const STUDIO_APP_JS = `
       return;
     }
     if (t.id && t.id.startsWith('p_')) {
-      profile[t.id.slice(2)] = t.value;
+      const key = t.id.slice(2);
+      const prevVal = profile[key];
+      profile[key] = t.value;
+      if (key === 'reportPrefix' && prevVal && state.reportId && state.reportId.startsWith(prevVal + '-')) {
+        const cleanPref = t.value.replace(/[^A-Za-z0-9_-]/g, '');
+        if (cleanPref) {
+          state.reportId = cleanPref + state.reportId.slice(prevVal.length);
+          if ($('#f_reportId')) $('#f_reportId').value = state.reportId;
+        }
+      }
       if (t.id === 'p_avatarStyle') $('#avatarPreviewThumb').src = resolveAvatarSrc(profile);
       renderPreviewAndLinter();
       return;
@@ -741,26 +777,38 @@ const STUDIO_APP_JS = `
     }
   });
 
-  // Exports
-  $('#btnPrintPdf').addEventListener('click', () => window.print());
+  // Exports (with non-blocking secret-leak warning guardrail)
+  function warnIfSecretsPresent(okMsg) {
+    const lint = lintReport(state, state.programId);
+    if (lint.errCount > 0) {
+      toast('WARNING: ' + lint.errCount + ' secret leak risk(s) detected! Check Gate tab -> Auto-Redact.');
+    } else {
+      toast(okMsg);
+    }
+  }
+  $('#btnPrintPdf').addEventListener('click', () => {
+    const lint = lintReport(state, state.programId);
+    if (lint.errCount > 0) toast('WARNING: ' + lint.errCount + ' secret leak risk(s) detected before print!');
+    window.print();
+  });
   $('#btnCopyMd').addEventListener('click', async () => {
     const md = renderMarkdown(state, profile, state.programId);
     try {
       await navigator.clipboard.writeText(md);
-      toast('Copied ' + getProgram(state.programId).shortName + ' Markdown');
+      warnIfSecretsPresent('Copied ' + getProgram(state.programId).shortName + ' Markdown');
     } catch (_) {
       downloadFile(safeSlug() + '.md', md, 'text/markdown;charset=utf-8');
-      toast('Downloaded ' + safeSlug() + '.md');
+      warnIfSecretsPresent('Downloaded ' + safeSlug() + '.md');
     }
   });
   $('#btnDownloadMd').addEventListener('click', () => {
     downloadFile(safeSlug() + '.md', renderMarkdown(state, profile, state.programId), 'text/markdown;charset=utf-8');
-    toast('Downloaded ' + safeSlug() + '.md');
+    warnIfSecretsPresent('Downloaded ' + safeSlug() + '.md');
   });
   $('#btnExportHtml').addEventListener('click', () => {
     const html = renderStandaloneHtml(state, profile, { theme: reportTheme, woff2Base64: WOFF2_B64 });
     downloadFile(safeSlug() + '.html', html, 'text/html;charset=utf-8');
-    toast('Exported standalone zero-JS HTML dossier');
+    warnIfSecretsPresent('Exported standalone zero-JS HTML dossier');
   });
   $('#btnSaveJson').addEventListener('click', () => {
     downloadFile(safeSlug() + '.json', JSON.stringify(state, null, 2), 'application/json;charset=utf-8');
@@ -875,46 +923,46 @@ ${DOSSIER_CSS}
 
   <div class="action-bar">
     <select class="sel-inline" id="topProgramSel" aria-label="Target bug bounty program">${progOpts}</select>
-    <button type="button" class="btn sm mode-btn on" data-mode="split">Split</button>
-    <button type="button" class="btn sm mode-btn" data-mode="edit">Edit</button>
-    <button type="button" class="btn sm mode-btn" data-mode="preview">Preview</button>
-    <button type="button" class="btn sm theme-btn on" data-rtheme="dark">Dark</button>
-    <button type="button" class="btn sm theme-btn" data-rtheme="light">Light</button>
+    <button type="button" class="btn sm mode-btn on" data-mode="split" aria-pressed="true">Split</button>
+    <button type="button" class="btn sm mode-btn" data-mode="edit" aria-pressed="false">Edit</button>
+    <button type="button" class="btn sm mode-btn" data-mode="preview" aria-pressed="false">Preview</button>
+    <button type="button" class="btn sm theme-btn on" data-rtheme="dark" aria-pressed="true">Dark</button>
+    <button type="button" class="btn sm theme-btn" data-rtheme="light" aria-pressed="false">Light</button>
     <button type="button" class="btn primary" id="btnCopyMd">Copy MD</button>
     <button type="button" class="btn" id="btnDownloadMd">.MD</button>
     <button type="button" class="btn primary" id="btnPrintPdf">Export PDF</button>
     <button type="button" class="btn" id="btnExportHtml">.HTML</button>
     <button type="button" class="btn sm" id="btnSaveJson">Save JSON</button>
     <button type="button" class="btn sm" id="btnLoadJson">Load JSON</button>
-    <input type="file" id="jsonFileInput" accept=".json,application/json" hidden>
+    <input type="file" id="jsonFileInput" aria-label="Import finding JSON file" accept=".json,application/json" hidden>
   </div>
 </header>
 
 <div class="workspace">
   <aside class="editor-pane" aria-label="Report editor">
-    <nav class="ed-tabs" role="tablist">
-      <button type="button" class="ed-tab on" data-panel="tabDossier">Dossier</button>
-      <button type="button" class="ed-tab" data-panel="tabCvss">CVSS 3.1</button>
-      <button type="button" class="ed-tab" data-panel="tabGate">Gate (12)</button>
-      <button type="button" class="ed-tab" data-panel="tabBrand">Brand</button>
+    <nav class="ed-tabs" role="tablist" aria-label="Editor sections">
+      <button type="button" class="ed-tab on" role="tab" aria-selected="true" aria-controls="tabDossier" data-panel="tabDossier">Dossier</button>
+      <button type="button" class="ed-tab" role="tab" aria-selected="false" aria-controls="tabCvss" data-panel="tabCvss">CVSS 3.1</button>
+      <button type="button" class="ed-tab" role="tab" aria-selected="false" aria-controls="tabGate" data-panel="tabGate">Gate (12)</button>
+      <button type="button" class="ed-tab" role="tab" aria-selected="false" aria-controls="tabBrand" data-panel="tabBrand">Brand</button>
     </nav>
 
     <div class="ed-scroll">
       <!-- TAB 1: DOSSIER -->
-      <div class="ed-panel on" id="tabDossier">
+      <div class="ed-panel on" id="tabDossier" role="tabpanel">
         <div class="grp">
           <div class="grp-h"><span class="grp-title">Target &amp; Scope Ledger</span><span class="grp-hint">Header metadata</span></div>
           <div class="row2">
-            <div class="fld"><label>Report ID</label><input type="text" id="f_reportId"></div>
-            <div class="fld"><label>Date (UTC)</label><input type="text" id="f_dateUtc"></div>
+            <div class="fld"><label for="f_reportId">Report ID</label><input type="text" id="f_reportId"></div>
+            <div class="fld"><label for="f_dateUtc">Date (UTC)</label><input type="text" id="f_dateUtc"></div>
           </div>
           <div class="row2">
-            <div class="fld"><label>Program / Vendor</label><input type="text" id="f_program"></div>
-            <div class="fld"><label>Program Adapter</label><select id="f_programId">${progOpts}</select></div>
+            <div class="fld"><label for="f_program">Program / Vendor</label><input type="text" id="f_program"></div>
+            <div class="fld"><label for="f_programId">Program Adapter</label><select id="f_programId">${progOpts}</select></div>
           </div>
           <div class="row2">
             <div class="fld">
-              <label>Domain Vector</label>
+              <label for="f_vector">Domain Vector</label>
               <select id="f_vector">
                 <option value="ai">AI Security Research</option>
                 <option value="offsec">Offensive Security</option>
@@ -922,33 +970,33 @@ ${DOSSIER_CSS}
                 <option value="crypto">Cryptography / ZKP</option>
               </select>
             </div>
-            <div class="fld"><label>Reproducibility</label><input type="text" id="f_reproRate"></div>
+            <div class="fld"><label for="f_reproRate">Reproducibility</label><input type="text" id="f_reproRate"></div>
           </div>
-          <div class="fld"><label>Affected Asset / Scope</label><input type="text" id="f_asset"></div>
+          <div class="fld"><label for="f_asset">Affected Asset / Scope</label><input type="text" id="f_asset"></div>
           <div class="row2">
-            <div class="fld"><label>Version / Build / Commit</label><input type="text" id="f_version"></div>
-            <div class="fld"><label>Blast Radius</label><input type="text" id="f_blastRadius"></div>
+            <div class="fld"><label for="f_version">Version / Build / Commit</label><input type="text" id="f_version"></div>
+            <div class="fld"><label for="f_blastRadius">Blast Radius</label><input type="text" id="f_blastRadius"></div>
           </div>
-          <div class="fld"><label>Vulnerability Class / CWE</label><input type="text" id="f_cwe"></div>
-          <div class="fld"><label>Executive Title <span>[Class] in [Component] Allows [Impact]</span></label><textarea id="f_title" rows="2"></textarea></div>
+          <div class="fld"><label for="f_cwe">Vulnerability Class / CWE</label><input type="text" id="f_cwe"></div>
+          <div class="fld"><label for="f_title">Executive Title <span>[Class] in [Component] Allows [Impact]</span></label><textarea id="f_title" rows="2"></textarea></div>
         </div>
 
         <div class="grp">
           <div class="grp-h"><span class="grp-title">0x00 Summary &amp; 0x01 Boundary</span><span class="grp-hint">15-sec hook</span></div>
-          <div class="fld"><label>0x00 Executive Summary (TL;DR)</label><textarea id="f_tldr" rows="4"></textarea></div>
-          <div class="fld"><label>0x01 Security Boundary &amp; Attack Flow</label><textarea id="f_boundary" class="code" rows="5"></textarea></div>
+          <div class="fld"><label for="f_tldr">0x00 Executive Summary (TL;DR)</label><textarea id="f_tldr" rows="4"></textarea></div>
+          <div class="fld"><label for="f_boundary">0x01 Security Boundary &amp; Attack Flow</label><textarea id="f_boundary" class="code" rows="5"></textarea></div>
         </div>
 
         <div class="grp">
           <div class="grp-h"><span class="grp-title">0x02 Impact Analysis</span><span class="grp-hint">Proven vs. Business risk</span></div>
-          <div class="fld"><label>Proven Impact (Controlled Canary)</label><textarea id="f_provenImpact" rows="3"></textarea></div>
-          <div class="fld"><label>Business &amp; Security Risk</label><textarea id="f_businessImpact" rows="4"></textarea></div>
+          <div class="fld"><label for="f_provenImpact">Proven Impact (Controlled Canary)</label><textarea id="f_provenImpact" rows="3"></textarea></div>
+          <div class="fld"><label for="f_businessImpact">Business &amp; Security Risk</label><textarea id="f_businessImpact" rows="4"></textarea></div>
         </div>
 
         <div class="grp">
           <div class="grp-h"><span class="grp-title">0x03 Root Cause Analysis</span><span class="grp-hint">Why it fails</span></div>
-          <div class="fld"><label>Root Cause Explanation</label><textarea id="f_rootCause" rows="4"></textarea></div>
-          <div class="fld"><label>Vulnerable Logic / Decompiled Snippet (Optional)</label><textarea id="f_rootCauseCode" class="code" rows="5"></textarea></div>
+          <div class="fld"><label for="f_rootCause">Root Cause Explanation</label><textarea id="f_rootCause" rows="4"></textarea></div>
+          <div class="fld"><label for="f_rootCauseCode">Vulnerable Logic / Decompiled Snippet (Optional)</label><textarea id="f_rootCauseCode" class="code" rows="5"></textarea></div>
         </div>
 
         <div class="grp">
@@ -956,7 +1004,7 @@ ${DOSSIER_CSS}
             <span class="grp-title">0x04 Steps to Reproduce</span>
             <button type="button" class="btn sm primary" id="btnAddStep">+ Step</button>
           </div>
-          <div class="fld" style="margin-bottom:10px"><label>Prerequisites</label><textarea id="f_prereqs" rows="3"></textarea></div>
+          <div class="fld" style="margin-bottom:10px"><label for="f_prereqs">Prerequisites</label><textarea id="f_prereqs" rows="3"></textarea></div>
           <div id="stepsList"></div>
         </div>
 
@@ -969,16 +1017,16 @@ ${DOSSIER_CSS}
           <div class="dropzone" id="evDropzone">
             Drop screenshots here, click to browse, or press <b>Ctrl+V</b> to paste.<br>
             <span class="grp-hint">Click "Redact" on any exhibit to permanently burn obsidian masks over sensitive pixels.</span>
-            <input type="file" id="evFileInput" accept="image/*" multiple hidden>
+            <input type="file" id="evFileInput" aria-label="Upload visual evidence images" accept="image/*" multiple hidden>
           </div>
           <div id="evidenceList"></div>
         </div>
 
         <div class="grp">
           <div class="grp-h"><span class="grp-title">0x06 Recommended Remediation</span><span class="grp-hint">Patch + Hardening</span></div>
-          <div class="fld"><label>Immediate Fix</label><textarea id="f_remediationImmediate" rows="3"></textarea></div>
-          <div class="fld"><label>Proposed Patch Diff (Optional)</label><textarea id="f_remediationDiff" class="code" rows="5"></textarea></div>
-          <div class="fld"><label>Architectural Defense-in-Depth &amp; Regression Test</label><textarea id="f_remediationArch" rows="4"></textarea></div>
+          <div class="fld"><label for="f_remediationImmediate">Immediate Fix</label><textarea id="f_remediationImmediate" rows="3"></textarea></div>
+          <div class="fld"><label for="f_remediationDiff">Proposed Patch Diff (Optional)</label><textarea id="f_remediationDiff" class="code" rows="5"></textarea></div>
+          <div class="fld"><label for="f_remediationArch">Architectural Defense-in-Depth &amp; Regression Test</label><textarea id="f_remediationArch" rows="4"></textarea></div>
         </div>
 
         <div class="grp">
@@ -997,7 +1045,7 @@ ${DOSSIER_CSS}
       </div>
 
       <!-- TAB 2: CVSS 3.1 -->
-      <div class="ed-panel" id="tabCvss">
+      <div class="ed-panel" id="tabCvss" role="tabpanel">
         <div class="cvss-hero">
           <div>
             <div class="grp-title" id="cvssTierBadge">HIGH</div>
@@ -1009,7 +1057,7 @@ ${DOSSIER_CSS}
         <div class="grp">
           <div class="grp-h"><span class="grp-title">Quick-Paste Vector Parser</span><span class="grp-hint">FIRST.org v3.1</span></div>
           <div style="display:flex;gap:6px">
-            <input type="text" id="cvssPasteInput" placeholder="CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N" style="flex:1;background:var(--input);border:1px solid #2b2b38;padding:6px 8px;font-size:10.8px">
+            <input type="text" id="cvssPasteInput" aria-label="Paste CVSS v3.1 vector string" placeholder="CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N" style="flex:1;background:var(--input);border:1px solid #2b2b38;padding:6px 8px;font-size:10.8px">
             <button type="button" class="btn primary sm" id="btnApplyVec">Apply</button>
           </div>
         </div>
@@ -1019,12 +1067,12 @@ ${DOSSIER_CSS}
         </div>
         <div class="grp">
           <div class="grp-h"><span class="grp-title">CVSS v4.0 Reference (Optional)</span><span class="grp-hint">Forward-compat</span></div>
-          <div class="fld"><label>CVSS v4.0 Vector String</label><input type="text" id="f_cvss4" placeholder="CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N"></div>
+          <div class="fld"><label for="f_cvss4">CVSS v4.0 Vector String</label><input type="text" id="f_cvss4" placeholder="CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N"></div>
         </div>
       </div>
 
       <!-- TAB 3: PROGRAM-AWARE TRIAGE GATE -->
-      <div class="ed-panel" id="tabGate">
+      <div class="ed-panel" id="tabGate" role="tabpanel">
         <div class="grp">
           <div class="grp-h">
             <span class="grp-title">Secret &amp; Triage Linter</span>
@@ -1045,31 +1093,31 @@ ${DOSSIER_CSS}
       </div>
 
       <!-- TAB 4: BRAND & THEME CUSTOMIZATION -->
-      <div class="ed-panel" id="tabBrand">
+      <div class="ed-panel" id="tabBrand" role="tabpanel">
         <div class="grp">
           <div class="grp-h">
             <span class="grp-title">Researcher / Team Identity</span>
             <div style="display:flex;gap:4px">
               <button type="button" class="btn sm primary" id="btnExportProfile">Export</button>
               <button type="button" class="btn sm" id="btnImportProfile">Import</button>
-              <input type="file" id="profileFileInput" accept=".json,application/json" hidden>
+              <input type="file" id="profileFileInput" aria-label="Import researcher profile JSON" accept=".json,application/json" hidden>
             </div>
           </div>
           <div class="row2">
-            <div class="fld"><label>Display Name</label><input type="text" id="p_name"></div>
-            <div class="fld"><label>Handle</label><input type="text" id="p_handle"></div>
+            <div class="fld"><label for="p_name">Display Name</label><input type="text" id="p_name"></div>
+            <div class="fld"><label for="p_handle">Handle</label><input type="text" id="p_handle"></div>
           </div>
           <div class="row2">
-            <div class="fld"><label>Role / Title</label><input type="text" id="p_role"></div>
-            <div class="fld"><label>Organization</label><input type="text" id="p_organization"></div>
+            <div class="fld"><label for="p_role">Role / Title</label><input type="text" id="p_role"></div>
+            <div class="fld"><label for="p_organization">Organization</label><input type="text" id="p_organization"></div>
           </div>
           <div class="row2">
-            <div class="fld"><label>Website / Portfolio</label><input type="text" id="p_website"></div>
-            <div class="fld"><label>Report ID Prefix</label><input type="text" id="p_reportPrefix"></div>
+            <div class="fld"><label for="p_website">Website / Portfolio</label><input type="text" id="p_website"></div>
+            <div class="fld"><label for="p_reportPrefix">Report ID Prefix</label><input type="text" id="p_reportPrefix"></div>
           </div>
-          <div class="fld"><label>PGP / Encrypted Contact Note</label><input type="text" id="p_pgp"></div>
-          <div class="fld"><label>Header Dossier Tag</label><input type="text" id="p_dossierTag"></div>
-          <div class="fld"><label>Classification Watermark</label><input type="text" id="p_classification"></div>
+          <div class="fld"><label for="p_pgp">PGP / Encrypted Contact Note</label><input type="text" id="p_pgp"></div>
+          <div class="fld"><label for="p_dossierTag">Header Dossier Tag</label><input type="text" id="p_dossierTag"></div>
+          <div class="fld"><label for="p_classification">Classification Watermark</label><input type="text" id="p_classification"></div>
         </div>
 
         <div class="grp">
@@ -1079,11 +1127,11 @@ ${DOSSIER_CSS}
             <div style="display:flex;flex-wrap:wrap;gap:6px">
               <button type="button" class="btn sm primary" id="btnUploadAvatar">Upload Custom Image</button>
               <button type="button" class="btn sm" id="btnClearAvatar">Use SVG Mark</button>
-              <input type="file" id="avatarFileInput" accept="image/*" hidden>
+              <input type="file" id="avatarFileInput" aria-label="Upload custom avatar or team logo" accept="image/*" hidden>
             </div>
           </div>
           <div class="fld">
-            <label>Built-in Geometric Avatar</label>
+            <label for="p_avatarStyle">Built-in Geometric Avatar</label>
             <select id="p_avatarStyle">
               <option value="prism_glider">Prism Glider (Hacker Emblem)</option>
               <option value="hex_badge">Hexagonal Lattice</option>
@@ -1096,7 +1144,7 @@ ${DOSSIER_CSS}
           <div class="grp-h"><span class="grp-title">Palette &amp; Typography</span><span class="grp-hint">Applies to HTML &amp; PDF</span></div>
           <div class="row2">
             <div class="fld">
-              <label>Color Palette</label>
+              <label for="p_palette">Color Palette</label>
               <select id="p_palette">
                 <option value="v4_prism">V4 Shell Zero (Prism)</option>
                 <option value="mono_noir">Monochrome Editorial</option>
@@ -1106,7 +1154,7 @@ ${DOSSIER_CSS}
               </select>
             </div>
             <div class="fld">
-              <label>Heading Typography</label>
+              <label for="p_headingFont">Heading Typography</label>
               <select id="p_headingFont">
                 <option value="pixel">DotGothic16 (Pixel Cyber)</option>
                 <option value="mono">Technical Monospace</option>
@@ -1115,9 +1163,9 @@ ${DOSSIER_CSS}
             </div>
           </div>
           <div class="fld">
-            <label>Custom Accent Override (Optional #RRGGBB)</label>
+            <label for="p_customAccentHex">Custom Accent Override (Optional #RRGGBB)</label>
             <div class="color-row">
-              <input type="color" id="p_customAccentPick" value="#c260ff">
+              <input type="color" id="p_customAccentPick" aria-label="Custom accent color picker" value="#c260ff">
               <input type="text" id="p_customAccentHex" placeholder="Leave blank for vector-adaptive palette">
               <button type="button" class="btn sm" id="btnClearAccent">Reset</button>
             </div>

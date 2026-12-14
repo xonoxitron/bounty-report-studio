@@ -2,6 +2,16 @@
 
 All notable changes to **Bounty Report Studio** follow [Semantic Versioning](https://semver.org/).
 
+## [1.0.2] - 2026-12-14
+
+### Fixed & Hardened
+- **Multi-Cookie Single-Line Scrubbing & PGP Key Detection (`core/linter.mjs`):** Fixed `Cookie:` / `Set-Cookie:` redaction to scrub ALL sensitive cookie pairs on the same header line in a single pass, added PGP & encrypted private key detection, extended scanning/redaction to `cvssNotes` and `evidence[].caption`, and hardened replacement closures against `$&` substitution quirks.
+- **Strict CVSS v3.1 Suffix Validation (`core/cvss31.mjs`):** Rejects unknown/garbage metric keys while preserving valid CVSS v3.1 Temporal/Environmental suffixes and case-insensitive object metrics.
+- **Empty-Collection Rendering Resilience (`core/renderers.mjs`):** Graceful fallbacks for empty `steps`, `pocs`, and `timeline` arrays in both Markdown and HTML dossiers (no empty table skeletons).
+- **CLI Safety & `serve` Routes (`cli/bounty-studio.mjs`):** Added STDIN TTY guard so invoking `lint`/`render`/`redact` interactively without a file never hangs, added missing-value detection for `VALUE_FLAGS`, added `/health` endpoint & proper `404` handling in `serve`, and added `--disable-dev-shm-usage` for Docker/CI headless PDF generation.
+- **Structured MCP Tool Errors (`mcp/server.mjs`):** Invalid tool parameters now return MCP `{ isError: true }` payloads so autonomous agents can self-correct without treating user input errors as fatal RPC failures.
+- **Studio UX & Lighthouse 100/100/100 Accessibility (`studio/build.mjs`, `core/renderers.mjs`):** Added non-blocking export-time secret-leak warning toasts, automatic client-side scaling for oversized screenshots (`>1600px`), live `reportPrefix` synchronization for default report IDs, sequential `h1 -> h2` heading order, explicit `<label for>` / `aria-label` associations on all inputs and selects, and full ARIA tab/button state semantics.
+
 ## [1.0.1] - 2026-12-14
 
 ### Fixed & Hardened

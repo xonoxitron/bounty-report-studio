@@ -28,9 +28,26 @@ export function roundup31(input) {
   return (Math.floor(intInput / 10000) + 1) / 10.0;
 }
 
+const OPTIONAL_METRICS = {
+  E: new Set(['X', 'U', 'P', 'F', 'H']),
+  RL: new Set(['X', 'O', 'T', 'W', 'U']),
+  RC: new Set(['X', 'U', 'R', 'C']),
+  CR: new Set(['X', 'L', 'M', 'H']),
+  IR: new Set(['X', 'L', 'M', 'H']),
+  AR: new Set(['X', 'L', 'M', 'H']),
+  MAV: new Set(['X', 'N', 'A', 'L', 'P']),
+  MAC: new Set(['X', 'L', 'H']),
+  MPR: new Set(['X', 'N', 'L', 'H']),
+  MUI: new Set(['X', 'N', 'R']),
+  MS: new Set(['X', 'U', 'C']),
+  MC: new Set(['X', 'N', 'L', 'H']),
+  MI: new Set(['X', 'N', 'L', 'H']),
+  MA: new Set(['X', 'N', 'L', 'H'])
+};
+
 /**
  * Parse a CVSS:3.1/... vector string into a base metrics object.
- * Explicitly rejects non-3.x prefixes (e.g., CVSS:4.0/ or CVSS:2.0/).
+ * Explicitly rejects non-3.x prefixes, unknown metric keys, and duplicates.
  * Returns null if invalid.
  */
 export function parseVector31(vectorStr) {
@@ -40,6 +57,7 @@ export function parseVector31(vectorStr) {
   const clean = trimmed.replace(/^CVSS:3\.[01]\//i, '').replace(/\/+$/, '');
   const parts = clean.split('/');
   const out = {};
+  const seenOpt = new Set();
   for (const part of parts) {
     if (!part) continue;
     const segs = part.split(':');
@@ -49,6 +67,11 @@ export function parseVector31(vectorStr) {
     if (VALID_MAP[K]) {
       if (!VALID_MAP[K].has(V) || out[K]) return null;
       out[K] = V;
+    } else if (OPTIONAL_METRICS[K]) {
+      if (!OPTIONAL_METRICS[K].has(V) || seenOpt.has(K)) return null;
+      seenOpt.add(K);
+    } else {
+      return null;
     }
   }
   for (const m of CVSS31_DEF) {
@@ -61,11 +84,16 @@ export function parseVector31(vectorStr) {
  * Calculate CVSS v3.1 base score, exploitability, impact, vector, and cross-program ratings.
  */
 export function calculateCVSS31(metricsOrVector) {
-  const c = typeof metricsOrVector === 'string'
+  const raw = typeof metricsOrVector === 'string'
     ? parseVector31(metricsOrVector)
     : metricsOrVector;
-  if (!c) {
+  if (!raw || typeof raw !== 'object') {
     throw new Error('Invalid CVSS v3.1 metrics or vector string');
+  }
+  const c = {};
+  for (const m of CVSS31_DEF) {
+    const val = raw[m.key] ?? raw[m.key.toLowerCase()];
+    c[m.key] = typeof val === 'string' ? val.trim().toUpperCase() : undefined;
   }
 
   const avW = { N: 0.85, A: 0.62, L: 0.55, P: 0.20 }[c.AV];

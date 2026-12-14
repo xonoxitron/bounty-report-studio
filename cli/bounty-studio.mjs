@@ -27,6 +27,7 @@ function loadWoff2() {
 }
 
 const BOOLEAN_FLAGS = new Set(['json', 'strict', 'redact', 'json-report', 'help', 'version']);
+const VALUE_FLAGS = new Set(['preset', 'program', 'profile', 'format', 'theme', 'port', 'out']);
 
 function parseArgs(argv) {
   const pos = [];
@@ -44,6 +45,13 @@ function parseArgs(argv) {
         const k = a.slice(2);
         if (BOOLEAN_FLAGS.has(k)) {
           flags[k] = true;
+        } else if (VALUE_FLAGS.has(k)) {
+          const next = argv[i + 1];
+          if (next === undefined || next.startsWith('--')) {
+            throw new Error(`Flag --${k} requires a value.`);
+          }
+          flags[k] = next;
+          i++;
         } else {
           const next = argv[i + 1];
           if (next !== undefined && !next.startsWith('--')) {
@@ -63,6 +71,9 @@ function parseArgs(argv) {
 
 function readInput(fileArg) {
   if (!fileArg || fileArg === '-') {
+    if (process.stdin.isTTY) {
+      throw new Error('No input file specified and nothing piped on STDIN. Pass a file path or pipe JSON (e.g., cat finding.json | bounty-studio render -).');
+    }
     return fs.readFileSync(0, 'utf8');
   }
   return fs.readFileSync(path.resolve(fileArg), 'utf8');
@@ -148,7 +159,7 @@ EXAMPLES:
 async function main() {
   const { cmd, args, flags } = parseArgs(process.argv.slice(2));
 
-  if (cmd === 'help' || cmd === '--help' || cmd === '-h') {
+  if (cmd === 'help' || cmd === '--help' || cmd === '-h' || flags.help) {
     printHelp();
     return;
   }
@@ -316,6 +327,7 @@ async function main() {
         const res = spawnSync(chrome, [
           '--headless=new',
           '--disable-gpu',
+          '--disable-dev-shm-usage',
           '--no-sandbox',
           '--no-pdf-header-footer',
           `--print-to-pdf=${absPdf}`,
@@ -347,9 +359,21 @@ async function main() {
       process.exit(1);
     }
     const server = http.createServer((req, res) => {
-      if (req.url && req.url.split('?')[0] === '/favicon.ico') {
+      const pathname = (req.url || '/').split('?')[0];
+      if (pathname === '/favicon.ico') {
         res.writeHead(204);
         res.end();
+        return;
+      }
+      if (pathname === '/health') {
+        const health = JSON.stringify({ status: 'ok', version: VERSION });
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+        res.end(req.method === 'HEAD' ? undefined : health);
+        return;
+      }
+      if (pathname !== '/' && pathname !== '/index.html' && pathname !== '/bounty-report-studio.html') {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('Not Found');
         return;
       }
       const body = fs.readFileSync(studioFile);

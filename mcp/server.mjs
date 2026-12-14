@@ -12,7 +12,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { calculateCVSS31 } from '../core/cvss31.mjs';
-import { PROGRAM_LIST } from '../core/programs.mjs';
+import { PROGRAM_LIST, PROGRAMS } from '../core/programs.mjs';
 import { DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
 import { renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
@@ -128,6 +128,10 @@ const RESOURCES = [
   }
 ];
 
+function toolErr(msg) {
+  return { isError: true, content: [{ type: 'text', text: String(msg) }] };
+}
+
 function callTool(name, args = {}) {
   switch (name) {
     case 'list_programs': {
@@ -137,12 +141,26 @@ function callTool(name, args = {}) {
       return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
     }
     case 'get_report_template': {
-      const tpl = createReportFromPreset(args.preset || 'web_api', args.programId || null, DEFAULT_PROFILE);
+      const presetId = args.preset || 'web_api';
+      if (!PRESETS[presetId]) {
+        return toolErr(`Unknown preset "${presetId}". Valid presets: ${Object.keys(PRESETS).join(', ')}`);
+      }
+      if (args.programId && !PROGRAMS[args.programId]) {
+        return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      }
+      const tpl = createReportFromPreset(presetId, args.programId || null, DEFAULT_PROFILE);
       return { content: [{ type: 'text', text: JSON.stringify(tpl, null, 2) }] };
     }
     case 'calculate_cvss31': {
-      const res = calculateCVSS31(args.vector || args.metrics);
-      return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+      if (!args.vector && !args.metrics) {
+        return toolErr('Provide either "vector" (CVSS:3.1/...) or "metrics" ({AV,AC,PR,UI,S,C,I,A}).');
+      }
+      try {
+        const res = calculateCVSS31(args.vector || args.metrics);
+        return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+      } catch (e) {
+        return toolErr(e.message);
+      }
     }
     case 'redact_secrets': {
       if (args.report) {
@@ -153,27 +171,38 @@ function callTool(name, args = {}) {
       return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
     }
     case 'lint_report': {
+      if (!args.report || typeof args.report !== 'object') {
+        return toolErr('Argument "report" (object) is required.');
+      }
+      if (args.programId && !PROGRAMS[args.programId]) {
+        return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      }
       const schema = validateReport(args.report);
-      const lint = lintReport(args.report || {}, args.programId || null);
+      const lint = lintReport(args.report, args.programId || null);
       return { content: [{ type: 'text', text: JSON.stringify({ schema, ...lint }, null, 2) }] };
     }
     case 'render_markdown': {
+      if (!args.report || typeof args.report !== 'object') {
+        return toolErr('Argument "report" (object) is required.');
+      }
+      if (args.programId && !PROGRAMS[args.programId]) {
+        return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      }
       let rep = args.report;
       if (args.autoRedact !== false) rep = redactReport(rep).report;
       const check = validateReport(rep);
-      if (!check.valid) {
-        return { isError: true, content: [{ type: 'text', text: 'Validation errors: ' + check.errors.join('; ') }] };
-      }
+      if (!check.valid) return toolErr('Validation errors: ' + check.errors.join('; '));
       const md = renderMarkdown(rep, normalizeProfile(args.profile), args.programId || null);
       return { content: [{ type: 'text', text: md }] };
     }
     case 'render_html_dossier': {
+      if (!args.report || typeof args.report !== 'object') {
+        return toolErr('Argument "report" (object) is required.');
+      }
       let rep = args.report;
       if (args.autoRedact !== false) rep = redactReport(rep).report;
       const check = validateReport(rep);
-      if (!check.valid) {
-        return { isError: true, content: [{ type: 'text', text: 'Validation errors: ' + check.errors.join('; ') }] };
-      }
+      if (!check.valid) return toolErr('Validation errors: ' + check.errors.join('; '));
       const html = renderStandaloneHtml(rep, normalizeProfile(args.profile), {
         theme: args.theme === 'light' ? 'light' : 'dark',
         woff2Base64: loadWoff2()
@@ -181,7 +210,7 @@ function callTool(name, args = {}) {
       return { content: [{ type: 'text', text: html }] };
     }
     default:
-      throw new Error(`Unknown tool: ${name}`);
+      return toolErr(`Unknown tool: ${name}`);
   }
 }
 

@@ -63,11 +63,14 @@ const SECRET_RULES = [
   },
   {
     id: 'private_key',
-    re: /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/g,
+    re: /-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |DSA |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----/g,
     placeholder: '<REDACTED_PRIVATE_KEY>',
     msg: 'Private key block detected. Never include real private keys in submissions.'
   }
 ];
+
+const COOKIE_LINE_RE = /^([ \t]*(?:Set-)?Cookie:[^\n]*)$/gim;
+const COOKIE_PAIR_RE = /(\b(?:session|sessionid|sid|auth|auth_token|token|jwt|connect\.sid|csrf_token|xsrf-token)=)(?!<REDACTED)[A-Za-z0-9%._~+/=-]{14,}/gi;
 
 const HYPE_RULES = [
   { re: /\bcould potentially\b/i, msg: 'Avoid "could potentially" - state proven impact and objective risk cleanly.' },
@@ -78,15 +81,27 @@ const HYPE_RULES = [
 
 /**
  * Deterministically scrub live-looking credentials from raw text/logs.
+ * Handles multiple sensitive cookies on a single Cookie/Set-Cookie line and is strictly idempotent.
  */
 export function redactSecrets(text) {
   let out = String(text ?? '');
   let replacements = 0;
+
+  // Scrub ALL sensitive cookie pairs on every Cookie / Set-Cookie line
+  out = out.replace(COOKIE_LINE_RE, line =>
+    line.replace(COOKIE_PAIR_RE, (_m, prefix) => {
+      replacements += 1;
+      return prefix + '<REDACTED_COOKIE>';
+    })
+  );
+
   for (const rule of SECRET_RULES) {
+    if (rule.id === 'session_cookie') continue;
+    rule.re.lastIndex = 0;
     out = out.replace(rule.re, (...args) => {
       replacements += 1;
       if (rule.placeholder.includes('$1')) {
-        return rule.placeholder.replace('$1', args[1]);
+        return rule.placeholder.replace('$1', () => args[1]);
       }
       return rule.placeholder;
     });
@@ -95,10 +110,10 @@ export function redactSecrets(text) {
 }
 
 /**
- * Scrub secrets across all text fields and PoC blocks of a report object (returns a new object).
+ * Scrub secrets across all text fields, CVSS notes, captions, and PoC blocks of a report object.
  */
 export function redactReport(report) {
-  const clone = JSON.parse(JSON.stringify(report));
+  const clone = JSON.parse(JSON.stringify(report || {}));
   let total = 0;
   const textKeys = [
     'asset', 'title', 'tldr', 'boundary', 'provenImpact', 'businessImpact',
@@ -112,22 +127,41 @@ export function redactReport(report) {
       total += r.replacements;
     }
   }
+  if (clone.cvssNotes && typeof clone.cvssNotes === 'object') {
+    for (const k of Object.keys(clone.cvssNotes)) {
+      if (typeof clone.cvssNotes[k] === 'string') {
+        const r = redactSecrets(clone.cvssNotes[k]);
+        clone.cvssNotes[k] = r.text;
+        total += r.replacements;
+      }
+    }
+  }
   if (Array.isArray(clone.steps)) {
     clone.steps = clone.steps.map(s => {
-      const r = redactSecrets(s);
+      const r = redactSecrets(s ?? '');
       total += r.replacements;
       return r.text;
     });
   }
   if (Array.isArray(clone.pocs)) {
     clone.pocs = clone.pocs.map(p => {
+      if (!p || typeof p !== 'object') return p;
       const r = redactSecrets(p.code || '');
       total += r.replacements;
       return { ...p, code: r.text };
     });
   }
+  if (Array.isArray(clone.evidence)) {
+    clone.evidence = clone.evidence.map(ev => {
+      if (!ev || typeof ev !== 'object') return ev;
+      const r = redactSecrets(ev.caption || '');
+      total += r.replacements;
+      return { ...ev, caption: r.text };
+    });
+  }
   if (Array.isArray(clone.timeline)) {
     clone.timeline = clone.timeline.map(row => {
+      if (!row || typeof row !== 'object') return row;
       const r = redactSecrets(row.event || '');
       total += r.replacements;
       return { ...row, event: r.text };
@@ -146,9 +180,11 @@ export function lintReport(report, programIdOverride = null) {
   const blob = [
     report.asset, report.title, report.tldr, report.boundary, report.provenImpact, report.businessImpact,
     report.rootCause, report.rootCauseCode, report.prereqs,
+    ...Object.values(report.cvssNotes && typeof report.cvssNotes === 'object' ? report.cvssNotes : {}),
     ...(report.steps || []),
-    ...(report.pocs || []).map(p => p.code || ''),
-    ...(report.timeline || []).map(row => row.event || ''),
+    ...(report.pocs || []).map(p => p?.code || ''),
+    ...(report.evidence || []).map(ev => ev?.caption || ''),
+    ...(report.timeline || []).map(row => row?.event || ''),
     report.remediationImmediate, report.remediationDiff, report.remediationArch
   ].join('\n');
 
