@@ -1,6 +1,6 @@
 # How-To Cookbook (5 End-to-End Workflows)
 
-Practical, step-by-step recipes for **Bounty Report Studio v1.2.1** covering offline manual drafting, paste-anywhere AI prompting, custom researcher/team branding, autonomous MCP pipelines, and CI/CD disclosure gates. Every button label, CLI flag, exit code, and MCP tool call matches v1.2.1 verbatim.
+Practical, step-by-step recipes for **Bounty Report Studio v1.3.0** covering offline manual drafting, paste-anywhere AI prompting, custom researcher/team branding, autonomous MCP pipelines, and CI/CD disclosure gates. Every button label, CLI flag, exit code, and MCP tool call matches v1.3.0 verbatim.
 
 ## Contents
 
@@ -20,27 +20,27 @@ Practical, step-by-step recipes for **Bounty Report Studio v1.2.1** covering off
 
 **Prerequisites:** Any modern browser. Node.js (`>= 18`) is optional (needed only if you prefer `npm run serve` over `file://`).
 
-### Step 1 — Launch the Offline Web Studio
+### Step 1 - Launch the Offline Web Studio
 
 Choose either launch mode:
 
-- **Direct `file://` (Zero Install):** Double-click [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) in your file manager. The single-file bundle (~228 KB) enforces strict build-time SHA-256 `script-src` and `connect-src 'none'`.
+- **Direct `file://` (Zero Install):** Double-click [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) in your file manager. The single-file bundle (~277 KB) enforces strict build-time SHA-256 `script-src` and `connect-src 'none'`.
 - **Hardened Loopback Server:** Run from the repository root:
 
 ```bash
 npm run serve
-# -> Bounty Report Studio v1.2.1 running locally at http://127.0.0.1:4180/ (100% offline, zero telemetry)
+# -> Bounty Report Studio v1.3.0 running locally at http://127.0.0.1:4180/ (100% offline, zero telemetry)
 ```
 
-**Expected topbar status:** `v1.2.1`, green `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%`, and `AUTOSAVED LOCAL`.
+**Expected topbar status:** `v1.3.0`, green `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%`, and `AUTOSAVED LOCAL`.
 
-### Step 2 — Choose a Domain Preset and Program Adapter
+### Step 2 - Choose a Domain Preset and Program Adapter
 
 1. In the topbar preset strip, click the matching domain preset: **`Web / API`**, **`AI / VRP`**, **`Binary / RE`**, **`Crypto / ZKP`**, **`Mobile`**, or **`Blank`**. For an API authorization bug, click **`Web / API`** (toast: `Loaded preset: Web / API / Cloud`).
-2. In the topbar **Program Adapter** dropdown (next to **`Split`**; mirrored inside `Dossier`), select your target platform — for example **`HackerOne`**, **`Bugcrowd VRT`**, **`Intigriti`**, **`Google AI VRP`**, **`Microsoft MSRC`**, or **`Immunefi`** (toast: `Program adapter: HackerOne`).
+2. In the topbar **Program Adapter** dropdown (next to **`Split`**; mirrored inside `Dossier`), select your target platform - for example **`HackerOne`**, **`Bugcrowd VRT`**, **`Intigriti`**, **`Google AI VRP`**, **`Microsoft MSRC`**, or **`Immunefi`** (toast: `Program adapter: HackerOne`).
 3. Keep the **`Split`** view mode active so the live A4 dossier preview updates beside the editor as you type (switch to **`Edit`** for distraction-free writing or **`Preview`** for full-width layout review).
 
-### Step 3 — Fill Core Finding Fields and Auto-Parse CVSS v3.1
+### Step 3 - Fill Core Finding Fields and Auto-Parse CVSS v3.1
 
 1. In the **`Dossier`** tab, complete **Target & Scope Ledger** (`Executive Title` following `[Class] in [Component] Allows [Impact]`, `Affected Asset / Scope`, `Version / Build / Commit`, `Reproducibility`, `Blast Radius`, `Vulnerability Class / CWE`), then refine sections `0x00` through `0x07` using **`+ Step`**, **`+ PoC Block`**, and **`+ UTC Event`**.
 2. Switch to the **`CVSS 3.1`** tab (or press `ArrowRight` while focused on the `Dossier` tab).
@@ -56,7 +56,7 @@ CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N
 - The CVSS hero updates live to **`7.7`** with **`HIGH · P2 (High) · MSRC Important`** and **`Exploitability: 3.11 | Impact: 3.99`** (switching the Program Adapter to **`Intigriti`** also maps the dossier severity badge and Markdown row to **`High`**).
 - Enter a 1-line factual justification under **`Scope (S)`** whenever `S:C` is selected (clears the `CVSS_SCOPE_NOTE` advisory), and optionally paste a `CVSS:4.0/...` reference string under **CVSS v4.0 Reference (Optional)**.
 
-### Step 4 — Attach a Burp Screenshot and Burn In Permanent `[REDACTED]` Masks
+### Step 4 - Attach a Burp Screenshot and Burn In Permanent `[REDACTED]` Masks
 
 1. Switch back to **`Dossier`** and scroll to **`0x05 Proof of Concept & Exhibits`**.
 2. Attach your Burp Suite or browser screenshot via any of the 3 input methods:
@@ -70,9 +70,9 @@ CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N
 
 **Expected result:**
 - Toast confirms `Redaction burned permanently into exhibit pixels`.
-- The redaction masks are flattened directly into the PNG pixel buffer (non-reversible — not a CSS overlay), `FIG-01` gains the **`[REDACTED]`** label, and keyboard focus returns to the `Redact` button.
+- The redaction masks are flattened directly into the PNG pixel buffer (non-reversible - not a CSS overlay), `FIG-01` gains the **`[REDACTED]`** label, and keyboard focus returns to the `Redact` button.
 
-### Step 5 — Run 1-Click Auto-Redact and Pass the 16-Point Triage Gate
+### Step 5 - Run 1-Click Auto-Redact and Pass the 16-Point Triage Gate
 
 1. Open the **`Gate (12/16)`** tab (live count updates automatically).
 2. Under **Secret & Triage Linter**, inspect any red blocker (`!`) or amber advisory (`*`) cards, then click **`Auto-Redact Secrets`**.
@@ -81,37 +81,37 @@ CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N
 
 **Expected gate state:** `[PASS] Zero secret leaks, zero hype language, and all <Program> triage rules satisfied.` and a green **`TRIAGE GATE 100%`** pill in the topbar.
 
-### Step 6 — Export Platform Markdown and Full-Bleed A4 PDF
+### Step 6 - Export Platform Markdown and Full-Bleed A4 PDF
 
 1. **Platform Markdown:**
    - Click **`Copy MD`** to copy program-adapted Markdown directly to your clipboard (includes automatic `execCommand('copy')` and file-download fallback on `file://`).
    - Or click **`.MD`** to save `<dateUtc>_<reportId>_<programId>_<TIER>.md` (for example, `2026-12-14_BRS-2026-001_hackerone_HIGH.md`).
 2. **Dark or Light A4 PDF:**
    - Click **`Dark`** (**Obsidian Dark**) or **`Light`** (**Boardroom Light**) in the topbar.
-   - Click **`Export PDF`** (or press `Ctrl+P` / `Cmd+P` — works even while in **`Edit`** mode). In the browser print dialog, enable **Background graphics** and disable browser headers/footers. The Studio sets `document.title` to the sanitized report slug so your PDF defaults to a clean filename.
+   - Click **`Export PDF`** (or press `Ctrl+P` / `Cmd+P` - works even while in **`Edit`** mode). In the browser print dialog, enable **Background graphics** and disable browser headers/footers. The Studio sets `document.title` to the sanitized report slug so your PDF defaults to a clean filename.
 3. **Standalone HTML & Reusable JSON:**
    - Click **`.HTML`** for a standalone, zero-JS offline HTML dossier (`default-src 'none'`).
    - Click **`Save JSON`** to save a schema-validated finding JSON that loads 1:1 in the CLI and MCP server.
 
 > **Pro Tips:**
 > - `localStorage` is isolated per origin (`file://` vs. `http://127.0.0.1:4180`). Use **`Save JSON`** / **`Load JSON`** and **`Brand` -> `Export` / `Import`** to transfer drafts across origins.
-> - Large base64 PNG screenshots can hit browser `localStorage` limits (~5 MB); if the topbar switches to `STORAGE FULL (USE SAVE JSON)`, your in-memory draft stays intact — immediately click **`Save JSON`**.
+> - Large base64 PNG screenshots can hit browser `localStorage` limits (~5 MB); if the topbar switches to `STORAGE FULL (USE SAVE JSON)`, your in-memory draft stays intact - immediately click **`Save JSON`**.
 > - Automated linting scans `evidence[].caption`, not image pixels (no OCR). Visually verify every attached screenshot before exporting; see [`SECURITY_REDACTION.md`](./SECURITY_REDACTION.md#6-explicit-scope-limitations-what-still-requires-human-review).
 
 ---
 
 ## Guide 2: 1-Click `Copy Prompt` with Any AI Agent
 
-**Goal:** Turn messy raw research notes, HTTP captures, crash dumps, or agent logs into a submission-ready, program-aligned report using **ChatGPT, Claude, Cursor, Codex, Antigravity, or Gemini** — and optionally round-trip structured JSON straight back into the Web Studio or CLI PDF renderer.
+**Goal:** Turn messy raw research notes, HTTP captures, crash dumps, or agent logs into a submission-ready, program-aligned report using **ChatGPT, Claude, Cursor, Codex, Antigravity, or Gemini** - and optionally round-trip structured JSON straight back into the Web Studio or CLI PDF renderer.
 
-### Option A — 1-Click `Copy Prompt` in the Offline Web Studio
+### Option A - 1-Click `Copy Prompt` in the Offline Web Studio
 
 1. Open [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) (or `npm run serve`), choose your domain preset (e.g., **`AI / VRP`**), select your target **Program Adapter** (e.g., **`Google AI VRP`**), and ensure your active identity is set in the **`Brand`** tab.
 2. Click **`Copy Prompt`** (right beside **`Copy MD`** in the topbar).
 3. **What happens automatically:**
    - Runs `redactReport()` without mutating your in-memory draft so live secrets in the active workspace are scrubbed before leaving your browser.
    - Compiles a self-contained prompt containing the target program's severity scale, payout multipliers, instant rejection traps, 12 strict engineering rules, the 16-point triage gate, your active branding table, a complete styled Markdown reference template wrapped in a dynamic `fenceFor()` code fence, and a raw evidence paste slot.
-   - **Expected toast:** `Copied paste-ready LLM prompt (Google AI VRP)` — or `Copied LLM prompt (Google AI VRP) - <N> secret(s) auto-redacted` if secrets were scrubbed (falls back to downloading `<slug>_prompt.md` if clipboard permissions are blocked).
+   - **Expected toast:** `Copied paste-ready LLM prompt (Google AI VRP)` - or `Copied LLM prompt (Google AI VRP) - <N> secret(s) auto-redacted` if secrets were scrubbed (falls back to downloading `<slug>_prompt.md` if clipboard permissions are blocked).
 4. Paste into **ChatGPT, Claude, Cursor, Codex, Antigravity, or Gemini**, replace the bottom marker with your sanitized raw notes/traces, and submit:
 
 ```text
@@ -120,7 +120,7 @@ CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N
 
 5. The model returns the completed, carefully styled Markdown report matching the exact layout, headings, CVSS rationale table, PoC folding rules, and safe-harbor attestation for your selected platform.
 
-### Option B — Generate Prompts from the Unix CLI (`--format prompt`)
+### Option B - Generate Prompts from the Unix CLI (`--format prompt`)
 
 CLI `--format prompt` auto-redacts live secrets **by default** (`--redact` defaults to `true` for `prompt`; pass `--redact=false` only if you intentionally disable it).
 
@@ -137,12 +137,12 @@ Wrote .../drafts/prompt-md.md (<bytes> bytes)
 ```
 
 ```markdown
-# BOUNTY REPORT STUDIO — LLM / AGENT VULNERABILITY DISCLOSURE PROMPT
+# BOUNTY REPORT STUDIO - LLM / AGENT VULNERABILITY DISCLOSURE PROMPT
 
 > **Output Mode:** `MARKDOWN` | **Draft Secret Redaction:** `ENABLED (<REDACTED_*>)` | **Paste Target:** ChatGPT · Claude · Cursor · Codex · Antigravity · Gemini
 ```
 
-### Round-Trip Workflow — `--prompt-mode json` Back Into Studio or CLI PDF
+### Round-Trip Workflow - `--prompt-mode json` Back Into Studio or CLI PDF
 
 When you want the LLM to emit a strict `schema/report.schema.json` JSON object so you can import it into the Web Studio (to add burn-in redacted screenshots) or compile Markdown/HTML/PDF via CLI:
 
@@ -191,7 +191,7 @@ node cli/bounty-studio.mjs render drafts/ai-finding.clean.json --program hackero
 
 **Goal:** Build one portable, gitignored `profiles/me.local.json` identity (name, handle, logo/SVG mark, palette or custom `#RRGGBB` accent, typography, watermarks) and apply it identically across the **Offline Web Studio**, **Unix CLI (`--profile`)**, and **Native MCP Server (`profile`)**.
 
-### Step 1 — Configure Identity, Logo, Palette, and Typography in Web Studio
+### Step 1 - Configure Identity, Logo, Palette, and Typography in Web Studio
 
 1. Open the Web Studio and switch to the **`Brand`** tab.
 2. Under **Researcher / Team Identity**, customize:
@@ -202,16 +202,16 @@ node cli/bounty-studio.mjs render drafts/ai-finding.clean.json --program hackero
    - **Custom Image / Team Logo:** Click **`Upload Custom Image`** (PNG, JPG, WebP, or SVG). The Studio center-crops locally to `128×128` via `<canvas>` (stripping EXIF and neutralizing SVG scripts) and embeds it as a `data:image/webp;base64,...` (or PNG) URI. Click **`Use SVG Mark`** anytime to revert.
 4. Under **Palette & Typography**:
    - Select one of the **5 curated palettes** (each ships tuned **Obsidian Dark** and **Boardroom Light** color stops across all 4 domain vectors):
-     - `v4_prism` — **V4 Shell Zero (Prism)** *(default)*
-     - `mono_noir` — **Monochrome Editorial**
-     - `cobalt_corp` — **Cobalt Enterprise**
-     - `phosphor_crt` — **Phosphor Matrix**
-     - `crimson_ops` — **Crimson Red-Team**
+     - `v4_prism` - **V4 Shell Zero (Prism)** *(default)*
+     - `mono_noir` - **Monochrome Editorial**
+     - `cobalt_corp` - **Cobalt Enterprise**
+     - `phosphor_crt` - **Phosphor Matrix**
+     - `crimson_ops` - **Crimson Red-Team**
    - *(Optional)* Set **`Custom Accent Override (Optional #RRGGBB)`** via the color picker or hex box (e.g., `#00d4ff`) to synthesize a custom accent and top-rail prism gradient; click **`Reset`** to return to vector-adaptive palette colors.
    - Select **`Heading Typography`**: `pixel` (**DotGothic16 (Pixel Cyber)**, embedded offline WOFF2), `mono` (**Technical Monospace**), or `sans` (**Clean Editorial Sans**).
    - Toggle masthead/footer options: **`Show Researcher Avatar / Logo in Masthead`**, **`Show Geometric Emblem in Footer`**, **`Display CVSS v4.0 Reference Pill`**, and **`Include Safe-Harbor & Ethical Attestation`**.
 
-### Step 2 — Export to Gitignored `profiles/me.local.json` (or Scaffold via CLI)
+### Step 2 - Export to Gitignored `profiles/me.local.json` (or Scaffold via CLI)
 
 - **From Web Studio:** Click **`Export`** in **Researcher / Team Identity** (downloads `bounty-studio-profile.json`, toast: `Exported customizable profile.json (works with CLI & MCP!)`) and save it as `profiles/me.local.json`.
 - **From CLI:** Generate a starter profile directly:
@@ -245,9 +245,9 @@ Example customized `profiles/me.local.json` conforming strictly to [`schema/prof
 }
 ```
 
-> **Privacy guardrail:** [`.gitignore`](../.gitignore) automatically excludes `profiles/*.local.json`, `*.local.json`, `drafts/`, `private/`, and `*.pdf`, and [`package.json`](../package.json) omits `profiles/` from `npm pack` — so personal logos, PGP fingerprints, and handles stay strictly local.
+> **Privacy guardrail:** [`.gitignore`](../.gitignore) automatically excludes `profiles/*.local.json`, `*.local.json`, `drafts/`, `private/`, and `*.pdf`, and [`package.json`](../package.json) omits `profiles/` from `npm pack` - so personal logos, PGP fingerprints, and handles stay strictly local.
 
-### Step 3 — Reuse the Exact Same Brand Across Web Studio, CLI, and MCP
+### Step 3 - Reuse the Exact Same Brand Across Web Studio, CLI, and MCP
 
 1. **Web Studio:** Click **`Brand` -> `Import`** and load `profiles/me.local.json` (validated via `validateProfile()`, toast: `Imported profile: Kira Vance`). Click **`Reset Profile Defaults`** anytime to restore `DEFAULT_PROFILE`.
 2. **Unix CLI (`--profile`):**
@@ -297,7 +297,7 @@ node cli/bounty-studio.mjs render drafts/branded-finding.json --format prompt --
 
 **Goal:** Connect any MCP-capable coding/security agent directly to Bounty Report Studio's zero-dependency STDIO server (`mcp/server.mjs`) and execute a complete 6-call disclosure pipeline from program discovery to final artifacts.
 
-### Step 1 — Register the Native MCP Server in Your Agent Host
+### Step 1 - Register the Native MCP Server in Your Agent Host
 
 Replace `/abs/path/to/bounty-report-studio` with the absolute path to your local clone (requires only Node.js `>= 18`, zero `npm install`):
 
@@ -330,21 +330,21 @@ command = "node"
 args = ["/abs/path/to/bounty-report-studio/mcp/server.mjs"]
 ```
 
-Verify handshake and all 8 tools locally over STDIO:
+Verify handshake and all 12 tools locally over STDIO:
 
 ```bash
 printf '%s\n' \
-  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26"}}' \
+  '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}' \
   '{"jsonrpc":"2.0","method":"notifications/initialized"}' \
   '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' \
   | node mcp/server.mjs
 ```
 
-### Step 2 — Run the 6-Call Autonomous Disclosure Chain
+### Step 2 - Run the 6-Call Autonomous Disclosure Chain
 
 A disciplined autonomous agent follows this exact 6-step tool chain (and can also read MCP resources `bounty://schema/report`, `bounty://schema/profile`, and `bounty://playbook` for rules and schemas):
 
-#### Call 1 — `list_programs` (Load Platform Severity & Traps)
+#### Call 1 - `list_programs` (Load Platform Severity & Traps)
 
 ```json
 { "name": "list_programs", "arguments": {} }
@@ -352,7 +352,7 @@ A disciplined autonomous agent follows this exact 6-step tool chain (and can als
 
 **Expected result:** JSON array of all 12 adapters including `severityScale`, `payoutMultipliers`, and `rejectionTraps` (for example, `google_ai_vrp` highlights multi-run reproducibility and approval-gate bypasses while rejecting policy-only jailbreaks).
 
-#### Call 2 — `redact_secrets` (Sanitize Raw Evidence First)
+#### Call 2 - `redact_secrets` (Sanitize Raw Evidence First)
 
 Scrub raw HTTP/agent logs **before** populating the report object (also accepts `{ "report": { ... } }` to scrub a full finding object):
 
@@ -374,7 +374,7 @@ Scrub raw HTTP/agent logs **before** populating the report object (also accepts 
 }
 ```
 
-#### Call 3 — `get_report_template` (Seed Schema-Valid Structure)
+#### Call 3 - `get_report_template` (Seed Schema-Valid Structure)
 
 ```json
 {
@@ -385,7 +385,7 @@ Scrub raw HTTP/agent logs **before** populating the report object (also accepts 
 
 **Expected result:** A deep-cloned starter finding conforming to [`schema/report.schema.json`](../schema/report.schema.json) with today's UTC `dateUtc`, `programId: "google_ai_vrp"`, `vector: "ai"`, and 16 initialized `gateChecks`.
 
-#### Call 4 — `calculate_cvss31` (Verify Exact FIRST.org Math)
+#### Call 4 - `calculate_cvss31` (Verify Exact FIRST.org Math)
 
 ```json
 {
@@ -412,7 +412,7 @@ Scrub raw HTTP/agent logs **before** populating the report object (also accepts 
 }
 ```
 
-#### Call 5 — `lint_report` (Self-Repair Triage Gate Loop)
+#### Call 5 - `lint_report` (Self-Repair Triage Gate Loop)
 
 Populate the finding JSON with your verified evidence and call `lint_report`:
 
@@ -428,7 +428,7 @@ Populate the finding JSON with your verified evidence and call `lint_report`:
 
 **Repair loop exit condition:** Repeat edits until `schema.valid === true`, `errCount === 0`, and `warnCount === 0` (`strictPassed === true`). Notice that schema errors and lint findings are returned inside a normal `CallToolResult` JSON payload (not `isError: true`) so agents can inspect `findings[]` and self-correct cleanly.
 
-#### Call 6 — Compile Final Deliverables (`render_markdown` / `render_html_dossier` / `render_llm_prompt`)
+#### Call 6 - Compile Final Deliverables (`render_markdown` / `render_html_dossier` / `render_llm_prompt`)
 
 All three MCP render tools run `redactReport()` automatically by default (`autoRedact: true`):
 
@@ -559,9 +559,9 @@ EOF
 
 ## Guide 5: CI/CD Security-Team Disclosure Gate
 
-**Goal:** Automatically block unredacted secrets, hype language, schema drift, and missing program-specific triage evidence in a private security-team disclosure repository — and compile sanitized Markdown, HTML, and A4 PDF review artifacts on every pull request.
+**Goal:** Automatically block unredacted secrets, hype language, schema drift, and missing program-specific triage evidence in a private security-team disclosure repository - and compile sanitized Markdown, HTML, and A4 PDF review artifacts on every pull request.
 
-### Step 1 — Understand CLI Exit Codes (`0`, `1`, `2`)
+### Step 1 - Understand CLI Exit Codes (`0`, `1`, `2`)
 
 | Exit Code | Meaning | Triggered By |
 | :---: | :--- | :--- |
@@ -569,7 +569,7 @@ EOF
 | **`1`** | **Gate / Validation Failure** | Schema error, secret leak (`errCount > 0`), advisory warning under `--strict` (`warnCount > 0`), invalid CVSS vector, invalid `--profile`, or headless Chrome failure. |
 | **`2`** | **Usage / Prerequisite Error** | Unknown flag/command/program/format/theme, invalid `--bool=<val>` (not `true`/`false`), missing `-o` or missing Chrome binary on `--format pdf`, or interactive TTY with no file argument. |
 
-### Step 2 — Run a Local Gate & Multi-Artifact Build Script
+### Step 2 - Run a Local Gate & Multi-Artifact Build Script
 
 Save or run this script against any directory of finding JSON files (example below seeds a gitignored `drafts/reports/` staging folder first):
 
@@ -615,7 +615,7 @@ Readiness: 100% (0 blockers, 0 advisories)
   [PASS] Ready for submission.
 ```
 
-### Step 3 — Verify Your Gate Actively Blocks Secret Leaks
+### Step 3 - Verify Your Gate Actively Blocks Secret Leaks
 
 Always test the negative path so you know CI catches leaks with exit code `1` and recovers to `0` after deterministic redaction:
 
@@ -646,7 +646,7 @@ node cli/bounty-studio.mjs lint --strict drafts/leaky.clean.json
 - `redact --json-report` prints `Redacted 1 sensitive pattern(s) across report JSON.` to `STDERR`.
 - Second `lint --strict` prints `[PASS] Ready for submission.` and exits **`0`**.
 
-### Step 4 — Automate in GitHub Actions (`.github/workflows/disclosure-gate.yml`)
+### Step 4 - Automate in GitHub Actions (`.github/workflows/disclosure-gate.yml`)
 
 Drop this workflow into a **private** security-team disclosure repository containing your finding JSONs under `reports/` (zero `npm install` step required):
 
@@ -667,11 +667,13 @@ jobs:
   disclosure-gate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
 
       - name: Strict schema, secret-leak & program triage gate
         shell: bash
@@ -707,7 +709,7 @@ jobs:
           done
 
       - name: Upload sanitized review dossiers
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sanitized-disclosure-dossiers
           path: out/
@@ -716,7 +718,7 @@ jobs:
 
 > **Pro Tips:**
 > - **Private repositories only:** Never push undisclosed vulnerability JSONs or upload CI artifacts in a public repository.
-> - **Explicit `--redact` on CLI renders:** Unlike `--format prompt` and MCP renderers (which auto-redact by default), CLI `render --format md|html|pdf|json` only redacts when you pass `--redact` or run `redact --json-report` beforehand — always include `--redact` in CI scripts.
+> - **Explicit `--redact` on CLI renders:** Unlike `--format prompt` and MCP renderers (which auto-redact by default), CLI `render --format md|html|pdf|json` only redacts when you pass `--redact` or run `redact --json-report` beforehand - always include `--redact` in CI scripts.
 > - **Program-specific CI rules:** Six adapters (`google_vrp`, `google_ai_vrp`, `openai_bounty`, `msrc`, `apple_bounty`, `immunefi`) enforce extra program checks under `--strict` (e.g., `openai_bounty` requires `>= 50%` reproducibility; `immunefi` requires offline local-fork proof and funds-at-risk language). See [`PROGRAMS_MATRIX.md`](./PROGRAMS_MATRIX.md#2-exact-program-specific-validation-rules-extralint) for all 10 exact trigger rules.
 > - **Override program per target:** Add `--program <id>` to both `lint` and `render` when preparing multi-vendor coordinated disclosures from a single canonical finding JSON.
 
@@ -724,11 +726,11 @@ jobs:
 
 ## Related Documentation
 
-- [`WEB_STUDIO_GUIDE.md`](./WEB_STUDIO_GUIDE.md) — Complete Web Studio UI, burn-in screenshot redaction, keyboard shortcuts, and branding reference
-- [`CLI_REFERENCE.md`](./CLI_REFERENCE.md) — All 12 `bounty-studio` subcommands, flags, exit codes, piping, and loopback server hardening
-- [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) — Native MCP server tools (8), resources (3), framing contract, and LLM structured-output caveats
-- [`PROGRAMS_MATRIX.md`](./PROGRAMS_MATRIX.md) — All 12 program adapters, severity scales, collapsible code behavior, and `extraLint` triggers
-- [`SECURITY_REDACTION.md`](./SECURITY_REDACTION.md) — Offline CSP architecture, ReDoS guarantees, credential rulebook, and human-review boundaries
-- [`API_REFERENCE.md`](./API_REFERENCE.md) — Programmatic zero-dependency Node.js ESM API (`core/*`)
-- [`PLAYBOOK.md`](./PLAYBOOK.md) — 15-second triage framework and payout-maximization field guide
-- [`README.md`](../README.md) — Project overview and quickstart
+- [`WEB_STUDIO_GUIDE.md`](./WEB_STUDIO_GUIDE.md) - Complete Web Studio UI, burn-in screenshot redaction, keyboard shortcuts, and branding reference
+- [`CLI_REFERENCE.md`](./CLI_REFERENCE.md) - All 12 `bounty-studio` subcommands, flags, exit codes, piping, and loopback server hardening
+- [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) - Native MCP server tools (8), resources (3), framing contract, and LLM structured-output caveats
+- [`PROGRAMS_MATRIX.md`](./PROGRAMS_MATRIX.md) - All 12 program adapters, severity scales, collapsible code behavior, and `extraLint` triggers
+- [`SECURITY_REDACTION.md`](./SECURITY_REDACTION.md) - Offline CSP architecture, ReDoS guarantees, credential rulebook, and human-review boundaries
+- [`API_REFERENCE.md`](./API_REFERENCE.md) - Programmatic zero-dependency Node.js ESM API (`core/*`)
+- [`PLAYBOOK.md`](./PLAYBOOK.md) - 15-second triage framework and payout-maximization field guide
+- [`README.md`](../README.md) - Project overview and quickstart

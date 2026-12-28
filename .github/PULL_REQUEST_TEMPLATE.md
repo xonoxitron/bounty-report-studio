@@ -21,7 +21,7 @@
 - [ ] **Zero runtime dependencies added:** `package.json` keeps zero external runtime dependencies and remains compatible with Node.js >= 18.
 - [ ] **Strict offline CSP preserved:** `dist/bounty-report-studio.html` preserves `default-src 'none'; connect-src 'none'` and build-time SHA-256 `script-src` (no `unsafe-inline` scripts, no external network calls/CDNs), and exported HTML dossiers remain strictly zero-JS.
 - [ ] **Docs & links updated:** Updated relevant guides under `docs/`, `README.md`, `CHANGELOG.md`, and `agent-skills/SKILL.md` in sync, with zero broken relative links.
-- [ ] **Purely benign placeholder data only:** All presets, examples, screenshots, and tests use purely synthetic placeholders — zero undisclosed target vulnerabilities, zero live credentials/tokens, and zero personal `profiles/*.local.json` files.
+- [ ] **Purely benign placeholder data only:** All presets, examples, screenshots, and tests use purely synthetic placeholders - zero undisclosed target vulnerabilities, zero live credentials/tokens, and zero personal `profiles/*.local.json` files.
 
 ## Testing Notes
 

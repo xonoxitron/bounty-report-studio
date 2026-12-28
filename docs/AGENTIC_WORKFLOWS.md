@@ -1,9 +1,9 @@
 # Agentic Workflows (MCP Server, CLI Piping & Structured Outputs)
 
-Bounty Report Studio (`v1.2.1`) is engineered from the ground up to operate **both manually (offline Web Studio) and autonomously inside AI security agent pipelines** using zero external runtime dependencies (Node.js `>= 18`).
+Bounty Report Studio (`v1.3.0`) is engineered from the ground up to operate **both manually (offline Web Studio) and autonomously inside AI security agent pipelines** using zero external runtime dependencies (Node.js `>= 18`).
 
 - [1. Native MCP Server Setup](#1-native-mcp-server-setup)
-- [2. MCP Tools Reference (8 Tools)](#2-mcp-tools-reference-8-tools)
+- [2. MCP Tools Reference (12 Tools)](#2-mcp-tools-reference-12-tools)
 - [3. MCP Resources Reference (3 Resources)](#3-mcp-resources-reference-3-resources)
 - [4. MCP Protocol and Error Contract](#4-mcp-protocol-and-error-contract)
 - [5. End-to-End CLI Pipeline (Agents and CI Gates)](#5-end-to-end-cli-pipeline-agents-and-ci-gates)
@@ -138,7 +138,7 @@ printf '%s\n' \
 
 ---
 
-## 2. MCP Tools Reference (8 Tools)
+## 2. MCP Tools Reference (12 Tools)
 
 Every successful `tools/call` returns an MCP `CallToolResult`:
 
@@ -164,6 +164,10 @@ Every successful `tools/call` returns an MCP `CallToolResult`:
 | `render_markdown` | `report` | `programId`, `profile` (`DEFAULT_PROFILE`), `autoRedact` (`true`) | Raw platform-native Markdown |
 | `render_html_dossier` | `report` | `programId`, `theme` (`"dark"`), `profile` (`DEFAULT_PROFILE`), `autoRedact` (`true`) | Raw standalone zero-JS HTML |
 | `render_llm_prompt` | `report` | `programId`, `profile` (`DEFAULT_PROFILE`), `mode` (`"markdown"`), `autoRedact` (`true`), `includeRawSlot` (`true`) | Raw paste-ready LLM prompt |
+| `import_sarif` | `sarif` | `programId` (`"hackerone"`), `profile`, `autoRedact` (`true`), `maxResults` (`500`) | JSON `{ reports, skipped, summary }` |
+| `render_sarif` | `report` | `programId`, `profile`, `autoRedact` (`true`) | Raw OASIS SARIF 2.1.0 JSON |
+| `create_evidence_manifest` | `report` | `profile`, `autoRedact` (`false`) | JSON SHA-256 manifest (`bounty-report-studio.manifest/v1`) |
+| `verify_evidence_manifest` | `report`, `manifest` | *(none)* | JSON `{ valid, mismatches, computedBundleDigest }` |
 
 Valid `programId` enum (12): `hackerone`, `bugcrowd`, `intigriti`, `yeswehack`, `google_vrp`, `google_ai_vrp`, `openai_bounty`, `anthropic_vrp`, `msrc`, `apple_bounty`, `immunefi`, `zdi_ghsa`. See [`PROGRAMS_MATRIX.md`](./PROGRAMS_MATRIX.md) for full adapter behavior.
 
@@ -177,7 +181,7 @@ List all 12 supported bug bounty platforms and flagship VRPs along with severity
 
 | Parameter | Type | Required | Default | Constraints |
 | :--- | :--- | :--- | :--- | :--- |
-| *(none)* | — | — | — | Input schema sets `additionalProperties: false` |
+| *(none)* | - | - | - | Input schema sets `additionalProperties: false` |
 
 **Return payload (`content[0].text`, JSON array of 12 objects):**
 
@@ -218,8 +222,8 @@ Calculate official FIRST.org CVSS v3.1 base score (using Appendix A integer `Rou
 
 | Parameter | Type | Required | Default | Constraints |
 | :--- | :--- | :--- | :--- | :--- |
-| `vector` | `string` | Optional* | — | `CVSS:3.1/...` vector string (max 512 chars; optional valid Temporal/Environmental metrics allowed; rejects CVSS 2.0/3.0/4.0, empty `//` segments, duplicates, unknown keys) |
-| `metrics` | `object` | Optional* | — | Base metrics object `{ AV, AC, PR, UI, S, C, I, A }` (case-insensitive keys/values; `S` is strictly required and must be `"U"` or `"C"`) |
+| `vector` | `string` | Optional* | - | `CVSS:3.1/...` vector string (max 512 chars; optional valid Temporal/Environmental metrics allowed; rejects CVSS 2.0/3.0/4.0, empty `//` segments, duplicates, unknown keys) |
+| `metrics` | `object` | Optional* | - | Base metrics object `{ AV, AC, PR, UI, S, C, I, A }` (case-insensitive keys/values; `S` is strictly required and must be `"U"` or `"C"`) |
 
 *\*Provide at least one of `vector` or `metrics`. If both are supplied, `vector` takes precedence.*
 
@@ -254,8 +258,8 @@ Deterministically scrub live JWTs, Bearer/Basic/Token credentials, API key heade
 
 | Parameter | Type | Required | Default | Constraints |
 | :--- | :--- | :--- | :--- | :--- |
-| `text` | `string` | Optional* | — | Raw HTTP request, cURL trace, stack trace, or log text to sanitize |
-| `report` | `object` | Optional* | — | Plain JSON finding object to sanitize across all text fields, `cvssNotes`, `steps`, `pocs[].label/code`, `evidence[].caption`, and `timeline[].date/event` (deep-cloned; does not mutate caller input) |
+| `text` | `string` | Optional* | - | Raw HTTP request, cURL trace, stack trace, or log text to sanitize |
+| `report` | `object` | Optional* | - | Plain JSON finding object to sanitize across all text fields, `cvssNotes`, `steps`, `pocs[].label/code`, `evidence[].caption`, and `timeline[].date/event` (deep-cloned; does not mutate caller input) |
 
 *\*Provide either `text` or `report`. If `report` is present (not `undefined`), the `report` mode runs.*
 
@@ -276,7 +280,7 @@ Validate a finding JSON against [`schema/report.schema.json`](../schema/report.s
 
 | Parameter | Type | Required | Default | Constraints |
 | :--- | :--- | :--- | :--- | :--- |
-| `report` | `object` | **Required** | — | Plain JSON finding object |
+| `report` | `object` | **Required** | - | Plain JSON finding object |
 | `programId` | `string` | Optional | `report.programId` (fallback `"hackerone"`) | Enum of 12 valid program IDs |
 
 **Return payload (`content[0].text`, JSON object):**
@@ -304,7 +308,7 @@ Validate a finding JSON against [`schema/report.schema.json`](../schema/report.s
   - Blocker codes (`lvl: "err"`): `SECRET_PRIVATE_KEY`, `SECRET_SESSION_COOKIE`, `SECRET_JWT`, `SECRET_BEARER`, `SECRET_HEADER_APIKEY`, `SECRET_API_KEY`, `SECRET_QUERY_SECRET`.
   - Advisory codes (`lvl: "warn"`): `TONE_HYPE`, `TITLE_SHORT`, `TLDR_MISSING`, `RCA_MISSING`, `STEPS_FEW`, `POC_MISSING`, `CVSS_SCOPE_NOTE`, `PROGRAM_RULE`.
 
-**Important:** Schema violations and lint findings inside `report` do **not** trigger `isError: true` — they are returned inside the structured JSON payload so an autonomous agent can inspect and repair them. `isError: true` is only returned if `report` is not a plain object or `programId` is unknown.
+**Important:** Schema violations and lint findings inside `report` do **not** trigger `isError: true` - they are returned inside the structured JSON payload so an autonomous agent can inspect and repair them. `isError: true` is only returned if `report` is not a plain object or `programId` is unknown.
 
 ---
 
@@ -314,7 +318,7 @@ Compile a validated finding JSON into submission-ready platform-native Markdown 
 
 | Parameter | Type | Required | Default | Constraints |
 | :--- | :--- | :--- | :--- | :--- |
-| `report` | `object` | **Required** | — | Plain JSON finding object passing `validateReport()` |
+| `report` | `object` | **Required** | - | Plain JSON finding object passing `validateReport()` |
 | `programId` | `string` | Optional | `report.programId` | Enum of 12 valid program IDs (overrides `report.programId` for Markdown adaptation) |
 | `profile` | `object` | Optional | `DEFAULT_PROFILE` | Plain object conforming to [`schema/profile.schema.json`](../schema/profile.schema.json) |
 | `autoRedact` | `boolean` | Optional | `true` | Runs `redactReport()` automatically before schema validation & rendering unless explicitly set to `false` |
@@ -332,7 +336,7 @@ Compile a validated finding JSON into a standalone, zero-JS, offline V4-styled H
 
 | Parameter | Type | Required | Default | Constraints |
 | :--- | :--- | :--- | :--- | :--- |
-| `report` | `object` | **Required** | — | Plain JSON finding object passing `validateReport()` |
+| `report` | `object` | **Required** | - | Plain JSON finding object passing `validateReport()` |
 | `programId` | `string` | Optional | `report.programId` | Enum of 12 valid program IDs (propagated into rendered dossier header, badge label, and metadata) |
 | `theme` | `string` | Optional | `"dark"` | Enum: `"dark"` (Obsidian Dark) or `"light"` (Boardroom Light) |
 | `profile` | `object` | Optional | `DEFAULT_PROFILE` | Researcher branding, palette (`v4_prism`, `mono_noir`, `cobalt_corp`, `phosphor_crt`, `crimson_ops`), avatar, custom `#RRGGBB` accent, and heading font (`pixel`, `mono`, `sans`) |
@@ -351,7 +355,7 @@ Generate a self-contained, paste-ready, auto-redacted LLM / agent vulnerability 
 
 | Parameter | Type | Required | Default | Constraints |
 | :--- | :--- | :--- | :--- | :--- |
-| `report` | `object` | **Required** | — | Plain JSON finding object (baseline or in-progress finding passing `validateReport()`) |
+| `report` | `object` | **Required** | - | Plain JSON finding object (baseline or in-progress finding passing `validateReport()`) |
 | `programId` | `string` | Optional | `report.programId` | Enum of 12 valid program IDs (`Object.keys(PROGRAMS)`); overrides target program rules and template adaptation |
 | `profile` | `object` | Optional | `DEFAULT_PROFILE` | Plain object conforming to [`schema/profile.schema.json`](../schema/profile.schema.json) |
 | `mode` | `string` | Optional | `"markdown"` | Enum: `"markdown"` (styled Markdown report template) or `"json"` (strict `schema/report.schema.json` JSON template) |
@@ -359,9 +363,27 @@ Generate a self-contained, paste-ready, auto-redacted LLM / agent vulnerability 
 | `includeRawSlot` | `boolean` | Optional | `true` | Strict boolean when provided; appends `## RAW FINDING NOTES & EVIDENCE TO TRANSFORM` paste-slot marker unless set to `false` |
 
 **Return payload (`content[0].text`, raw prompt string):**
-Complete prompt starting with `# BOUNTY REPORT STUDIO — LLM / AGENT VULNERABILITY DISCLOSURE PROMPT` and wrapping the reference template inside a dynamically sized `fenceFor()` code fence so nested triple backticks never break the prompt.
+Complete prompt starting with `# BOUNTY REPORT STUDIO - LLM / AGENT VULNERABILITY DISCLOSURE PROMPT` and wrapping the reference template inside a dynamically sized `fenceFor()` code fence so nested triple backticks never break the prompt.
 
 **Tool errors (`isError: true`):** Non-object `report`, unknown `programId` (`Object.hasOwn` checked), invalid `profile` (`"Profile errors: ..."`), `mode` other than `"markdown"`/`"json"`, non-boolean `autoRedact`, non-boolean `includeRawSlot`, or invalid `report` (`"Validation errors: ..."`).
+
+---
+
+### 2.9 `import_sarif`
+
+Convert an OASIS SARIF 2.1.0 payload (JSON string or object from `BORESIGHT`, `METAMORPH`, `IRONFORGE`, `SHEARWALL`, Semgrep, or CodeQL) into schema-validated, auto-redacted, CVSS-scored finding drafts (`{ reports, skipped, summary }`).
+
+---
+
+### 2.10 `render_sarif`
+
+Export one validated finding JSON (or an array of up to 500 findings) into deterministic OASIS SARIF 2.1.0 JSON with SHA-256 `partialFingerprints` and default-on secret redaction (`autoRedact: true`).
+
+---
+
+### 2.11 `create_evidence_manifest` & 2.12 `verify_evidence_manifest`
+
+Generate and verify deterministic FIPS 180-4 SHA-256 cryptographic evidence manifests (`bounty-report-studio.manifest/v1`) covering canonical report JSON, every PoC block, and every visual exhibit.
 
 ---
 
@@ -397,9 +419,9 @@ Reading an unknown URI returns JSON-RPC error **`-32002`** with `data: { "uri": 
 
 | Method | Response |
 | :--- | :--- |
-| `initialize` | `{ protocolVersion, capabilities: { tools: {}, resources: {} }, serverInfo: { name: "bounty-report-studio", version: "1.2.1" } }` |
+| `initialize` | `{ protocolVersion, capabilities: { tools: {}, resources: {} }, serverInfo: { name: "bounty-report-studio", version: "1.3.0" } }` |
 | `ping` | `{}` |
-| `tools/list` | `{ tools: [ ...8 tool definitions... ] }` |
+| `tools/list` | `{ tools: [ ...12 tool definitions... ] }` |
 | `tools/call` | `CallToolResult` (`{ content: [...] }` or `{ isError: true, content: [...] }`) |
 | `resources/list` | `{ resources: [ ...3 resource descriptors... ] }` |
 | `resources/read` | `{ contents: [{ uri, mimeType, text }] }` |
@@ -415,16 +437,17 @@ Reading an unknown URI returns JSON-RPC error **`-32002`** with `data: { "uri": 
    - **Chunk-boundary safe:** Buffers raw `Buffer` bytes until exact byte length arrives, safely handling splits mid-UTF-8 multibyte character (e.g., 4-byte emoji).
    - **Header validation:** Rejects missing `Content-Length`, malformed header lines, non-digit lengths, conflicting duplicate `Content-Length` headers, and truncated bodies at EOF with `-32700`.
 
-**Hard Memory Bounds:**
+**Hard Memory & Security Bounds:**
 - Maximum LSP header block: **8 KB** (`8,192` bytes, `MAX_HEADER_BYTES`)
 - Maximum message body / line length: **32 MiB** (`33,554,432` bytes, `MAX_MESSAGE_BYTES`)
 - Maximum aggregate incoming chunk buffer: **32 MiB + 8 KB** (`33,562,624` bytes)
+- Maximum JSON nesting depth: **`32`** (`MAX_JSON_DEPTH`), NUL-byte (`\u0000`) rejection across all JSON-RPC params, and path-traversal (`..`, `\`) rejection on `resources/read`.
 - `stdout` `EPIPE` exits cleanly with status `0`.
 
 ### JSON-RPC 2.0 Batching & `protocolVersion` Negotiation
 
 - **Batching:** A non-empty JSON array of requests is evaluated in order and returned as a single JSON array of responses (notifications are omitted; if every item in the batch is a notification, no output is written). An empty array `[]` returns `-32600` (`Invalid Request: empty batch`).
-- **`protocolVersion` Negotiation:** Supported MCP protocol versions are **`2024-11-05`** and **`2025-03-26`**. If the client supplies a supported `params.protocolVersion` in `initialize`, the server echoes that exact version; otherwise it defaults to **`2025-03-26`**.
+- **`protocolVersion` Negotiation:** Supported MCP protocol versions are **`2024-11-05`**, **`2025-03-26`**, and **`2025-06-18`**. If the client supplies a supported `params.protocolVersion` in `initialize`, the server echoes that exact version; otherwise it defaults to **`2025-06-18`**.
 
 ### Structured Tool Errors vs. JSON-RPC Protocol Errors
 

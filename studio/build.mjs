@@ -29,7 +29,7 @@ function stripModuleSyntax(src) {
 }
 
 function buildCoreBundle() {
-  const order = ['cvss31.mjs', 'programs.mjs', 'presets.mjs', 'validate.mjs', 'linter.mjs', 'renderers.mjs'];
+  const order = ['cvss31.mjs', 'programs.mjs', 'presets.mjs', 'validate.mjs', 'linter.mjs', 'manifest.mjs', 'renderers.mjs', 'sarif.mjs'];
   return order.map(f => {
     const raw = fs.readFileSync(path.join(ROOT, 'core', f), 'utf8');
     return `// === core/${f} ===\n` + stripModuleSyntax(raw);
@@ -350,7 +350,7 @@ const STUDIO_APP_JS = `
 
   function populateInputs() {
     const keys = [
-      'reportId', 'dateUtc', 'program', 'programId', 'vector', 'asset', 'version', 'cwe',
+      'reportId', 'dateUtc', 'program', 'programId', 'vector', 'asset', 'version', 'cwe', 'cve',
       'reproRate', 'blastRadius', 'title', 'tldr', 'boundary', 'provenImpact', 'businessImpact',
       'rootCause', 'rootCauseCode', 'prereqs', 'remediationImmediate', 'remediationDiff',
       'remediationArch', 'cvss4'
@@ -359,6 +359,8 @@ const STUDIO_APP_JS = `
       const el = $('#f_' + k);
       if (el) el.value = state[k] ?? '';
     }
+    if ($('#f_epss')) $('#f_epss').value = (typeof state.epss === 'number' && Number.isFinite(state.epss)) ? String(state.epss) : '';
+    if ($('#f_kev')) $('#f_kev').checked = state.kev === true;
     $('#topProgramSel').value = state.programId || 'hackerone';
     for (const ak of ['scope', 'minimal', 'noPii', 'cleanup']) {
       const cb = $('#att_' + ak);
@@ -772,7 +774,21 @@ const STUDIO_APP_JS = `
 
   document.addEventListener('input', e => {
     const t = e.target;
-    if (t.id && t.id.startsWith('f_')) {
+    if (t.id === 'f_epss') {
+      const raw = t.value.trim();
+      if (raw === '') {
+        state.epss = null;
+        renderPreviewAndLinter();
+      } else {
+        const n = Number(raw);
+        if (Number.isFinite(n) && n >= 0 && n <= 1) {
+          state.epss = Math.round(n * 100000) / 100000;
+          renderPreviewAndLinter();
+        }
+      }
+      return;
+    }
+    if (t.id && t.id.startsWith('f_') && t.type !== 'checkbox') {
       state[t.id.slice(2)] = t.value;
       if (t.id === 'f_programId') $('#topProgramSel').value = t.value;
       if (t.id === 'f_vector' && !profile.customAccent) {
@@ -826,7 +842,8 @@ const STUDIO_APP_JS = `
 
   document.addEventListener('change', e => {
     const t = e.target;
-    if (t.id && t.id.startsWith('att_')) { state.attest[t.id.slice(4)] = t.checked; renderPreviewAndLinter(); }
+    if (t.id === 'f_kev') { state.kev = t.checked; renderPreviewAndLinter(); }
+    else if (t.id && t.id.startsWith('att_')) { state.attest[t.id.slice(4)] = t.checked; renderPreviewAndLinter(); }
     else if (t.id && t.id.startsWith('p_') && t.type === 'checkbox') { profile[t.id.slice(2)] = t.checked; renderPreviewAndLinter(); }
     else if (t.dataset.gateI !== undefined) { state.gateChecks[Number(t.dataset.gateI)] = t.checked; renderPreviewAndLinter(); }
   });
@@ -1047,6 +1064,42 @@ const STUDIO_APP_JS = `
     downloadFile(safeSlug() + '.html', html, 'text/html;charset=utf-8');
     warnIfSecretsPresent('Exported standalone zero-JS HTML dossier');
   });
+  $('#btnExportSarif').addEventListener('click', () => {
+    const sarif = renderSarifJson(state, profile, { programId: state.programId, redact: true });
+    downloadFile(safeSlug() + '.sarif', sarif, 'application/sarif+json;charset=utf-8');
+    toast('Exported OASIS SARIF 2.1.0 (auto-redacted)');
+  });
+  $('#btnExportManifest').addEventListener('click', () => {
+    const man = buildEvidenceManifest(state, profile, { redact: false });
+    downloadFile(safeSlug() + '.manifest.json', JSON.stringify(man, null, 2) + '\\n', 'application/json;charset=utf-8');
+    toast('Exported SHA-256 manifest (' + man.bundleDigest.slice(0, 12) + '...)');
+  });
+  $('#btnImportSarif').addEventListener('click', () => $('#sarifFileInput').click());
+  $('#sarifFileInput').addEventListener('change', e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onerror = () => toast('Failed to read SARIF file');
+    r.onload = () => {
+      try {
+        const res = importSarifToReports(r.result, { programId: state.programId, profile, redact: true });
+        if (!res.reports.length) throw new Error('No importable results found in SARIF 2.1.0 file');
+        // Load highest-CVSS finding into the active workbench
+        let best = res.reports[0];
+        let bestScore = calculateCVSS31(best.cvss).scoreNum;
+        for (const cand of res.reports) {
+          const s = calculateCVSS31(cand.cvss).scoreNum;
+          if (s > bestScore) { best = cand; bestScore = s; }
+        }
+        state = normalizeReport(best);
+        $('#cvssPasteInput').value = '';
+        renderAll();
+        toast('Imported SARIF 2.1.0 (' + res.summary.toolNames.join(', ') + '): ' + res.summary.importedCount + ' finding(s)');
+      } catch (err) { toast('SARIF import failed: ' + err.message); }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
   $('#btnSaveJson').addEventListener('click', () => {
     downloadFile(safeSlug() + '.json', JSON.stringify(state, null, 2), 'application/json;charset=utf-8');
     toast('Saved finding JSON (CLI & MCP ready)');
@@ -1076,10 +1129,15 @@ const STUDIO_APP_JS = `
   window.__BRS = {
     calculateCVSS31,
     parseVector31,
+    parseVector40,
     lintReport: (r, p) => lintReport(r || state, p || state.programId),
     renderMarkdown: (p) => renderMarkdown(state, profile, p || state.programId),
     renderLlmPrompt: (p, opts) => renderLlmPrompt(state, profile, p || state.programId, opts),
     renderStandaloneHtml: (t) => renderStandaloneHtml(state, profile, { theme: t || reportTheme, woff2Base64: WOFF2_B64 }),
+    importSarifToReports: (raw, opts) => importSarifToReports(raw, { programId: state.programId, profile, ...(opts || {}) }),
+    renderSarif: (opts) => renderSarif(state, profile, { programId: state.programId, ...(opts || {}) }),
+    buildEvidenceManifest: (opts) => buildEvidenceManifest(state, profile, opts),
+    verifyEvidenceManifest,
     getState: () => state,
     getProfile: () => profile
   };
@@ -1177,9 +1235,13 @@ ${DOSSIER_CSS}
     <button type="button" class="btn" id="btnDownloadMd">.MD</button>
     <button type="button" class="btn primary" id="btnPrintPdf">Export PDF</button>
     <button type="button" class="btn" id="btnExportHtml">.HTML</button>
+    <button type="button" class="btn sm" id="btnExportSarif">.SARIF</button>
+    <button type="button" class="btn sm" id="btnImportSarif" title="Import OASIS SARIF 2.1.0 from BORESIGHT, METAMORPH, IRONFORGE, SHEARWALL, Semgrep, or CodeQL">Import SARIF</button>
+    <button type="button" class="btn sm" id="btnExportManifest" title="Export deterministic SHA-256 cryptographic evidence manifest">SHA-256</button>
     <button type="button" class="btn sm" id="btnSaveJson">Save JSON</button>
     <button type="button" class="btn sm" id="btnLoadJson">Load JSON</button>
     <input type="file" id="jsonFileInput" aria-label="Import finding JSON file" accept=".json,application/json" hidden>
+    <input type="file" id="sarifFileInput" aria-label="Import OASIS SARIF 2.1.0 file" accept=".sarif,.json,application/sarif+json,application/json" hidden>
   </div>
 </header>
 
@@ -1223,6 +1285,13 @@ ${DOSSIER_CSS}
             <div class="fld"><label for="f_blastRadius">Blast Radius</label><input type="text" id="f_blastRadius"></div>
           </div>
           <div class="fld"><label for="f_cwe">Vulnerability Class / CWE</label><input type="text" id="f_cwe"></div>
+          <div class="row2">
+            <div class="fld"><label for="f_cve">CVE ID(s) (Optional)</label><input type="text" id="f_cve" placeholder="e.g. CVE-2026-12345"></div>
+            <div class="fld"><label for="f_epss">EPSS Score 0-1 (Optional)</label><input type="text" id="f_epss" placeholder="e.g. 0.875"></div>
+          </div>
+          <div class="fld" style="margin-bottom:9px">
+            <label class="chk-row" style="text-transform:none;letter-spacing:0;color:var(--body)"><input type="checkbox" id="f_kev"><span>Listed in CISA Known Exploited Vulnerabilities (KEV) Catalog</span></label>
+          </div>
           <div class="fld"><label for="f_title">Executive Title <span>[Class] in [Component] Allows [Impact]</span></label><textarea id="f_title" rows="2"></textarea></div>
         </div>
 
@@ -1474,12 +1543,13 @@ function buildTemplates() {
   ];
   for (const [fname, presetId, progId] of map) {
     const rep = createReportFromPreset(presetId, progId, DEFAULT_PROFILE);
-    rep.dateUtc = 'YYYY-MM-DD';
+    rep.dateUtc = '2026-01-01';
     rep.timeline = rep.timeline.map(row => ({
       date: row.date.replace(/^\d{4}-\d{2}-\d{2}/, 'YYYY-MM-DD'),
       event: row.event
     }));
-    const md = renderMarkdown(rep, DEFAULT_PROFILE, progId);
+    const md = renderMarkdown(rep, DEFAULT_PROFILE, progId)
+      .replace('**Date (UTC):** `2026-01-01`', '**Date (UTC):** `YYYY-MM-DD`');
     fs.writeFileSync(path.join(tplDir, fname), md, 'utf8');
   }
 }

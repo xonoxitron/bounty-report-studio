@@ -1,6 +1,6 @@
 # CLI Reference (`bounty-studio`)
 
-Complete command, flag, exit-code, piping, PDF-export, and local-server reference for the **Bounty Report Studio v1.2.1** CLI ([`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs)).
+Complete command, flag, exit-code, piping, SARIF interop, SHA-256 manifest, PDF-export, and local-server reference for the **Bounty Report Studio v1.3.0** CLI ([`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs)).
 
 - **Runtime:** Node.js `>= 18.0.0`, zero external runtime dependencies.
 - **Binaries:** `bounty-studio` (CLI) and `bounty-studio-mcp` (STDIO MCP server) declared in [`package.json`](../package.json).
@@ -16,6 +16,8 @@ Complete command, flag, exit-code, piping, PDF-export, and local-server referenc
   - [`init`](#init)
   - [`profile-init`](#profile-init)
   - [`cvss`](#cvss)
+  - [`import-sarif`](#import-sarif)
+  - [`manifest`](#manifest)
   - [`redact`](#redact)
   - [`lint`](#lint)
   - [`render`](#render)
@@ -61,15 +63,15 @@ The parser in [`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs) enforces stric
 
 | Syntax | Supported Flags | Behavior |
 | :--- | :--- | :--- |
-| Boolean flags | `--json`, `--strict`, `--redact`, `--raw-slot`, `--json-report`, `--help` (`-h`), `--version` (`-v`) | Bare `--flag` sets `true`. Explicit `--flag=true` or `--flag=false` is supported. Any other value after `=` (for example `--strict=yes` or `--raw-slot=no`) exits with code `2`. Boolean flags never consume a following positional argument. |
-| Value flags | `--preset`, `--program`, `--profile`, `--format`, `--prompt-mode`, `--theme`, `--port`, `--out` (`-o`) | Accepts `--flag <value>` or `--flag=<value>`. In space-separated form (`--flag <value>` or `-o <path>`), the value must be non-empty and must not start with `-`. In `=` form (`--flag=<value>`), the value must be non-empty. `-o` accepts space-separated syntax only. |
+| Boolean flags | `--json`, `--strict`, `--redact`, `--raw-slot`, `--json-report`, `--all`, `--help` (`-h`), `--version` (`-v`) | Bare `--flag` sets `true`. Explicit `--flag=true` or `--flag=false` is supported. Any other value after `=` (for example `--strict=yes` or `--raw-slot=no`) exits with code `2`. Boolean flags never consume a following positional argument. |
+| Value flags | `--preset`, `--program`, `--profile`, `--format`, `--prompt-mode`, `--theme`, `--port`, `--out` (`-o`), `--index`, `--verify`, `--attach`, `--root` | Accepts `--flag <value>` or `--flag=<value>`. In space-separated form (`--flag <value>` or `-o <path>`), the value must be non-empty and must not start with `-`. In `=` form (`--flag=<value>`), the value must be non-empty. `-o` accepts space-separated syntax only. |
 | End-of-options | `--` | Stops flag parsing; every subsequent token is treated as a positional argument (useful for filenames starting with `-`, such as `lint --strict -- -finding.json`). |
 | STDIN token | `-` | Treated as a positional argument (not a flag) indicating `STDIN` on `redact`, `lint`, and `render`. |
 | Unknown flags | Any unrecognized `--*` or `-*` | Immediately exits with code `2`. |
 
 ### Global Precedence
 
-1. **Version (`-v`, `--version`, `version`)** is evaluated first and prints `1.2.1` to `STDOUT` with exit code `0`, even when combined with another subcommand (for example `node cli/bounty-studio.mjs init --version`).
+1. **Version (`-v`, `--version`, `version`)** is evaluated first and prints `1.3.0` to `STDOUT` with exit code `0`, even when combined with another subcommand (for example `node cli/bounty-studio.mjs init --version`).
 2. **Help (`-h`, `--help`, `help`, or no arguments)** is evaluated second and prints CLI usage to `STDOUT` with exit code `0`.
 3. **Unknown subcommands** exit with code `2`.
 
@@ -110,16 +112,18 @@ node cli/bounty-studio.mjs init --preset web_api --program hackerone \
 | :--- | :--- | :--- |
 | [`init`](#init) | Generate a finding JSON from a domain preset | `--preset`, `--program`, `--profile`, `-o` |
 | [`profile-init`](#profile-init) | Generate a default researcher branding profile JSON | `-o` |
-| [`cvss`](#cvss) | Compute FIRST.org CVSS v3.1 score and platform mappings | *(positional vector)* |
-| [`redact`](#redact) | Scrub credentials from plain text or finding JSON | `--json-report`, `-o` |
+| [`cvss`](#cvss) | Compute FIRST.org CVSS v3.1 score & mappings, or parse/validate CVSS v4.0 | *(positional vector)* |
+| [`import-sarif`](#import-sarif) | Convert OASIS SARIF 2.1.0 into validated, redacted finding draft(s) | `--program`, `--profile`, `--index`, `--all`, `--redact`, `-o` |
+| [`manifest`](#manifest) | Generate or verify a deterministic SHA-256 cryptographic evidence manifest | `--verify`, `--attach`, `--root`, `--profile`, `--redact`, `-o` |
+| [`redact`](#redact) | Scrub credentials & PII from plain text or finding JSON | `--json-report`, `-o` |
 | [`lint`](#lint) | Validate schema + run secret, tone, and program triage gate | `--program`, `--strict`, `--json` |
-| [`render`](#render) | Compile finding JSON to Markdown, HTML, A4 PDF, enriched JSON, or LLM prompt | `--format`, `--program`, `--theme`, `--prompt-mode`, `--raw-slot`, `--profile`, `--redact`, `-o` |
+| [`render`](#render) | Compile finding JSON to Markdown, HTML, A4 PDF, JSON, SARIF 2.1.0, or LLM prompt | `--format`, `--program`, `--theme`, `--prompt-mode`, `--raw-slot`, `--profile`, `--redact`, `-o` |
 | [`programs`](#programs) | List all 12 supported bug bounty platform adapters | `--json` |
 | [`presets`](#presets) | List all 6 domain presets | `--json` |
 | [`schema`](#schema) | Print strict JSON Schema (`report` or `profile`) | *(positional `report\|profile`)* |
 | [`serve`](#serve) | Launch hardened loopback-only Web Studio server | `--port` |
 | [`mcp`](#mcp) | Start native STDIO MCP server | *(none)* |
-| [`version`](#version) | Print version (`1.2.1`) | `-v`, `--version` |
+| [`version`](#version) | Print version (`1.3.0`) | `-v`, `--version` |
 
 ---
 
@@ -204,6 +208,32 @@ Example output:
 
 ---
 
+### `import-sarif`
+
+Import an OASIS SARIF 2.1.0 document (from `BORESIGHT`, `METAMORPH`, `IRONFORGE`, `SHEARWALL`, Semgrep, CodeQL, Trivy, or Nuclei) via file path or STDIN (`-`) into schema-validated, auto-redacted finding draft(s).
+
+```text
+bounty-studio import-sarif [file|-] [--program <id>] [--profile <file.json>] [--index <n>|--all] [--redact|--redact=false] [-o <out.json>]
+```
+
+- By default outputs finding `--index 0` as a standalone finding JSON ready for `lint` / `render`; pass `--all` to emit the full `{ reports, skipped, summary }` JSON bundle.
+- Auto-redacts secrets by default (`--redact=false` disables).
+
+---
+
+### `manifest`
+
+Generate or deterministically verify a FIPS 180-4 SHA-256 cryptographic evidence manifest (`bounty-report-studio.manifest/v1`) covering canonical report JSON, PoC blocks, visual exhibits, and optional external PoC attachment files.
+
+```text
+bounty-studio manifest [file|-] [--verify <manifest.json>] [--attach <file>] [--root <dir>] [--profile <file.json>] [--redact] [-o <manifest.json>]
+```
+
+- Pass `--root <dir>` with `--attach <file>` to enforce strict path-traversal containment (exits `2` if `--attach` escapes `--root`).
+- Pass `--verify <manifest.json>` to verify integrity (prints `{ valid, mismatches, computedBundleDigest }` and exits `0` on match or `1` on mismatch).
+
+---
+
 ### `redact`
 
 Deterministically scrub live JWTs, `Authorization` / `Proxy-Authorization` headers, API keys, cloud credentials, cookies (`Cookie:`, `Set-Cookie:`, `curl -b`), URL query/fragment/form tokens, and complete or truncated PEM/PGP/OpenSSH private keys in linear `O(n)` time.
@@ -268,7 +298,7 @@ bounty-studio render [file|-] [--format md|html|pdf|json|prompt] [--program <id>
 
 | Flag | Default | Allowed Values / Notes |
 | :--- | :--- | :--- |
-| `--format <fmt>` | `md` | `md` (alias `markdown`), `html`, `pdf`, `json`, `prompt`. Unknown values exit `2`. |
+| `--format <fmt>` | `md` | `md` (alias `markdown`), `html`, `pdf`, `json`, `sarif`, `prompt`. Unknown values exit `2`. |
 | `--program <id>` | `report.programId` | Overrides `report.programId` across **all** formats (`md`, `html`, `pdf`, `json`, and `prompt`), updating program badges, severity mappings, metadata rows, payout multipliers, rejection traps, and collapsible code behavior. Unknown IDs exit `2`. |
 | `--theme <mode>` | `dark` | `dark` (Obsidian Dark) or `light` (Boardroom Light). Applies to `html` and `pdf`. Unknown values exit `2`. |
 | `--prompt-mode <mode>` | `markdown` | `markdown` or `json` (case-insensitive). Applies to `--format prompt`: `markdown` embeds the complete styled Markdown report template; `json` embeds the normalized JSON template conforming to `schema/report.schema.json`. Unknown values exit `2`. |
@@ -281,7 +311,7 @@ bounty-studio render [file|-] [--format md|html|pdf|json|prompt] [--program <id>
 1. Validates `--program`, `--format`, `--prompt-mode`, and `--theme` (invalid values exit `2`).
 2. Reads and parses finding JSON from `[file|-]`.
 3. For non-`prompt` formats, if `--redact` is enabled, scrubs secrets before validation and export.
-4. Validates finding JSON with `validateReport()` — invalid reports print schema errors to `STDERR` and exit `1`.
+4. Validates finding JSON with `validateReport()` - invalid reports print schema errors to `STDERR` and exit `1`.
 5. Loads and validates `--profile` (if provided; invalid profiles exit `1`).
 6. Applies `--program` override to `effectiveReport` and renders the requested format:
    - `prompt`: Paste-ready LLM / agent disclosure prompt (`renderLlmPrompt()`), auto-redacting secrets by default unless `--redact=false`, honoring `--prompt-mode markdown|json` and `--raw-slot=true|false`.
@@ -437,7 +467,7 @@ If `dist/bounty-report-studio.html` does not exist, `serve` exits with code `1` 
 | Path | Status | Content-Type / Response |
 | :--- | :--- | :--- |
 | `/`, `/index.html`, `/bounty-report-studio.html` | `200 OK` | `text/html; charset=utf-8` (fresh read of `dist/bounty-report-studio.html`; `500` if unreadable) |
-| `/health` | `200 OK` | `application/json; charset=utf-8` (`{"status":"ok","version":"1.2.1"}`) |
+| `/health` | `200 OK` | `application/json; charset=utf-8` (`{"status":"ok","version":"1.3.0"}`) |
 | `/favicon.ico` | `204 No Content` | Empty body |
 | Any other path | `404 Not Found` | `text/plain; charset=utf-8` (`Not Found`) |
 
@@ -468,7 +498,7 @@ bounty-studio mcp
 
 ### `version`
 
-Print the installed CLI version (`1.2.1`) to `STDOUT` and exit `0`.
+Print the installed CLI version (`1.3.0`) to `STDOUT` and exit `0`.
 
 ```bash
 node cli/bounty-studio.mjs version
@@ -498,11 +528,13 @@ jobs:
   lint-and-render:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          node-version: 20
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
 
       - name: Strict schema, secret-leak & program triage gate
         run: |
@@ -530,10 +562,10 @@ jobs:
 
 ## Related Documentation
 
-- [`API_REFERENCE.md`](./API_REFERENCE.md) — Programmatic Node.js ESM API for all 6 `core/*` modules
-- [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) — Native MCP server setup, tools, resources, and agent pipelines
-- [`WEB_STUDIO_GUIDE.md`](./WEB_STUDIO_GUIDE.md) — Offline browser workbench, burn-in screenshot redaction, and `profile.json` branding
-- [`SECURITY_REDACTION.md`](./SECURITY_REDACTION.md) — Security architecture, CSP hardening, and complete credential-redaction rulebook
-- [`PROGRAMS_MATRIX.md`](./PROGRAMS_MATRIX.md) — 12 bug bounty platform adapters, severity mappings, and `extraLint` rules
-- [`PLAYBOOK.md`](./PLAYBOOK.md) — Triage and payout-maximization reporting guide
-- [`README.md`](../README.md) — Project overview and quickstart
+- [`API_REFERENCE.md`](./API_REFERENCE.md) - Programmatic Node.js ESM API for all 6 `core/*` modules
+- [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) - Native MCP server setup, tools, resources, and agent pipelines
+- [`WEB_STUDIO_GUIDE.md`](./WEB_STUDIO_GUIDE.md) - Offline browser workbench, burn-in screenshot redaction, and `profile.json` branding
+- [`SECURITY_REDACTION.md`](./SECURITY_REDACTION.md) - Security architecture, CSP hardening, and complete credential-redaction rulebook
+- [`PROGRAMS_MATRIX.md`](./PROGRAMS_MATRIX.md) - 12 bug bounty platform adapters, severity mappings, and `extraLint` rules
+- [`PLAYBOOK.md`](./PLAYBOOK.md) - Triage and payout-maximization reporting guide
+- [`README.md`](../README.md) - Project overview and quickstart

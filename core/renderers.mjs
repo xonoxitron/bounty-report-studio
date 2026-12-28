@@ -235,6 +235,7 @@ export const DOSSIER_CSS = `
 }
 .d-cvss-line{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:10.5px;color:var(--d-muted)}
 .d-cvss-pill{font-size:10px;padding:2px 8px;border:1px solid var(--d-line);background:var(--d-surf);color:var(--d-fg);letter-spacing:.04em;max-width:100%;overflow-wrap:anywhere}
+.d-kev-pill{border-color:color-mix(in srgb,var(--d-r) 65%,transparent);background:color-mix(in srgb,var(--d-r) 12%,transparent);color:var(--d-r);font-weight:700}
 .d-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--d-line)}
 .d-meta-cell{padding:9px 12px 9px 0;border-bottom:1px solid var(--d-line-soft);min-width:0}
 .d-meta-cell:nth-child(even){padding-left:14px;padding-right:0;border-left:1px solid var(--d-line-soft)}
@@ -424,6 +425,9 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
       <div class="d-cvss-line">
         <span class="d-cvss-pill">${escHtml(cv.vector)}</span>
         ${p.showCvss4 && r.cvss4 ? `<span class="d-cvss-pill">${escHtml(r.cvss4)}</span>` : ''}
+        ${r.cve ? `<span class="d-cvss-pill">${escHtml(r.cve)}</span>` : ''}
+        ${r.kev ? `<span class="d-cvss-pill d-kev-pill">CISA KEV: LISTED</span>` : ''}
+        ${r.epss !== null ? `<span class="d-cvss-pill">EPSS ${(r.epss * 100).toFixed(2)}%</span>` : ''}
         <span>Exploitability ${cv.exploitability} &middot; Impact ${cv.impact}</span>
       </div>
     </section>
@@ -653,7 +657,7 @@ export function renderMarkdown(rawReport, rawProfile = DEFAULT_PROFILE, programI
 | **Affected Asset / Scope** | ${escMdCode(r.asset || '-')} |
 | **Version / Build / Commit** | ${escMdCode(r.version || '-')} |
 | **Vulnerability Class / CWE** | ${escMdCell(r.cwe || '-')} |
-| **CVSS v3.1** | **${cv.score} (${cv.tier})** - \`${cv.vector}\` |
+${r.cve ? `| **CVE Identifier(s)** | ${escMdCode(r.cve)} |\n` : ''}${r.kev ? `| **CISA KEV Status** | **LISTED (Known Exploited Vulnerability)** |\n` : ''}${r.epss !== null ? `| **EPSS Score** | **${(r.epss * 100).toFixed(2)}%** (\`${r.epss.toFixed(5)}\`) |\n` : ''}| **CVSS v3.1** | **${cv.score} (${cv.tier})** - \`${cv.vector}\` |
 ${p.showCvss4 && r.cvss4 ? `| **CVSS v4.0 Reference** | ${escMdCode(r.cvss4)} |\n` : ''}${extraRows}| **Reproducibility** | ${escMdCell(r.reproRate || '-')} |
 | **Blast Radius** | ${escMdCell(r.blastRadius || '-')} |
 
@@ -754,7 +758,7 @@ export function renderLlmPrompt(rawReport, rawProfile = DEFAULT_PROFILE, program
     const jsonFence = fenceFor(jsonTemplate);
     outputSection = `## 5. Output Instructions & Styled JSON Template
 
-Transform the raw finding notes into **ONLY a single valid JSON object** conforming strictly to \`schema/report.schema.json\` — zero conversational preamble, zero commentary, no comments, and no trailing commas — ready to import directly into Bounty Report Studio (\`Load JSON\`) or render via \`bounty-studio render\`.
+Transform the raw finding notes into **ONLY a single valid JSON object** conforming strictly to \`schema/report.schema.json\` - zero conversational preamble, zero commentary, no comments, and no trailing commas - ready to import directly into Bounty Report Studio (\`Load JSON\`) or render via \`bounty-studio render\`.
 
 - **Required Keys:** \`title\` (>= 10 chars), \`programId\` (\`"${prog.id}"\`), \`vector\` (\`"ai" | "offsec" | "re_hw" | "crypto"\`), \`tldr\`, \`cvss\` (uppercase FIRST.org codes \`AV\`, \`AC\`, \`PR\`, \`UI\`, \`S\`, \`C\`, \`I\`, \`A\`), and \`steps\` (array of strings).
 - **Schema Constraints:** \`dateUtc\` in \`YYYY-MM-DD\`; \`pocs\` items \`{ label, lang, code }\` with \`lang\` in \`http|bash|python|json|solidity|c|diff|text|javascript|typescript|rust|go|sql|yaml\`; \`cvssNotes\` with a 1-line factual justification per base metric; \`evidence\` as \`[]\` unless preserving verified base64 PNG/JPEG/WebP/GIF data URIs (never fabricate \`dataUrl\`); \`timeline\` items \`{ date, event }\` in UTC; \`attest\` booleans \`{ scope, minimal, noPii, cleanup }\`; \`gateChecks\` array of 16 booleans aligned 1:1 to the triage gate above.
@@ -772,7 +776,7 @@ ${jsonFence}`;
       : `keep all PoC code blocks inline without \`<details>\` folding for ${escMdCell(prog.shortName)}`;
     outputSection = `## 5. Output Instructions & Carefully Styled Report Template
 
-Transform the raw finding notes into **ONLY the completed, carefully styled vulnerability disclosure report** — zero conversational preamble, zero commentary, and no outer markdown wrapper fence around your final reply. Match the **EXACT** Markdown layout, metadata blockquote, key-value metadata table, section cadence (\`0x00\` Summary -> \`0x01\` Security Boundary & Attack Flow -> \`0x02\` Impact Analysis & CVSS v3.1 Metric Rationale table -> \`0x03\` Root Cause Analysis -> \`0x04\` Steps to Reproduce -> \`0x05\` Proof of Concept & Evidence -> \`0x06\` Recommended Remediation -> \`0x07\` Disclosure Timeline -> \`0x08\` Safe-Harbor Attestation), exact headings, PoC code formatting (${pocFoldRule}), unified diff block, and safe-harbor attestation shown in the reference template below.
+Transform the raw finding notes into **ONLY the completed, carefully styled vulnerability disclosure report** - zero conversational preamble, zero commentary, and no outer markdown wrapper fence around your final reply. Match the **EXACT** Markdown layout, metadata blockquote, key-value metadata table, section cadence (\`0x00\` Summary -> \`0x01\` Security Boundary & Attack Flow -> \`0x02\` Impact Analysis & CVSS v3.1 Metric Rationale table -> \`0x03\` Root Cause Analysis -> \`0x04\` Steps to Reproduce -> \`0x05\` Proof of Concept & Evidence -> \`0x06\` Recommended Remediation -> \`0x07\` Disclosure Timeline -> \`0x08\` Safe-Harbor Attestation), exact headings, PoC code formatting (${pocFoldRule}), unified diff block, and safe-harbor attestation shown in the reference template below.
 
 ### Reference Report Template (Exact Target Layout)
 
@@ -789,7 +793,7 @@ Replace the marker below with your raw notes, sanitized HTTP traces, crash dumps
 <<< PASTE YOUR RAW NOTES, HTTP TRACES, CRASH DUMPS, CODE SNIPPETS, OR AGENT LOGS HERE >>>`
     : '';
 
-  return `# BOUNTY REPORT STUDIO — LLM / AGENT VULNERABILITY DISCLOSURE PROMPT
+  return `# BOUNTY REPORT STUDIO - LLM / AGENT VULNERABILITY DISCLOSURE PROMPT
 
 > **Output Mode:** \`${mode.toUpperCase()}\` | **Draft Secret Redaction:** \`${redactStatus}\` | **Paste Target:** ChatGPT · Claude · Cursor · Codex · Antigravity · Gemini
 
@@ -799,7 +803,7 @@ Act as a **principal security researcher** preparing a submission-ready vulnerab
 
 - **Severity Scale:** ${escMdCell(prog.severityScale)}
 - **Active Domain Vector:** ${escMdCell(vec.label)} (\`${vec.id}\` · ${escMdCell(vec.short)})
-- **CVSS v3.1 Reference:** **${cv.score} (${cv.tier})** — \`${cv.vector}\` (Bugcrowd VRT: ${escMdCode(cv.vrt)} | MSRC: ${escMdCode(cv.msrc)} | Intigriti: ${escMdCode(cv.intigriti)}${cvss4Ref}) — recompute strictly from verified evidence whenever the actual finding differs from the baseline template.
+- **CVSS v3.1 Reference:** **${cv.score} (${cv.tier})** - \`${cv.vector}\` (Bugcrowd VRT: ${escMdCode(cv.vrt)} | MSRC: ${escMdCode(cv.msrc)} | Intigriti: ${escMdCode(cv.intigriti)}${cvss4Ref}) - recompute strictly from verified evidence whenever the actual finding differs from the baseline template.
 
 ## 2. Program Payout Multipliers & Rejection Traps
 

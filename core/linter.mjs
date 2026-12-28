@@ -46,21 +46,27 @@ const INLINE_SECRET_RULES = [
   },
   {
     id: 'header_apikey',
-    re: new RegExp(`(["']?(?:x-api-key|api-key|x-auth-token|x-amz-security-token)["']?[ \\t]*:[ \\t]*["']?)${REDACTED_GUARD}${REDACTED_OR_TOKEN_14}`, 'gi'),
+    re: new RegExp(`(["']?(?:x-api-key|api-key|x-auth-token|x-amz-security-token|x-mcp-token|x-mcp-api-key|x-goog-api-key|x-openai-api-key|x-anthropic-api-key|x-session-token|x-csrf-token|x-xsrf-token|private-token|ocp-apim-subscription-key)["']?[ \\t]*:[ \\t]*["']?)${REDACTED_GUARD}${REDACTED_OR_TOKEN_14}`, 'gi'),
     placeholder: '$1<REDACTED_API_KEY>',
-    msg: 'Possible live API key header detected. Replace with <REDACTED_API_KEY>.'
+    msg: 'Possible live API key or MCP/auth token header detected. Replace with <REDACTED_API_KEY>.'
   },
   {
     id: 'api_key',
-    re: /(?<![A-Za-z0-9_-])(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{18,}|(?:AKIA|ASIA)[0-9A-Z]{16}|sk-(?:ant-|proj-|live_)?[A-Za-z0-9_-]{20,}|(?:sk|rk)_live_[A-Za-z0-9]{18,}|whsec_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{14,}|AIza[0-9A-Za-z_-]{35})(?![A-Za-z0-9_-])/g,
+    re: /(?<![A-Za-z0-9_-])(gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{18,}|(?:AKIA|ASIA)[0-9A-Z]{16}|sk-(?:ant-|proj-|svcacct-|admin-|live_)?[A-Za-z0-9_-]{20,}|(?:sk|rk)_live_[A-Za-z0-9]{18,}|whsec_[A-Za-z0-9]{20,}|xox[baprs]-[A-Za-z0-9-]{14,}|AIza[0-9A-Za-z_-]{35}|hf_[A-Za-z0-9]{20,}|pplx-[A-Za-z0-9]{20,}|gsk_[A-Za-z0-9]{20,}|xai-[A-Za-z0-9]{20,}|npm_[A-Za-z0-9]{20,}|pypi-AgEI[A-Za-z0-9_-]{20,}|dop_v1_[a-f0-9]{32,}|dapi[a-f0-9]{32}|lin_api_[A-Za-z0-9]{20,}|dp\.pt\.[A-Za-z0-9]{20,}|SG\.[A-Za-z0-9_-]{16,}\.[A-Za-z0-9_-]{16,}|sbp_[a-f0-9]{24,}|hvs\.[A-Za-z0-9_-]{20,}|AGE-SECRET-KEY-1[QPZRY9X8GF2TVDW0S3JN54KHCE6MUA7L]{40,})(?![A-Za-z0-9_-])/g,
     placeholder: '<REDACTED_API_KEY>',
-    msg: 'Possible live API key or cloud credential detected. Redact before submitting.'
+    msg: 'Possible live API key, LLM/MCP token, or cloud credential detected. Redact before submitting.'
+  },
+  {
+    id: 'connection_uri',
+    re: new RegExp(`((?:postgres(?:ql)?|mysql|mariadb|mongodb(?:\\+srv)?|rediss?|amqps?)://[^:\\s/@"'<>]{1,64}:)${REDACTED_GUARD}(?:<REDACTED(?:_[A-Z0-9_-]{1,40})?>[^@\\s"'<>]+|[^@\\s"'<>]{8,})(?=@)`, 'gi'),
+    placeholder: '$1<REDACTED_PASSWORD>',
+    msg: 'Possible plaintext database or broker password embedded in connection URI. Replace with <REDACTED_PASSWORD>.'
   },
   {
     id: 'query_secret',
-    re: new RegExp(`((?:^|[?&#])(?:access_token|id_token|refresh_token|api_key|apikey|client_secret|auth_token|token)=)${REDACTED_GUARD}${REDACTED_OR_URL_16}`, 'gim'),
+    re: new RegExp(`((?:^|[?&#])(?:access_token|id_token|refresh_token|api_key|apikey|client_secret|client_assertion|auth_token|session_token|mcp_token|token|sig)=)${REDACTED_GUARD}${REDACTED_OR_URL_16}`, 'gim'),
     placeholder: '$1<REDACTED_SECRET>',
-    msg: 'Possible live token/secret in URL query/fragment/body parameter. Replace with <REDACTED_SECRET>.'
+    msg: 'Possible live token/secret or SAS signature in URL query/fragment/body parameter. Replace with <REDACTED_SECRET>.'
   }
 ];
 
@@ -70,8 +76,41 @@ const COOKIE_PAIR_RE = new RegExp(
   'gi'
 );
 
-const PEM_BEGIN_RE = /-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----/g;
+const PEM_BEGIN_RE = /-----BEGIN (?:RSA |EC |OPENSSH |DSA |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----|PuTTY-User-Key-File-[23]:/g;
 const PEM_END_RE = /-----END (?:RSA |EC |OPENSSH |DSA |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----/g;
+
+const CARD_CANDIDATE_RE = /(?<![0-9A-Za-z_-])(?:4[0-9]{3}|5[1-5][0-9]{2}|3[47][0-9]{2}|6(?:011|5[0-9]{2}))(?:[ -]?[0-9]{4}){2,3}(?![0-9A-Za-z_-])/g;
+
+function _luhnValid(digits) {
+  if (digits.length < 13 || digits.length > 19) return false;
+  let sum = 0;
+  let dbl = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let n = digits.charCodeAt(i) - 48;
+    if (dbl) {
+      n *= 2;
+      if (n > 9) n -= 9;
+    }
+    sum += n;
+    dbl = !dbl;
+  }
+  return (sum % 10) === 0;
+}
+
+/**
+ * Linear-time Luhn-verified payment card (PAN) scrubber (zero false positives on random IDs/hashes).
+ */
+function scrubPaymentCards(text) {
+  let count = 0;
+  CARD_CANDIDATE_RE.lastIndex = 0;
+  const out = text.replace(CARD_CANDIDATE_RE, match => {
+    const digits = match.replace(/[ -]/g, '');
+    if (!_luhnValid(digits)) return match;
+    count += 1;
+    return '<REDACTED_CARD>';
+  });
+  return { text: out, count };
+}
 
 const HYPE_RULES = [
   { re: /\bcould potentially\b/i, msg: 'Avoid "could potentially" - state proven impact and objective risk cleanly.' },
@@ -147,6 +186,10 @@ export function redactSecrets(text) {
   out = ck.text;
   replacements += ck.count;
 
+  const pc = scrubPaymentCards(out);
+  out = pc.text;
+  replacements += pc.count;
+
   for (const rule of INLINE_SECRET_RULES) {
     rule.re.lastIndex = 0;
     out = out.replace(rule.re, (...args) => {
@@ -163,7 +206,7 @@ export function redactSecrets(text) {
 }
 
 const REPORT_TEXT_KEYS = [
-  'reportId', 'program', 'asset', 'version', 'cwe', 'reproRate', 'blastRadius',
+  'reportId', 'program', 'asset', 'version', 'cwe', 'cve', 'reproRate', 'blastRadius',
   'title', 'tldr', 'boundary', 'provenImpact', 'businessImpact',
   'rootCause', 'rootCauseCode', 'prereqs',
   'remediationImmediate', 'remediationDiff', 'remediationArch', 'cvss4'
@@ -298,6 +341,9 @@ export function lintReport(rawReport, programIdOverride = null) {
   }
   if (scrubCookieLines(blob).count > 0) {
     findings.push({ lvl: 'err', code: 'SECRET_SESSION_COOKIE', msg: '[SECRET LEAK RISK] Possible live session Cookie value detected. Redact before submitting.' });
+  }
+  if (scrubPaymentCards(blob).count > 0) {
+    findings.push({ lvl: 'err', code: 'SECRET_PAYMENT_CARD', msg: '[PII / SECRET LEAK RISK] Luhn-valid payment card number detected. Replace with <REDACTED_CARD>.' });
   }
   for (const rule of INLINE_SECRET_RULES) {
     rule.re.lastIndex = 0;

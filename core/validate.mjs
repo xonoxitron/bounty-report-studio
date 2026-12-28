@@ -4,7 +4,7 @@
  * Immune to Object.prototype key collisions and malformed/non-object inputs.
  */
 
-import { calculateCVSS31 } from './cvss31.mjs';
+import { calculateCVSS31, parseVector40 } from './cvss31.mjs';
 import { PROGRAMS } from './programs.mjs';
 import { BUILTIN_AVATARS, DEFAULT_PROFILE, PALETTES, VECTORS } from './presets.mjs';
 
@@ -16,6 +16,10 @@ const SAFE_LANG_RE = /^[a-z0-9_+-]{1,24}$/i;
 
 function isPlainObject(v) {
   return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function hasNulByte(s) {
+  return typeof s === 'string' && s.includes('\0');
 }
 
 /**
@@ -37,7 +41,7 @@ export function sanitizeCodeLang(lang) {
 }
 
 const OPTIONAL_STRING_FIELDS = [
-  'reportId', 'presetId', 'program', 'asset', 'version', 'cwe', 'reproRate',
+  'reportId', 'presetId', 'program', 'asset', 'version', 'cwe', 'cve', 'reproRate',
   'blastRadius', 'boundary', 'provenImpact', 'businessImpact', 'rootCause',
   'rootCauseCode', 'prereqs', 'remediationImmediate', 'remediationDiff',
   'remediationArch', 'cvss4'
@@ -48,8 +52,8 @@ export function validateReport(input) {
   if (!isPlainObject(input)) {
     return { valid: false, errors: ['Report payload must be a plain JSON object.'] };
   }
-  if (typeof input.title !== 'string' || input.title.trim().length < 10) {
-    errors.push('Field "title" is required and must be a string with at least 10 characters.');
+  if (typeof input.title !== 'string' || input.title.trim().length < 10 || hasNulByte(input.title)) {
+    errors.push('Field "title" is required and must be a string with at least 10 characters (no NUL bytes).');
   }
   if (typeof input.programId !== 'string' || !Object.hasOwn(PROGRAMS, input.programId)) {
     errors.push(`Field "programId" is required and must be one of: ${Object.keys(PROGRAMS).join(', ')}.`);
@@ -57,8 +61,8 @@ export function validateReport(input) {
   if (typeof input.vector !== 'string' || !Object.hasOwn(VECTORS, input.vector)) {
     errors.push(`Field "vector" is required and must be one of: ${Object.keys(VECTORS).join(', ')}.`);
   }
-  if (typeof input.tldr !== 'string') {
-    errors.push('Field "tldr" is required and must be a string.');
+  if (typeof input.tldr !== 'string' || hasNulByte(input.tldr)) {
+    errors.push('Field "tldr" is required and must be a string without NUL bytes.');
   }
   if (input.dateUtc !== undefined) {
     if (typeof input.dateUtc !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(input.dateUtc)) {
@@ -66,8 +70,37 @@ export function validateReport(input) {
     }
   }
   for (const k of OPTIONAL_STRING_FIELDS) {
-    if (input[k] !== undefined && typeof input[k] !== 'string') {
-      errors.push(`Field "${k}" must be a string when provided.`);
+    if (input[k] !== undefined) {
+      if (typeof input[k] !== 'string') {
+        errors.push(`Field "${k}" must be a string when provided.`);
+      } else if (hasNulByte(input[k])) {
+        errors.push(`Field "${k}" must not contain NUL bytes.`);
+      }
+    }
+  }
+  if (typeof input.cvss4 === 'string' && input.cvss4.trim() !== '' && !parseVector40(input.cvss4)) {
+    errors.push('Field "cvss4" must be empty or a valid FIRST.org CVSS:4.0 vector string.');
+  }
+  if (input.kev !== undefined && typeof input.kev !== 'boolean') {
+    errors.push('Field "kev" must be a boolean when provided.');
+  }
+  if (input.epss !== undefined && input.epss !== null) {
+    if (typeof input.epss !== 'number' || !Number.isFinite(input.epss) || input.epss < 0 || input.epss > 1) {
+      errors.push('Field "epss" must be a finite number between 0 and 1 (or null) when provided.');
+    }
+  }
+  if (input.sarifSource !== undefined) {
+    if (!isPlainObject(input.sarifSource)) {
+      errors.push('Field "sarifSource" must be a plain object when provided.');
+    } else {
+      for (const sk of ['toolName', 'toolVersion', 'ruleId', 'level', 'uri', 'fingerprint']) {
+        if (input.sarifSource[sk] !== undefined && (typeof input.sarifSource[sk] !== 'string' || hasNulByte(input.sarifSource[sk]))) {
+          errors.push(`Field "sarifSource.${sk}" must be a string without NUL bytes.`);
+        }
+      }
+      if (input.sarifSource.startLine !== undefined && input.sarifSource.startLine !== null && (!Number.isInteger(input.sarifSource.startLine) || input.sarifSource.startLine < 1)) {
+        errors.push('Field "sarifSource.startLine" must be a positive integer or null.');
+      }
     }
   }
   if (!isPlainObject(input.cvss)) {
@@ -84,7 +117,7 @@ export function validateReport(input) {
       errors.push('Field "cvssNotes" must be an object mapping CVSS metric keys to strings.');
     } else {
       for (const [k, v] of Object.entries(input.cvssNotes)) {
-        if (typeof v !== 'string') errors.push(`Field "cvssNotes.${k}" must be a string.`);
+        if (typeof v !== 'string' || hasNulByte(v)) errors.push(`Field "cvssNotes.${k}" must be a string without NUL bytes.`);
       }
     }
   }
@@ -92,8 +125,8 @@ export function validateReport(input) {
     errors.push('Field "steps" is required and must be an array of strings.');
   } else {
     for (let i = 0; i < input.steps.length; i++) {
-      if (typeof input.steps[i] !== 'string') {
-        errors.push(`Field "steps[${i}]" must be a string.`);
+      if (typeof input.steps[i] !== 'string' || hasNulByte(input.steps[i])) {
+        errors.push(`Field "steps[${i}]" must be a string without NUL bytes.`);
       }
     }
   }
@@ -103,8 +136,8 @@ export function validateReport(input) {
     } else {
       for (let i = 0; i < input.pocs.length; i++) {
         const p = input.pocs[i];
-        if (!isPlainObject(p) || typeof p.label !== 'string' || typeof p.code !== 'string') {
-          errors.push(`Field "pocs[${i}]" must be an object with string "label" and "code" properties.`);
+        if (!isPlainObject(p) || typeof p.label !== 'string' || typeof p.code !== 'string' || hasNulByte(p.label) || hasNulByte(p.code)) {
+          errors.push(`Field "pocs[${i}]" must be an object with string "label" and "code" properties (no NUL bytes).`);
         } else if (p.lang !== undefined && (typeof p.lang !== 'string' || !SAFE_LANG_RE.test(p.lang.trim()))) {
           errors.push(`Field "pocs[${i}].lang" must be a valid language identifier.`);
         }
@@ -119,8 +152,8 @@ export function validateReport(input) {
         const ev = input.evidence[i];
         if (!isPlainObject(ev) || !isSafeImageDataUrl(ev.dataUrl)) {
           errors.push(`Field "evidence[${i}].dataUrl" must be a valid base64 PNG/JPEG/WebP/GIF data URI.`);
-        } else if (typeof ev.caption !== 'string') {
-          errors.push(`Field "evidence[${i}].caption" must be a string.`);
+        } else if (typeof ev.caption !== 'string' || hasNulByte(ev.caption)) {
+          errors.push(`Field "evidence[${i}].caption" must be a string without NUL bytes.`);
         } else if (ev.redacted !== undefined && typeof ev.redacted !== 'boolean') {
           errors.push(`Field "evidence[${i}].redacted" must be a boolean.`);
         }
@@ -133,8 +166,8 @@ export function validateReport(input) {
     } else {
       for (let i = 0; i < input.timeline.length; i++) {
         const row = input.timeline[i];
-        if (!isPlainObject(row) || typeof row.date !== 'string' || typeof row.event !== 'string') {
-          errors.push(`Field "timeline[${i}]" must be an object with string "date" and "event".`);
+        if (!isPlainObject(row) || typeof row.date !== 'string' || typeof row.event !== 'string' || hasNulByte(row.date) || hasNulByte(row.event)) {
+          errors.push(`Field "timeline[${i}]" must be an object with string "date" and "event" (no NUL bytes).`);
         }
       }
     }
@@ -165,8 +198,8 @@ export function validateProfile(input) {
   }
   const strFields = ['name', 'handle', 'role', 'organization', 'website', 'pgp', 'reportPrefix', 'classification', 'dossierTag'];
   for (const k of strFields) {
-    if (input[k] !== undefined && typeof input[k] !== 'string') {
-      errors.push(`Profile field "${k}" must be a string.`);
+    if (input[k] !== undefined && (typeof input[k] !== 'string' || hasNulByte(input[k]))) {
+      errors.push(`Profile field "${k}" must be a string without NUL bytes.`);
     }
   }
   if (input.avatarStyle !== undefined && (typeof input.avatarStyle !== 'string' || !Object.hasOwn(BUILTIN_AVATARS, input.avatarStyle))) {
@@ -226,7 +259,7 @@ export function normalizeProfile(raw = {}) {
 
 export function normalizeReport(raw = {}) {
   const src = isPlainObject(raw) ? raw : {};
-  const str = (k, fallback = '') => (typeof src[k] === 'string' ? src[k] : fallback);
+  const str = (k, fallback = '') => (typeof src[k] === 'string' ? src[k].replace(/\0/g, '') : fallback);
 
   let safeCvss = { ...DEFAULT_CVSS };
   if (isPlainObject(src.cvss)) {
@@ -240,7 +273,7 @@ export function normalizeReport(raw = {}) {
   const safeNotes = {};
   if (isPlainObject(src.cvssNotes)) {
     for (const k of ['AV', 'AC', 'PR', 'UI', 'S', 'C', 'I', 'A']) {
-      if (typeof src.cvssNotes[k] === 'string') safeNotes[k] = src.cvssNotes[k];
+      if (typeof src.cvssNotes[k] === 'string') safeNotes[k] = src.cvssNotes[k].replace(/\0/g, '');
     }
   }
 
@@ -249,15 +282,20 @@ export function normalizeReport(raw = {}) {
         .filter(ev => isPlainObject(ev) && isSafeImageDataUrl(ev.dataUrl))
         .map(ev => ({
           dataUrl: ev.dataUrl,
-          caption: typeof ev.caption === 'string' ? ev.caption : '',
+          caption: typeof ev.caption === 'string' ? ev.caption.replace(/\0/g, '') : '',
           redacted: !!ev.redacted
         }))
     : [];
 
   const att = isPlainObject(src.attest) ? src.attest : {};
+  const rawCvss4 = str('cvss4');
+  const parsed40 = rawCvss4.trim() ? parseVector40(rawCvss4) : null;
+  const safeEpss = typeof src.epss === 'number' && Number.isFinite(src.epss) && src.epss >= 0 && src.epss <= 1
+    ? Math.round(src.epss * 100000) / 100000
+    : null;
 
-  return {
-    presetId: typeof src.presetId === 'string' ? src.presetId : '',
+  const out = {
+    presetId: typeof src.presetId === 'string' ? src.presetId.replace(/\0/g, '') : '',
     reportId: str('reportId', 'BRS-2026-001'),
     dateUtc: typeof src.dateUtc === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(src.dateUtc)
       ? src.dateUtc
@@ -268,6 +306,9 @@ export function normalizeReport(raw = {}) {
     asset: str('asset'),
     version: str('version'),
     cwe: str('cwe'),
+    cve: str('cve'),
+    kev: src.kev === true,
+    epss: safeEpss,
     reproRate: str('reproRate'),
     blastRadius: str('blastRadius'),
     title: str('title', 'Untitled Vulnerability Report'),
@@ -278,12 +319,12 @@ export function normalizeReport(raw = {}) {
     rootCause: str('rootCause'),
     rootCauseCode: str('rootCauseCode'),
     prereqs: str('prereqs'),
-    steps: Array.isArray(src.steps) ? src.steps.filter(s => typeof s === 'string') : [],
+    steps: Array.isArray(src.steps) ? src.steps.filter(s => typeof s === 'string').map(s => s.replace(/\0/g, '')) : [],
     pocs: Array.isArray(src.pocs)
       ? src.pocs.filter(isPlainObject).map(b => ({
-          label: typeof b.label === 'string' ? b.label : 'Proof of Concept',
+          label: typeof b.label === 'string' ? b.label.replace(/\0/g, '') : 'Proof of Concept',
           lang: sanitizeCodeLang(b.lang),
-          code: typeof b.code === 'string' ? b.code : ''
+          code: typeof b.code === 'string' ? b.code.replace(/\0/g, '') : ''
         }))
       : [],
     evidence: safeEvidence,
@@ -292,11 +333,11 @@ export function normalizeReport(raw = {}) {
     remediationArch: str('remediationArch'),
     cvss: safeCvss,
     cvssNotes: safeNotes,
-    cvss4: str('cvss4'),
+    cvss4: parsed40 ? parsed40.vector : '',
     timeline: Array.isArray(src.timeline)
       ? src.timeline.filter(isPlainObject).map(r => ({
-          date: typeof r.date === 'string' ? r.date : '',
-          event: typeof r.event === 'string' ? r.event : ''
+          date: typeof r.date === 'string' ? r.date.replace(/\0/g, '') : '',
+          event: typeof r.event === 'string' ? r.event.replace(/\0/g, '') : ''
         }))
       : [],
     attest: {
@@ -307,4 +348,16 @@ export function normalizeReport(raw = {}) {
     },
     gateChecks: Array.isArray(src.gateChecks) ? src.gateChecks.map(Boolean) : []
   };
+
+  if (isPlainObject(src.sarifSource)) {
+    const ss = src.sarifSource;
+    const cleanSource = {};
+    for (const sk of ['toolName', 'toolVersion', 'ruleId', 'level', 'uri', 'fingerprint']) {
+      if (typeof ss[sk] === 'string' && ss[sk].trim()) cleanSource[sk] = ss[sk].replace(/\0/g, '').trim();
+    }
+    if (Number.isInteger(ss.startLine) && ss.startLine >= 1) cleanSource.startLine = ss.startLine;
+    if (Object.keys(cleanSource).length > 0) out.sarifSource = cleanSource;
+  }
+
+  return out;
 }

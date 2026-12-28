@@ -1,7 +1,7 @@
 {
   "name": "bounty-report-studio",
-  "version": "1.2.1",
-  "description": "Zero-dependency, offline-first, customizable Bug Bounty & Vulnerability Disclosure Report Studio with 12-program adapters, FIRST.org CVSS v3.1 engine, burn-in screenshot redaction, CLI, and native MCP server for manual and agentic workflows.",
+  "version": "1.3.0",
+  "description": "Zero-dependency, offline-first Bug Bounty & Vulnerability Disclosure Workbench with 12-program adapters, OASIS SARIF 2.1.0 bi-directional interop, FIRST.org CVSS v3.1 & v4.0 validation, SHA-256 evidence manifests, burn-in screenshot redaction, CLI, and native MCP server.",
   "type": "module",
   "license": "MIT",
   "author": {
@@ -20,7 +20,10 @@
     "bug-bounty",
     "vulnerability-disclosure",
     "security-report",
+    "sarif",
     "cvss",
+    "kev",
+    "epss",
     "hackerone",
     "bugcrowd",
     "google-vrp",
@@ -39,7 +42,9 @@
     "./core/presets": "./core/presets.mjs",
     "./core/linter": "./core/linter.mjs",
     "./core/validate": "./core/validate.mjs",
-    "./core/renderers": "./core/renderers.mjs"
+    "./core/manifest": "./core/manifest.mjs",
+    "./core/renderers": "./core/renderers.mjs",
+    "./core/sarif": "./core/sarif.mjs"
   },
   "bin": {
     "bounty-studio": "./cli/bounty-studio.mjs",
@@ -52,6 +57,7 @@
     "README.md",
     "CHANGELOG.md",
     "SECURITY.md",
+    "llms.txt",
     "assets/",
     "core/",
     "cli/",

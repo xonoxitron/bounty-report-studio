@@ -31,7 +31,7 @@ body:
     attributes:
       label: Bounty Report Studio Version
       description: Output of `node cli/bounty-studio.mjs --version`, the Web Studio header version, or the `VERSION` file / commit SHA.
-      placeholder: "e.g. 1.2.1"
+      placeholder: "e.g. 1.3.0"
     validations:
       required: true
 
@@ -83,7 +83,7 @@ body:
       label: Privacy & Responsible Disclosure Check
       description: Confirm both items before submitting this public issue.
       options:
-        - label: I confirm this issue contains NO real undisclosed target vulnerabilities, live credentials, tokens, cookies, or personal/customer data — only benign synthetic placeholders.
+        - label: I confirm this issue contains NO real undisclosed target vulnerabilities, live credentials, tokens, cookies, or personal/customer data - only benign synthetic placeholders.
           required: true
         - label: I confirm this is a functional bug and NOT an undisclosed security vulnerability in Bounty Report Studio itself (which must be reported privately via GitHub Security Advisories).
           required: true

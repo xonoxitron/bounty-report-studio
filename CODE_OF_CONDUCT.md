@@ -32,11 +32,11 @@ Maintainers have the right and responsibility to remove, edit, or reject comment
 
 ## Scope
 
-This Code of Conduct applies within all project spaces — including the `xonoxitron/bounty-report-studio` GitHub repository, issues, pull requests, discussions, and community channels — as well as when an individual represents the project in public spaces.
+This Code of Conduct applies within all project spaces - including the `xonoxitron/bounty-report-studio` GitHub repository, issues, pull requests, discussions, and community channels - as well as when an individual represents the project in public spaces.
 
 ## Enforcement & Reporting
 
-Instances of abusive, harassing, or otherwise unacceptable behavior — or urgent requests to scrub accidentally posted sensitive data from public discussions — may be reported to the repository maintainers via:
+Instances of abusive, harassing, or otherwise unacceptable behavior - or urgent requests to scrub accidentally posted sensitive data from public discussions - may be reported to the repository maintainers via:
 
 - **Maintainer Contact:** [matteopisani.com](https://matteopisani.com)
 - **Repository Maintainers:** [`xonoxitron/bounty-report-studio`](https://github.com/xonoxitron/bounty-report-studio)

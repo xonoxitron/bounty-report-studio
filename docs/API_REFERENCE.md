@@ -1,6 +1,6 @@
 # Programmatic API Reference (Node.js ESM)
 
-Complete reference for all **6 exported ES Module subpaths** (**40 exports**) in **Bounty Report Studio v1.2.1** ([`package.json`](../package.json)).
+Complete reference for all **8 exported ES Module subpaths** (**56 exports**) in **Bounty Report Studio v1.3.0** ([`package.json`](../package.json)).
 
 - **Runtime:** Node.js `>= 18.0.0`, native ESM (`"type": "module"`), zero external runtime dependencies.
 - **Security Posture:** Prototype-pollution immune (`Object.hasOwn()` allowlists), linear-time `O(n)` ReDoS-free parsers/scanners, and strict data-URI / Markdown / HTML escaping.
@@ -15,7 +15,9 @@ Complete reference for all **6 exported ES Module subpaths** (**40 exports**) in
   - [`./core/presets`](#corepresets)
   - [`./core/linter`](#corelinter)
   - [`./core/validate`](#corevalidate)
+  - [`./core/manifest`](#coremanifest)
   - [`./core/renderers`](#corerenderers)
+  - [`./core/sarif`](#coresarif)
 - [End-to-End Pipeline Example](#end-to-end-pipeline-example)
 - [Related Documentation](#related-documentation)
 
@@ -23,16 +25,18 @@ Complete reference for all **6 exported ES Module subpaths** (**40 exports**) in
 
 ## Exported Subpaths and Imports
 
-[`package.json`](../package.json) declares 6 explicit subpath exports (no default root entry):
+[`package.json`](../package.json) declares 8 explicit subpath exports (no default root entry):
 
 | Subpath Export | Source File | Responsibility |
 | :--- | :--- | :--- |
-| `bounty-report-studio/core/cvss31` | [`core/cvss31.mjs`](../core/cvss31.mjs) | FIRST.org CVSS v3.1 vector parser, Appendix A `Roundup`, base score, and platform severity mappings |
+| `bounty-report-studio/core/cvss31` | [`core/cvss31.mjs`](../core/cvss31.mjs) | FIRST.org CVSS v3.1 vector parser, Appendix A `Roundup`, base score, platform severity mappings, and CVSS v4.0 vector parser/validator |
 | `bounty-report-studio/core/programs` | [`core/programs.mjs`](../core/programs.mjs) | Registry of all 12 bug bounty platforms and VRP adapters (`extraLint`, `markdownExtraRows`) |
 | `bounty-report-studio/core/presets` | [`core/presets.mjs`](../core/presets.mjs) | `VERSION`, 6 domain presets, 4 vectors, 5 palettes, 3 SVG avatars, `DEFAULT_PROFILE`, and preset factory |
-| `bounty-report-studio/core/linter` | [`core/linter.mjs`](../core/linter.mjs) | 16-point triage gate, linear-time credential scrubber, and program-aware report linter |
-| `bounty-report-studio/core/validate` | [`core/validate.mjs`](../core/validate.mjs) | Schema-parity validators, normalizers, image data-URI allowlist, and code language sanitizer |
+| `bounty-report-studio/core/linter` | [`core/linter.mjs`](../core/linter.mjs) | 16-point triage gate, linear-time credential & PII scrubber, and program-aware report linter |
+| `bounty-report-studio/core/validate` | [`core/validate.mjs`](../core/validate.mjs) | Schema-parity validators, normalizers, NUL-byte guard, image data-URI allowlist, and code language sanitizer |
+| `bounty-report-studio/core/manifest` | [`core/manifest.mjs`](../core/manifest.mjs) | Pure-JS FIPS 180-4 SHA-256, canonical JSON serializer, and deterministic evidence manifest generator/verifier |
 | `bounty-report-studio/core/renderers` | [`core/renderers.mjs`](../core/renderers.mjs) | Platform Markdown, paste-ready LLM disclosure prompts, standalone zero-JS HTML, inner dossier HTML, theme resolver, and escaping helpers |
+| `bounty-report-studio/core/sarif` | [`core/sarif.mjs`](../core/sarif.mjs) | Bi-directional OASIS SARIF 2.1.0 importer (`parseSarif`, `importSarifToReports`) and exporter (`renderSarif`, `renderSarifJson`) |
 
 ### Import Styles
 
@@ -71,11 +75,17 @@ Source: [`core/cvss31.mjs`](../core/cvss31.mjs)
 
 #### Constants
 
-- **`CVSS31_DEF`** — `Array<{ key: 'AV'|'AC'|'PR'|'UI'|'S'|'C'|'I'|'A', name: string, opts: Array<[string, string]> }>`  
+- **`CVSS31_DEF`** - `Array<{ key: 'AV'|'AC'|'PR'|'UI'|'S'|'C'|'I'|'A', name: string, opts: Array<[string, string]> }>`  
   Ordered metadata for all 8 CVSS v3.1 base metrics and their valid `[code, label]` pairs.
+- **`CVSS40_BASE_DEF`** - `Array<{ key: 'AV'|'AC'|'AT'|'PR'|'UI'|'VC'|'VI'|'VA'|'SC'|'SI'|'SA', name: string, opts: Array<[string, string]> }>`  
+  Ordered metadata for all 11 mandatory FIRST.org CVSS v4.0 base metrics.
 
 #### Functions
 
+- **`parseVector40(vectorStr: string): { version: '4.0', vector: string, metrics: object, optional: object } | null`**  
+  Linear-time (ReDoS-free) FIRST.org CVSS v4.0 vector parser. Requires `CVSS:4.0/` prefix and all 11 base metrics; supports valid Threat, Environmental, and Supplemental metrics; rejects NUL bytes, duplicate keys, empty `//` segments, or lengths `> 512`.
+- **`validateCvss40(vectorStr: string): boolean`**  
+  Returns `true` iff `parseVector40(vectorStr) !== null`.
 - **`roundup31(input: number): number`**  
   Official FIRST.org CVSS v3.1 Appendix A integer-based `Roundup` (`Math.round(input * 100000)` modulo `10000`) eliminating IEEE-754 floating-point drift.
 
@@ -146,9 +156,9 @@ Source: [`core/programs.mjs`](../core/programs.mjs)
 
 #### Exports
 
-- **`PROGRAMS`** — `Record<ProgramId, ProgramAdapter>`  
+- **`PROGRAMS`** - `Record<ProgramId, ProgramAdapter>`  
   Map of all 12 platform adapters keyed by ID.
-- **`PROGRAM_LIST`** — `ProgramAdapter[]`  
+- **`PROGRAM_LIST`** - `ProgramAdapter[]`  
   Ordered array (`Object.values(PROGRAMS)`, length 12).
 - **`getProgram(id: unknown): ProgramAdapter`**  
   Prototype-safe adapter lookup (`Object.hasOwn(PROGRAMS, id)`). Falls back to `PROGRAMS.hackerone` for unknown, non-string, or prototype keys (`constructor`, `__proto__`).
@@ -208,13 +218,13 @@ Source: [`core/presets.mjs`](../core/presets.mjs)
 
 #### Constants
 
-- **`VERSION`** — `'1.2.1'` (`string`).
-- **`VECTORS`** — `Record<'ai' | 'offsec' | 're_hw' | 'crypto', { id, label, short, colorDark, colorLight }>`.
-- **`PALETTES`** — `Record<'v4_prism' | 'mono_noir' | 'cobalt_corp' | 'phosphor_crt' | 'crimson_ops', { id, name, dark: PaletteTokens, light: PaletteTokens }>` where `PaletteTokens` is `{ v, a, g, c, r, prism }`.
-- **`BUILTIN_AVATARS`** — `Record<'prism_glider' | 'hex_badge' | 'minimal_shield', string>` (`data:image/svg+xml;utf8,...` URIs).
-- **`GLIDER_DARK_SVG`** / **`GLIDER_LIGHT_SVG`** — `string` inline 20×20 `<svg>` footer marks.
-- **`DEFAULT_PROFILE`** — Neutral default `Profile` object (`name: 'Jane Doe'`, `handle: '@researcher'`, `palette: 'v4_prism'`, `avatarStyle: 'prism_glider'`, `headingFont: 'pixel'`, `reportPrefix: 'BRS'`, `showAvatar/showGlider/showCvss4/showAttestation: true`).
-- **`PRESETS`** — `Record<'web_api' | 'ai_agentic' | 're_binary' | 'crypto_zkp' | 'mobile_app' | 'blank', PresetTemplate>`. Raw entries include internal keys (`id`, `label`, `defaultProgram`) stripped by `createReportFromPreset()`.
+- **`VERSION`** - `'1.3.0'` (`string`).
+- **`VECTORS`** - `Record<'ai' | 'offsec' | 're_hw' | 'crypto', { id, label, short, colorDark, colorLight }>`.
+- **`PALETTES`** - `Record<'v4_prism' | 'mono_noir' | 'cobalt_corp' | 'phosphor_crt' | 'crimson_ops', { id, name, dark: PaletteTokens, light: PaletteTokens }>` where `PaletteTokens` is `{ v, a, g, c, r, prism }`.
+- **`BUILTIN_AVATARS`** - `Record<'prism_glider' | 'hex_badge' | 'minimal_shield', string>` (`data:image/svg+xml;utf8,...` URIs).
+- **`GLIDER_DARK_SVG`** / **`GLIDER_LIGHT_SVG`** - `string` inline 20×20 `<svg>` footer marks.
+- **`DEFAULT_PROFILE`** - Neutral default `Profile` object (`name: 'Jane Doe'`, `handle: '@researcher'`, `palette: 'v4_prism'`, `avatarStyle: 'prism_glider'`, `headingFont: 'pixel'`, `reportPrefix: 'BRS'`, `showAvatar/showGlider/showCvss4/showAttestation: true`).
+- **`PRESETS`** - `Record<'web_api' | 'ai_agentic' | 're_binary' | 'crypto_zkp' | 'mobile_app' | 'blank', PresetTemplate>`. Raw entries include internal keys (`id`, `label`, `defaultProgram`) stripped by `createReportFromPreset()`.
 
 | Preset ID | Vector | Default Program | Label |
 | :--- | :--- | :--- | :--- |
@@ -268,7 +278,7 @@ Source: [`core/linter.mjs`](../core/linter.mjs)
 
 #### Constants
 
-- **`GATE_ITEMS`** — `string[]` (16 pre-submission quality-gate criteria).
+- **`GATE_ITEMS`** - `string[]` (16 pre-submission quality-gate criteria).
 
 #### Functions
 
@@ -401,6 +411,20 @@ console.log({
 
 ---
 
+### `./core/manifest`
+
+Source: [`core/manifest.mjs`](../core/manifest.mjs)
+
+#### Exports (5)
+
+- **`MANIFEST_SCHEMA_VERSION`** - `'bounty-report-studio.manifest/v1'`.
+- **`sha256Hex(input: string | Uint8Array): string`** - Pure-JS zero-dependency FIPS 180-4 SHA-256 returning a 64-char lowercase hex digest (verified 1:1 against Node `node:crypto` and identical inside the offline browser Studio).
+- **`canonicalJson(value: unknown): string`** - Deterministic JSON serialization with recursively sorted object keys.
+- **`buildEvidenceManifest(rawReport, rawProfile = DEFAULT_PROFILE, options = {}): Manifest`** - Computes deterministic SHA-256 digests over the canonical report (`reportSha256`), every PoC block (`pocs[]`), every visual exhibit (`evidence[]`), optional external attachments (`options.attachments`), and the combined `bundleDigest`.
+- **`verifyEvidenceManifest(manifest, rawReport, options = {}): { valid: boolean, mismatches: string[], computedBundleDigest: string }`** - Recomputes and verifies all digests, flagging any tampering or mismatch.
+
+---
+
 ### `./core/renderers`
 
 Source: [`core/renderers.mjs`](../core/renderers.mjs)
@@ -422,7 +446,7 @@ Source: [`core/renderers.mjs`](../core/renderers.mjs)
 
 - **`renderStandaloneHtml(rawReport, rawProfile = DEFAULT_PROFILE, options = {}): string`**  
   Renders a complete zero-JS offline `<!doctype html>` dossier with strict CSP `<meta>` (`default-src 'none'; base-uri 'none'; form-action 'none'; object-src 'none'; img-src data:; font-src data:; style-src 'unsafe-inline';`), `noindex,nofollow`, `DOSSIER_CSS`, and A4 `@media print` styling.
-  - `options` (optional object; omit or pass `undefined` for defaults — do not pass `null`):
+  - `options` (optional object; omit or pass `undefined` for defaults - do not pass `null`):
     - `options.theme`: `'dark'` (default) or `'light'`.
     - `options.woff2Base64`: Optional base64-encoded WOFF2 payload for `DotGothic16` (strictly checked against `/^[A-Za-z0-9+/=]+$/`; malformed values are silently ignored to block CSS/HTML injection).
 
@@ -431,19 +455,19 @@ Source: [`core/renderers.mjs`](../core/renderers.mjs)
 
 #### Theme, Asset, and CSS Exports
 
-- **`DOSSIER_CSS`** — `string` stylesheet for `.dossier` (Obsidian Dark, `[data-theme="light"]`, responsive `<= 700px` layout, diff/HTTP token classes).
-- **`resolveThemeVars(profile, vector, theme): { v, a, g, c, r, prism, acc, accDim, accBg, headingStack }`** — Resolves palette colors, custom accent overrides, prism gradient, and heading font stack for `'dark' | 'light'` and domain vector (`'ai' | 'offsec' | 're_hw' | 'crypto'`).
-- **`buildThemeStyleAttr(profile, vector, theme): string`** — Serializes `resolveThemeVars()` into a semicolon-delimited `--d-*` inline CSS custom-property string for `<article class="dossier" style="...">`.
-- **`resolveAvatarSrc(profile): string`** — Returns validated `profile.avatarDataUrl` or the fallback `BUILTIN_AVATARS[profile.avatarStyle]` URI.
-- **`hexToRgba(hex, alpha): string`** — Converts `#RRGGBB` (or `RRGGBB`) and `alpha` into `rgba(r,g,b,alpha)` (fallback `rgba(252,188,78,${alpha})`).
+- **`DOSSIER_CSS`** - `string` stylesheet for `.dossier` (Obsidian Dark, `[data-theme="light"]`, responsive `<= 700px` layout, diff/HTTP token classes).
+- **`resolveThemeVars(profile, vector, theme): { v, a, g, c, r, prism, acc, accDim, accBg, headingStack }`** - Resolves palette colors, custom accent overrides, prism gradient, and heading font stack for `'dark' | 'light'` and domain vector (`'ai' | 'offsec' | 're_hw' | 'crypto'`).
+- **`buildThemeStyleAttr(profile, vector, theme): string`** - Serializes `resolveThemeVars()` into a semicolon-delimited `--d-*` inline CSS custom-property string for `<article class="dossier" style="...">`.
+- **`resolveAvatarSrc(profile): string`** - Returns validated `profile.avatarDataUrl` or the fallback `BUILTIN_AVATARS[profile.avatarStyle]` URI.
+- **`hexToRgba(hex, alpha): string`** - Converts `#RRGGBB` (or `RRGGBB`) and `alpha` into `rgba(r,g,b,alpha)` (fallback `rgba(252,188,78,${alpha})`).
 
 #### Escaping and Code Formatting Helpers
 
-- **`escHtml(s): string`** — Escapes `&`, `<`, `>`, and `"` for HTML text and double-quoted attributes.
-- **`escMdCell(s): string`** — Flattens `\r`/`\n` to spaces, escapes `\` before `|`, and trims for Markdown tables.
-- **`escMdCode(s): string`** — Applies `escMdCell(s)` and wraps in a safe Markdown inline code span whose backtick fence exceeds any internal backtick run (with required padding spaces around leading/trailing backticks).
-- **`fenceFor(code): string`** — Linear-time scanner returning a backtick string repeated `max(2, longestBacktickRun) + 1` times (minimum 3 backticks); safe on 150k+ backtick inputs without stack overflow.
-- **`formatCodeHtml(code, lang): string`** — Escapes code to HTML with syntax spans for `'diff'` (`d-diff-hdr`, `d-diff-add`, `d-diff-del`) and `'http'` (request/status line and header names up to the first blank line only).
+- **`escHtml(s): string`** - Escapes `&`, `<`, `>`, and `"` for HTML text and double-quoted attributes.
+- **`escMdCell(s): string`** - Flattens `\r`/`\n` to spaces, escapes `\` before `|`, and trims for Markdown tables.
+- **`escMdCode(s): string`** - Applies `escMdCell(s)` and wraps in a safe Markdown inline code span whose backtick fence exceeds any internal backtick run (with required padding spaces around leading/trailing backticks).
+- **`fenceFor(code): string`** - Linear-time scanner returning a backtick string repeated `max(2, longestBacktickRun) + 1` times (minimum 3 backticks); safe on 150k+ backtick inputs without stack overflow.
+- **`formatCodeHtml(code, lang): string`** - Escapes code to HTML with syntax spans for `'diff'` (`d-diff-hdr`, `d-diff-add`, `d-diff-del`) and `'http'` (request/status line and header names up to the first blank line only).
 
 #### Example (`./core/renderers`)
 
@@ -503,6 +527,23 @@ console.log({
 
 ---
 
+### `./core/sarif`
+
+Source: [`core/sarif.mjs`](../core/sarif.mjs)
+
+#### Exports (8)
+
+- **`SARIF_SCHEMA_URI`** - `'https://json.schemastore.org/sarif-2.1.0.json'`.
+- **`SARIF_VERSION`** - `'2.1.0'`.
+- **`MAX_SARIF_BYTES`** - `16 * 1024 * 1024` (16 MiB default parser cap).
+- **`MAX_SARIF_RESULTS`** - `500` (default max results imported per invocation).
+- **`parseSarif(sarifInput: string | object, options = {}): object`** - Parses and validates OASIS SARIF 2.1.0 with NUL-byte rejection and size bounds.
+- **`importSarifToReports(sarifInput: string | object, options = {}): { reports: Report[], skipped: number, summary: object }`** - Converts OASIS SARIF 2.1.0 findings from `BORESIGHT`, `METAMORPH`, `IRONFORGE`, `SHEARWALL`, Semgrep, CodeQL, Trivy, or Nuclei into schema-validated, auto-redacted (`redact !== false`), CVSS-scored disclosure drafts preserving CWE, CVE, CISA KEV, EPSS, CVSS v3.1/v4.0, `codeFlows`, and `fixes`.
+- **`renderSarif(rawReportOrReports, rawProfile = DEFAULT_PROFILE, options = {}): object`** - Compiles one or more validated reports into deterministic OASIS SARIF 2.1.0 (auto-redacted by default, SHA-256 `partialFingerprints`).
+- **`renderSarifJson(rawReportOrReports, rawProfile = DEFAULT_PROFILE, options = {}): string`** - Pretty-printed JSON string wrapper around `renderSarif()`.
+
+---
+
 ## End-to-End Pipeline Example
 
 A self-contained ESM workflow combining all 6 subpaths (seed preset -> detect & scrub secrets -> validate -> compute CVSS -> render Markdown & offline HTML):
@@ -559,10 +600,10 @@ console.log({
 
 ## Related Documentation
 
-- [`CLI_REFERENCE.md`](./CLI_REFERENCE.md) — Command-line flags, exit codes, piping, PDF export, and `serve` hardening
-- [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) — Native STDIO MCP server (8 tools, 3 resources) and agent workflows
-- [`WEB_STUDIO_GUIDE.md`](./WEB_STUDIO_GUIDE.md) — Offline browser workbench and `profile.json` customization guide
-- [`SECURITY_REDACTION.md`](./SECURITY_REDACTION.md) — Offline CSP, XSS defenses, and credential-redaction rulebook
-- [`PROGRAMS_MATRIX.md`](./PROGRAMS_MATRIX.md) — 12 bug bounty platform adapters and `extraLint` rules
-- [`PLAYBOOK.md`](./PLAYBOOK.md) — Triage and payout-maximization field guide
-- [`README.md`](../README.md) — Project overview and quickstart
+- [`CLI_REFERENCE.md`](./CLI_REFERENCE.md) - Command-line flags, exit codes, piping, PDF export, and `serve` hardening
+- [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) - Native STDIO MCP server (8 tools, 3 resources) and agent workflows
+- [`WEB_STUDIO_GUIDE.md`](./WEB_STUDIO_GUIDE.md) - Offline browser workbench and `profile.json` customization guide
+- [`SECURITY_REDACTION.md`](./SECURITY_REDACTION.md) - Offline CSP, XSS defenses, and credential-redaction rulebook
+- [`PROGRAMS_MATRIX.md`](./PROGRAMS_MATRIX.md) - 12 bug bounty platform adapters and `extraLint` rules
+- [`PLAYBOOK.md`](./PLAYBOOK.md) - Triage and payout-maximization field guide
+- [`README.md`](../README.md) - Project overview and quickstart

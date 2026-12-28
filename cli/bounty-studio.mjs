@@ -11,23 +11,40 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { calculateCVSS31 } from '../core/cvss31.mjs';
+import { calculateCVSS31, parseVector40 } from '../core/cvss31.mjs';
 import { PROGRAM_LIST, PROGRAMS, getProgram } from '../core/programs.mjs';
 import { DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
+import { buildEvidenceManifest, verifyEvidenceManifest } from '../core/manifest.mjs';
 import { renderLlmPrompt, renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
+import { importSarifToReports, renderSarifJson } from '../core/sarif.mjs';
 import { normalizeProfile, validateProfile, validateReport } from '../core/validate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
+const MAX_INPUT_BYTES = 32 * 1024 * 1024;
 
 function loadWoff2() {
   const p = path.join(ROOT, 'studio', 'dotgothic16.woff2.b64');
   return fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim() : '';
 }
 
-const BOOLEAN_FLAGS = new Set(['json', 'strict', 'redact', 'raw-slot', 'json-report', 'help', 'version']);
-const VALUE_FLAGS = new Set(['preset', 'program', 'profile', 'format', 'prompt-mode', 'theme', 'port', 'out']);
+const BOOLEAN_FLAGS = new Set(['json', 'strict', 'redact', 'raw-slot', 'json-report', 'all', 'help', 'version']);
+const VALUE_FLAGS = new Set(['preset', 'program', 'profile', 'format', 'prompt-mode', 'theme', 'port', 'out', 'index', 'verify', 'attach', 'root']);
+
+function assertSafePath(rawPath, label = 'path', rootDir = null) {
+  if (typeof rawPath !== 'string' || !rawPath || rawPath.includes('\0')) {
+    throw usageError(`Invalid ${label}: must be a non-empty path without NUL bytes.`);
+  }
+  const abs = path.resolve(rawPath);
+  if (rootDir) {
+    const absRoot = path.resolve(rootDir);
+    if (abs !== absRoot && !abs.startsWith(absRoot + path.sep)) {
+      throw usageError(`Path traversal blocked for ${label}: "${rawPath}" escapes root "${absRoot}".`);
+    }
+  }
+  return abs;
+}
 
 function usageError(msg) {
   const err = new Error(msg);
@@ -107,17 +124,29 @@ async function readInput(fileArg) {
       throw usageError('No input file specified and nothing piped on STDIN. Pass a file path or pipe JSON (e.g., cat finding.json | bounty-studio render -).');
     }
     const chunks = [];
+    let total = 0;
     for await (const chunk of process.stdin) {
-      chunks.push(typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk);
+      const buf = typeof chunk === 'string' ? Buffer.from(chunk, 'utf8') : chunk;
+      total += buf.length;
+      if (total > MAX_INPUT_BYTES) {
+        throw new Error(`STDIN payload exceeds maximum size limit (${MAX_INPUT_BYTES} bytes).`);
+      }
+      chunks.push(buf);
     }
     return Buffer.concat(chunks).toString('utf8');
   }
-  return fs.readFileSync(path.resolve(fileArg), 'utf8');
+  const abs = assertSafePath(fileArg, 'input file');
+  const st = fs.statSync(abs);
+  if (!st.isFile()) throw new Error(`Input path is not a regular file: ${abs}`);
+  if (st.size > MAX_INPUT_BYTES) {
+    throw new Error(`Input file exceeds maximum size limit (${MAX_INPUT_BYTES} bytes): ${abs}`);
+  }
+  return fs.readFileSync(abs, 'utf8');
 }
 
 function writeOutput(outPath, content) {
   if (outPath) {
-    const abs = path.resolve(outPath);
+    const abs = assertSafePath(outPath, 'output path');
     fs.mkdirSync(path.dirname(abs), { recursive: true });
     fs.writeFileSync(abs, content, 'utf8');
     console.error(`Wrote ${abs} (${Buffer.byteLength(content, 'utf8')} bytes)`);
@@ -128,7 +157,12 @@ function writeOutput(outPath, content) {
 
 function loadProfile(profilePath) {
   if (!profilePath) return DEFAULT_PROFILE;
-  const raw = JSON.parse(fs.readFileSync(path.resolve(profilePath), 'utf8'));
+  const abs = assertSafePath(profilePath, 'profile path');
+  const st = fs.statSync(abs);
+  if (!st.isFile() || st.size > MAX_INPUT_BYTES) {
+    throw new Error(`Invalid profile file or exceeds size cap: ${abs}`);
+  }
+  const raw = JSON.parse(fs.readFileSync(abs, 'utf8'));
   const check = validateProfile(raw);
   if (!check.valid) {
     throw new Error('Invalid profile JSON:\n - ' + check.errors.join('\n - '));
@@ -174,17 +208,27 @@ COMMANDS:
   profile-init  Generate a customizable researcher branding profile JSON
                 [-o profile.json]
 
-  cvss          Calculate official FIRST.org CVSS v3.1 score & platform mappings
-                <CVSS:3.1/AV:.../A:...>
+  cvss          Calculate FIRST.org CVSS v3.1 score & mappings, or parse/validate CVSS v4.0
+                <CVSS:3.1/... | CVSS:4.0/...>
 
-  redact        Deterministically scrub live tokens, JWTs, API keys & cookies
+  import-sarif  Import OASIS SARIF 2.1.0 (BORESIGHT, METAMORPH, IRONFORGE, SHEARWALL,
+                Semgrep, CodeQL) into validated, redacted disclosure finding draft(s)
+                [file|-] [--program <id>] [--profile <file>] [--index <n>|--all]
+                [--redact|--redact=false] [-o out.json]
+
+  manifest      Generate or verify a deterministic SHA-256 cryptographic evidence manifest
+                [file|-] [--verify <manifest.json>] [--attach <file>] [--root <dir>]
+                [--profile <file>] [--redact] [-o manifest.json]
+
+  redact        Deterministically scrub live tokens, JWTs, API keys, DB URIs & cookies
                 [file|-] [--json-report] [-o output]
 
   lint          Validate schema + run secret-leak, hype & program-specific triage gate
                 [file|-] [--program <id>] [--strict] [--json]
 
-  render        Compile finding JSON to platform Markdown, standalone HTML, A4 PDF, JSON, or LLM prompt
-                [file|-] [--format md|html|pdf|json|prompt] [--program <id>]
+  render        Compile finding JSON to Markdown, standalone HTML, A4 PDF, JSON,
+                OASIS SARIF 2.1.0, or paste-ready LLM prompt
+                [file|-] [--format md|html|pdf|json|sarif|prompt] [--program <id>]
                 [--theme dark|light] [--prompt-mode markdown|json] [--raw-slot=false]
                 [--profile <profile.json>] [--redact|--redact=false] [-o out]
 
@@ -197,11 +241,13 @@ COMMANDS:
 
 EXAMPLES:
   bounty-studio init --preset ai_agentic --program google_ai_vrp -o finding.json
+  bounty-studio import-sarif findings.sarif --program hackerone -o draft.json
+  bounty-studio manifest finding.json --attach poc.py -o evidence.manifest.json
+  bounty-studio manifest finding.json --verify evidence.manifest.json --attach poc.py
   bounty-studio lint --strict finding.json
-  cat finding.json | bounty-studio render --program hackerone --format md -o report.md
+  cat finding.json | bounty-studio render --program hackerone --format sarif -o out.sarif
   bounty-studio render finding.json --format html --theme dark --profile my.json -o report.html
   bounty-studio render finding.json --format prompt --program google_ai_vrp -o prompt.txt
-  bounty-studio init --preset web_api | bounty-studio render --format prompt --prompt-mode json --raw-slot=false
 `);
 }
 
@@ -275,9 +321,89 @@ async function main() {
   if (cmd === 'cvss') {
     const vec = args[0];
     if (!vec) {
-      throw usageError('Provide a CVSS v3.1 vector string, e.g. CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N');
+      throw usageError('Provide a CVSS v3.1 or v4.0 vector string, e.g. CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N');
+    }
+    if (/^CVSS:4\.0\//i.test(vec.trim())) {
+      const parsed40 = parseVector40(vec);
+      if (!parsed40) throw new Error('Invalid CVSS v4.0 vector string');
+      console.log(JSON.stringify(parsed40, null, 2));
+      return;
     }
     console.log(JSON.stringify(calculateCVSS31(vec), null, 2));
+    return;
+  }
+
+  if (cmd === 'import-sarif') {
+    if (flags.program && !Object.hasOwn(PROGRAMS, flags.program)) {
+      throw usageError(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+    }
+    let idx = 0;
+    if (flags.index !== undefined) {
+      if (!/^\d+$/.test(String(flags.index))) {
+        throw usageError(`Invalid --index "${flags.index}". Expected a non-negative integer.`);
+      }
+      idx = Number(flags.index);
+    }
+    const profile = loadProfile(flags.profile);
+    const raw = await readInput(args[0]);
+    const imported = importSarifToReports(raw, {
+      programId: flags.program || 'hackerone',
+      profile,
+      redact: flags.redact !== false
+    });
+    if (imported.reports.length === 0) {
+      throw new Error('SARIF 2.1.0 document contained 0 importable findings.');
+    }
+    console.error(
+      `Imported ${imported.summary.importedCount}/${imported.summary.totalResults} SARIF 2.1.0 finding(s) from [${imported.summary.toolNames.join(', ')}]` +
+      (imported.summary.redactedSecrets > 0 ? ` (${imported.summary.redactedSecrets} secret(s) auto-redacted)` : '')
+    );
+    if (flags.all) {
+      writeOutput(flags.out, JSON.stringify(imported, null, 2) + '\n');
+    } else {
+      if (idx >= imported.reports.length) {
+        throw usageError(`--index ${idx} out of range (${imported.reports.length} imported finding(s)).`);
+      }
+      writeOutput(flags.out, JSON.stringify(imported.reports[idx], null, 2) + '\n');
+    }
+    return;
+  }
+
+  if (cmd === 'manifest') {
+    const profile = loadProfile(flags.profile);
+    const report = JSON.parse(await readInput(args[0]));
+    const check = validateReport(report);
+    if (!check.valid) {
+      console.error('Schema validation failed:\n - ' + check.errors.join('\n - '));
+      process.exit(1);
+    }
+    const attachments = [];
+    if (flags.attach) {
+      const rootDir = flags.root ? assertSafePath(flags.root, 'root directory') : null;
+      const attAbs = assertSafePath(flags.attach, 'attachment path', rootDir);
+      const st = fs.statSync(attAbs);
+      if (!st.isFile()) throw new Error(`Attachment path is not a regular file: ${attAbs}`);
+      if (st.size > MAX_INPUT_BYTES) throw new Error(`Attachment exceeds maximum size limit (${MAX_INPUT_BYTES} bytes): ${attAbs}`);
+      const data = fs.readFileSync(attAbs);
+      attachments.push({ name: path.basename(attAbs), data: new Uint8Array(data.buffer, data.byteOffset, data.byteLength) });
+    }
+    if (flags.verify) {
+      const manAbs = assertSafePath(flags.verify, 'manifest file');
+      const st = fs.statSync(manAbs);
+      if (!st.isFile() || st.size > MAX_INPUT_BYTES) throw new Error(`Invalid manifest file: ${manAbs}`);
+      const manifestObj = JSON.parse(fs.readFileSync(manAbs, 'utf8'));
+      const res = verifyEvidenceManifest(manifestObj, report, {
+        attachments: flags.attach ? attachments : undefined
+      });
+      console.log(JSON.stringify(res, null, 2));
+      if (!res.valid) process.exit(1);
+      return;
+    }
+    const manifestObj = buildEvidenceManifest(report, profile, {
+      redact: flags.redact === true,
+      attachments
+    });
+    writeOutput(flags.out, JSON.stringify(manifestObj, null, 2) + '\n');
     return;
   }
 
@@ -327,8 +453,8 @@ async function main() {
       throw usageError(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
     }
     const fmt = String(flags.format || 'md').toLowerCase();
-    if (!['md', 'markdown', 'html', 'pdf', 'json', 'prompt'].includes(fmt)) {
-      throw usageError(`Unknown format "${fmt}". Expected md, html, pdf, json, or prompt.`);
+    if (!['md', 'markdown', 'html', 'pdf', 'json', 'sarif', 'prompt'].includes(fmt)) {
+      throw usageError(`Unknown format "${fmt}". Expected md, html, pdf, json, sarif, or prompt.`);
     }
     const promptMode = flags['prompt-mode'] === undefined ? 'markdown' : String(flags['prompt-mode']).toLowerCase();
     if (promptMode !== 'markdown' && promptMode !== 'json') {
@@ -371,6 +497,11 @@ async function main() {
       writeOutput(flags.out, renderMarkdown(effectiveReport, profile, progId));
       return;
     }
+    if (fmt === 'sarif') {
+      const shouldRedact = flags.redact !== false;
+      writeOutput(flags.out, renderSarifJson(effectiveReport, profile, { programId: progId, redact: shouldRedact }));
+      return;
+    }
     if (fmt === 'json') {
       const cv = calculateCVSS31(effectiveReport.cvss);
       const lint = lintReport(effectiveReport, progId);
@@ -392,7 +523,7 @@ async function main() {
       const html = renderStandaloneHtml(effectiveReport, profile, { theme, woff2Base64: loadWoff2() });
       const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brs-'));
       const tmpHtml = path.join(tmpDir, 'report.html');
-      const absPdf = path.resolve(flags.out);
+      const absPdf = assertSafePath(flags.out, 'PDF output path');
       fs.mkdirSync(path.dirname(absPdf), { recursive: true });
       fs.writeFileSync(tmpHtml, html, { encoding: 'utf8', mode: 0o600 });
       try {

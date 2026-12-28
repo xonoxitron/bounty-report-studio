@@ -37,6 +37,111 @@ const OPTIONAL_METRICS = Object.assign(Object.create(null), {
   MA:  new Set(['X', 'N', 'L', 'H'])
 });
 
+export const CVSS40_BASE_DEF = [
+  { key: 'AV', name: 'Attack Vector',                 opts: [['N', 'Network'], ['A', 'Adjacent'], ['L', 'Local'], ['P', 'Physical']] },
+  { key: 'AC', name: 'Attack Complexity',             opts: [['L', 'Low'], ['H', 'High']] },
+  { key: 'AT', name: 'Attack Requirements',           opts: [['N', 'None'], ['P', 'Present']] },
+  { key: 'PR', name: 'Privileges Required',           opts: [['N', 'None'], ['L', 'Low'], ['H', 'High']] },
+  { key: 'UI', name: 'User Interaction',              opts: [['N', 'None'], ['P', 'Passive'], ['A', 'Active']] },
+  { key: 'VC', name: 'Vulnerable System Conf.',       opts: [['H', 'High'], ['L', 'Low'], ['N', 'None']] },
+  { key: 'VI', name: 'Vulnerable System Integrity',   opts: [['H', 'High'], ['L', 'Low'], ['N', 'None']] },
+  { key: 'VA', name: 'Vulnerable System Avail.',      opts: [['H', 'High'], ['L', 'Low'], ['N', 'None']] },
+  { key: 'SC', name: 'Subsequent System Conf.',       opts: [['H', 'High'], ['L', 'Low'], ['N', 'None']] },
+  { key: 'SI', name: 'Subsequent System Integrity',   opts: [['H', 'High'], ['L', 'Low'], ['N', 'None']] },
+  { key: 'SA', name: 'Subsequent System Avail.',      opts: [['H', 'High'], ['L', 'Low'], ['N', 'None']] }
+];
+
+const CVSS40_VALID_MAP = Object.assign(
+  Object.create(null),
+  Object.fromEntries(CVSS40_BASE_DEF.map(m => [m.key, new Set(m.opts.map(o => o[0]))]))
+);
+
+const CVSS40_OPTIONAL_METRICS = Object.assign(Object.create(null), {
+  E:   new Set(['X', 'A', 'P', 'U']),
+  CR:  new Set(['X', 'H', 'M', 'L']),
+  IR:  new Set(['X', 'H', 'M', 'L']),
+  AR:  new Set(['X', 'H', 'M', 'L']),
+  MAV: new Set(['X', 'N', 'A', 'L', 'P']),
+  MAC: new Set(['X', 'L', 'H']),
+  MAT: new Set(['X', 'N', 'P']),
+  MPR: new Set(['X', 'N', 'L', 'H']),
+  MUI: new Set(['X', 'N', 'P', 'A']),
+  MVC: new Set(['X', 'H', 'L', 'N']),
+  MVI: new Set(['X', 'H', 'L', 'N']),
+  MVA: new Set(['X', 'H', 'L', 'N']),
+  MSC: new Set(['X', 'H', 'L', 'N']),
+  MSI: new Set(['X', 'S', 'H', 'L', 'N']),
+  MSA: new Set(['X', 'S', 'H', 'L', 'N']),
+  S:   new Set(['X', 'N', 'P']),
+  AU:  new Set(['X', 'N', 'Y']),
+  R:   new Set(['X', 'A', 'U', 'I']),
+  V:   new Set(['X', 'D', 'C']),
+  RE:  new Set(['X', 'L', 'M', 'H']),
+  U:   new Set(['X', 'CLEAR', 'GREEN', 'AMBER', 'RED'])
+});
+
+const CVSS40_URGENCY_CANON = Object.assign(Object.create(null), {
+  X: 'X', CLEAR: 'Clear', GREEN: 'Green', AMBER: 'Amber', RED: 'Red'
+});
+
+/**
+ * Linear-time FIRST.org CVSS v4.0 vector parser (ReDoS-free).
+ * Requires mandatory CVSS:4.0/ prefix and all 11 base metrics; supports valid
+ * Threat, Environmental, and Supplemental metrics. Returns null if invalid.
+ */
+export function parseVector40(vectorStr) {
+  if (typeof vectorStr !== 'string' || vectorStr.length > 512 || vectorStr.includes('\0')) return null;
+  const trimmed = vectorStr.trim();
+  if (!/^CVSS:4\.0\//i.test(trimmed)) return null;
+
+  let clean = trimmed.slice(9);
+  if (clean.endsWith('/')) clean = clean.slice(0, -1);
+  if (!clean) return null;
+
+  const parts = clean.split('/');
+  const base = Object.create(null);
+  const optional = Object.create(null);
+
+  for (const part of parts) {
+    if (!part) return null;
+    const colon = part.indexOf(':');
+    if (colon <= 0 || colon !== part.lastIndexOf(':')) return null;
+    const K = part.slice(0, colon).toUpperCase();
+    const V = part.slice(colon + 1).toUpperCase();
+    if (Object.hasOwn(CVSS40_VALID_MAP, K)) {
+      if (!CVSS40_VALID_MAP[K].has(V) || Object.hasOwn(base, K)) return null;
+      base[K] = V;
+    } else if (Object.hasOwn(CVSS40_OPTIONAL_METRICS, K)) {
+      if (!CVSS40_OPTIONAL_METRICS[K].has(V) || Object.hasOwn(optional, K)) return null;
+      optional[K] = K === 'U' ? CVSS40_URGENCY_CANON[V] : V;
+    } else {
+      return null;
+    }
+  }
+
+  for (const m of CVSS40_BASE_DEF) {
+    if (!Object.hasOwn(base, m.key)) return null;
+  }
+
+  const metrics = {
+    AV: base.AV, AC: base.AC, AT: base.AT, PR: base.PR, UI: base.UI,
+    VC: base.VC, VI: base.VI, VA: base.VA, SC: base.SC, SI: base.SI, SA: base.SA
+  };
+  const optKeys = Object.keys(optional);
+  const baseParts = CVSS40_BASE_DEF.map(m => `${m.key}:${metrics[m.key]}`);
+  const optParts = optKeys.map(k => `${k}:${optional[k]}`);
+  return {
+    version: '4.0',
+    vector: 'CVSS:4.0/' + [...baseParts, ...optParts].join('/'),
+    metrics,
+    optional: Object.assign({}, optional)
+  };
+}
+
+export function validateCvss40(vectorStr) {
+  return parseVector40(vectorStr) !== null;
+}
+
 /**
  * FIRST.org CVSS v3.1 Appendix A integer-based Roundup to avoid IEEE-754 drift.
  */
@@ -52,7 +157,7 @@ export function roundup31(input) {
  * Returns null if invalid.
  */
 export function parseVector31(vectorStr) {
-  if (typeof vectorStr !== 'string' || vectorStr.length > 512) return null;
+  if (typeof vectorStr !== 'string' || vectorStr.length > 512 || vectorStr.includes('\0')) return null;
   const trimmed = vectorStr.trim();
   if (!trimmed) return null;
   if (/^CVSS:/i.test(trimmed) && !/^CVSS:3\.1\//i.test(trimmed)) return null;

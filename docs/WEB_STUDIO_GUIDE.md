@@ -1,6 +1,6 @@
 # Offline Web Studio & Branding Guide
 
-Power-user manual for [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) (v1.2.1, ~228 KB single-file bundle). Zero external runtime dependencies, zero network calls (`connect-src 'none'`), and full schema/profile parity with the [CLI](./CLI_REFERENCE.md) and [MCP Server](./AGENTIC_WORKFLOWS.md).
+Power-user manual for [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) (v1.3.0, ~277 KB single-file bundle). Zero external runtime dependencies, zero network calls (`connect-src 'none'`), and full schema/profile/SARIF/manifest parity with the [CLI](./CLI_REFERENCE.md) and [MCP Server](./AGENTIC_WORKFLOWS.md).
 
 ---
 
@@ -21,7 +21,7 @@ Choose either launch method:
 
 ### Topbar Controls
 
-- **Live Telemetry-Free Status Strip:** Displays version (`v1.2.1`), `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%` readiness badge (red border when secret blockers `> 0`, green at `>= 85%` with `0` blockers, amber otherwise), and autosave state (`AUTOSAVED LOCAL` or `STORAGE FULL (USE SAVE JSON)`). Topbar height is tracked dynamically via `ResizeObserver` so sticky editor tabs never clip when wrapping; on narrow (`<= 1080px`) or short (`<= 560px`) viewports, the topbar unsticks automatically.
+- **Live Telemetry-Free Status Strip:** Displays version (`v1.3.0`), `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%` readiness badge (red border when secret blockers `> 0`, green at `>= 85%` with `0` blockers, amber otherwise), and autosave state (`AUTOSAVED LOCAL` or `STORAGE FULL (USE SAVE JSON)`). Topbar height is tracked dynamically via `ResizeObserver` so sticky editor tabs never clip when wrapping; on narrow (`<= 1080px`) or short (`<= 560px`) viewports, the topbar unsticks automatically.
 - **6 Domain Presets:** `Web / API` (`web_api`), `AI / VRP` (`ai_agentic`), `Binary / RE` (`re_binary`), `Crypto / ZKP` (`crypto_zkp`), `Mobile` (`mobile_app`), and `Blank` (`blank`). Selecting a preset initializes a fresh draft using your active `profile.reportPrefix` and resets the CVSS paste field.
 - **Program Adapter Selector (12 Adapters):** Grouped into `<optgroup>` categories (`Managed Platform`, `Flagship Vendor VRP`, `AI / Agentic VRP`, `Web3 & Cryptography`, `Coordinated Disclosure`) and mirrored with the **Program Adapter** select in the `Dossier` tab. See [Programs Matrix](./PROGRAMS_MATRIX.md).
 
@@ -55,6 +55,8 @@ All export filenames use a sanitized slug: `<dateUtc>_<reportId>_<programId>_<TI
 | **`.MD`** | `<slug>.md` | Downloads platform-native Markdown with safe table/fence escaping and program-specific `<details>` collapsing where supported. |
 | **`Export PDF`** | Native Browser Print-to-PDF (A4) | Triggers `window.print()` with full-bleed A4 CSS (`@page { size: A4; margin: 10mm; }` and `print-color-adjust: exact`). Temporarily sets `document.title` to `<slug>` for a clean default PDF filename, restoring it on `afterprint` (or after 3 s). |
 | **`.HTML`** | `<slug>.html` | Downloads a standalone, **zero-JS** offline HTML dossier (`default-src 'none'`, no `script-src`) with embedded `DotGothic16` WOFF2 font, active Dark/Light theme, and current branding profile. |
+| **`.SARIF` / `Import SARIF`** | `<slug>.sarif` | Bi-directional OASIS SARIF 2.1.0 export (auto-redacted) and import directly inside the offline browser (`BORESIGHT`, `METAMORPH`, `IRONFORGE`, `SHEARWALL`, Semgrep, CodeQL). |
+| **`SHA-256`** | `<slug>.manifest.json` | Exports a deterministic FIPS 180-4 SHA-256 cryptographic evidence manifest (`bounty-report-studio.manifest/v1`) covering canonical report JSON, PoCs, and visual exhibits. |
 | **`Save JSON` / `Load JSON`** | `<slug>.json` | Saves/imports schema-validated finding JSON (`validateReport()` + `normalizeReport()`) interoperable 1:1 with `bounty-studio` CLI and MCP tools. |
 
 ### Printing Directly from `Edit` Mode
@@ -86,7 +88,7 @@ Click **`Copy Prompt`** (`#btnCopyPrompt`, right beside `Copy MD` in `.action-ba
 
 ## 4. Editor Tabs, CVSS v3.1 & Triage Gate
 
-### Tab 1 — `Dossier`
+### Tab 1 - `Dossier`
 
 Covers the Target & Scope Ledger (`Report ID`, `Date (UTC)`, `Program / Vendor`, `Program Adapter`, `Domain Vector`, `Reproducibility`, `Affected Asset / Scope`, `Version / Build / Commit`, `Blast Radius`, `Vulnerability Class / CWE`, `Executive Title`) plus sections `0x00` through `0x07`:
 
@@ -94,11 +96,11 @@ Covers the Target & Scope Ledger (`Report ID`, `Date (UTC)`, `Program / Vendor`,
 - **`0x02` Impact Analysis:** Strictly separates **Proven Impact (Controlled Canary)** from **Business & Security Risk**.
 - **`0x03` Root Cause Analysis:** Technical explanation plus optional vulnerable code/decompiled snippet.
 - **`0x04` Steps to Reproduce:** Prerequisites plus dynamic numbered steps (`+ Step`, `Up`, `Dn`, `Del`). Moving a step preserves keyboard focus on the moved control.
-- **`0x05` Proof of Concept & Exhibits:** Dynamic PoC blocks (`+ PoC Block`) with 14 base language selectors (`http`, `bash`, `python`, `json`, `solidity`, `c`, `diff`, `text`, `javascript`, `typescript`, `rust`, `go`, `sql`, `yaml`) — with colorized `diff` and `http` header rendering (stopping at the blank body separator) — plus visual exhibit uploads.
+- **`0x05` Proof of Concept & Exhibits:** Dynamic PoC blocks (`+ PoC Block`) with 14 base language selectors (`http`, `bash`, `python`, `json`, `solidity`, `c`, `diff`, `text`, `javascript`, `typescript`, `rust`, `go`, `sql`, `yaml`) - with colorized `diff` and `http` header rendering (stopping at the blank body separator) - plus visual exhibit uploads.
 - **`0x06` Recommended Remediation:** Immediate fix, optional unified patch diff, and defense-in-depth/regression guidance.
 - **`0x07` Timeline & Safe Harbor:** `+ UTC Event` inserts the current `YYYY-MM-DD HH:MM UTC` timestamp; 4 Safe-Harbor attestation checkboxes (`scope`, `minimal`, `noPii`, `cleanup`).
 
-### Tab 2 — `CVSS 3.1`
+### Tab 2 - `CVSS 3.1`
 
 - **Official FIRST.org Calculator:** Uses integer-based Appendix A `Roundup` (`core/cvss31.mjs`) to compute base score (`0.0`–`10.0`), Exploitability & Impact subscores, severity tier (`NONE` / `LOW` / `MEDIUM` / `HIGH` / `CRITICAL`), and cross-platform alignments (Bugcrowd VRT `P1`–`P5`, MSRC severity, and Intigriti tier when `intigriti` is active).
 - **Quick-Paste Vector Auto-Parser:** Paste any `CVSS:3.1/...` vector string into **Quick-Paste Vector Parser** and click **`Apply`**.
@@ -107,7 +109,7 @@ Covers the Target & Scope Ledger (`Report ID`, `Date (UTC)`, `Program / Vendor`,
 - **Base Metrics & Rationale:** Clicking any segmented metric button updates the score live and preserves button focus. Each metric has a 1-line factual justification input rendered in Section `0x02`'s rationale table (especially checked for `S:C`).
 - **CVSS v4.0 Reference Pill (Optional):** Enter a `CVSS:4.0/...` string under **CVSS v4.0 Reference** to display a forward-compatible secondary pill in the dossier header and a row in Markdown (controlled by **Brand -> Display CVSS v4.0 Reference Pill**).
 
-### Tab 3 — `Gate (X/16)`
+### Tab 3 - `Gate (X/16)`
 
 - **Live Secret & Triage Linter:** Runs the unified `core/linter.mjs` engine across every report field, showing blocker (`!`) and advisory (`*`) cards. Click **`Auto-Redact Secrets`** to deterministically scrub all detected tokens, cookies, API keys, and private keys in one pass. See [Security & Redaction Reference](./SECURITY_REDACTION.md).
 - **Program Playbook:** Displays the selected program's severity scale, payout multipliers, and instant rejection traps.
@@ -230,9 +232,9 @@ Set any strict 6-digit `#RRGGBB` hex color (`^#[0-9a-fA-F]{6}$`) via the synced 
 
 ### Sharing Gitignored `profiles/*.local.json` Across Web, CLI & MCP
 
-The repository [`.gitignore`](../.gitignore) automatically excludes `profiles/*.local.json`, `*.local.json`, `drafts/`, `private/`, and `*.pdf`, and `package.json` excludes `profiles/` from npm packaging—keeping custom logos, PGP keys, and private identities strictly out of Git.
+The repository [`.gitignore`](../.gitignore) automatically excludes `profiles/*.local.json`, `*.local.json`, `drafts/`, `private/`, and `*.pdf`, and `package.json` excludes `profiles/` from npm packaging - keeping custom logos, PGP keys, and private identities strictly out of Git.
 
-1. **Create once:** Configure your identity, palette, font, and avatar in the Web Studio's **`Brand`** tab and click **`Export`** (`bounty-studio-profile.json`), saving it to `profiles/me.local.json`—or scaffold via CLI:
+1. **Create once:** Configure your identity, palette, font, and avatar in the Web Studio's **`Brand`** tab and click **`Export`** (`bounty-studio-profile.json`), saving it to `profiles/me.local.json` - or scaffold via CLI:
    ```bash
    node cli/bounty-studio.mjs profile-init -o profiles/me.local.json
    ```

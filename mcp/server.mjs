@@ -16,15 +16,18 @@ import { calculateCVSS31 } from '../core/cvss31.mjs';
 import { PROGRAM_LIST, PROGRAMS } from '../core/programs.mjs';
 import { DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
+import { buildEvidenceManifest, verifyEvidenceManifest } from '../core/manifest.mjs';
 import { renderLlmPrompt, renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
+import { importSarifToReports, renderSarifJson } from '../core/sarif.mjs';
 import { normalizeProfile, validateProfile, validateReport } from '../core/validate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const SUPPORTED_PROTOCOL_VERSIONS = new Set(['2024-11-05', '2025-03-26']);
+const SUPPORTED_PROTOCOL_VERSIONS = new Set(['2024-11-05', '2025-03-26', '2025-06-18']);
 const MAX_HEADER_BYTES = 8 * 1024;
 const MAX_MESSAGE_BYTES = 32 * 1024 * 1024;
+const MAX_JSON_DEPTH = 32;
 
 process.stdout.on('error', err => {
   if (err && err.code === 'EPIPE') process.exit(0);
@@ -32,6 +35,29 @@ process.stdout.on('error', err => {
 
 function isPlainObject(v) {
   return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+function checkPayloadSafety(val, depth = 0) {
+  if (depth > MAX_JSON_DEPTH) return 'Payload exceeds maximum nesting depth (32).';
+  if (typeof val === 'string') {
+    if (val.includes('\0')) return 'Payload contains prohibited NUL byte (\\u0000).';
+    return null;
+  }
+  if (Array.isArray(val)) {
+    for (let i = 0; i < val.length; i++) {
+      const err = checkPayloadSafety(val[i], depth + 1);
+      if (err) return err;
+    }
+    return null;
+  }
+  if (isPlainObject(val)) {
+    for (const k of Object.keys(val)) {
+      if (k.includes('\0')) return 'Object key contains prohibited NUL byte (\\u0000).';
+      const err = checkPayloadSafety(val[k], depth + 1);
+      if (err) return err;
+    }
+  }
+  return null;
 }
 
 function loadWoff2() {
@@ -132,6 +158,60 @@ const TOOLS = [
         mode: { type: 'string', enum: ['markdown', 'json'], default: 'markdown', description: 'Output template mode: styled Markdown report or strict JSON object' },
         autoRedact: { type: 'boolean', default: true, description: 'Auto-redact live secrets before prompt export (default: true)' },
         includeRawSlot: { type: 'boolean', default: true, description: 'Append raw finding notes paste-slot marker (default: true)' }
+      }
+    }
+  },
+  {
+    name: 'import_sarif',
+    description: 'Import an OASIS SARIF 2.1.0 payload (JSON string or object from BORESIGHT, METAMORPH, IRONFORGE, SHEARWALL, Semgrep, or CodeQL) into schema-validated, auto-redacted, CVSS-scored Bounty Report Studio finding drafts.',
+    inputSchema: {
+      type: 'object',
+      required: ['sarif'],
+      properties: {
+        sarif: { description: 'OASIS SARIF 2.1.0 JSON string or parsed object' },
+        programId: { type: 'string', enum: Object.keys(PROGRAMS), default: 'hackerone' },
+        profile: { type: 'object', description: 'Optional researcher branding profile for reportId prefixing' },
+        autoRedact: { type: 'boolean', default: true },
+        maxResults: { type: 'integer', minimum: 1, maximum: 500, default: 500 }
+      }
+    }
+  },
+  {
+    name: 'render_sarif',
+    description: 'Export one validated report JSON (or an array of reports) into deterministic OASIS SARIF 2.1.0 JSON for downstream security suites or GitHub Code Scanning.',
+    inputSchema: {
+      type: 'object',
+      required: ['report'],
+      properties: {
+        report: { description: 'Validated report JSON object (or non-empty array of report objects)' },
+        programId: { type: 'string', enum: Object.keys(PROGRAMS) },
+        profile: { type: 'object', description: 'Optional researcher branding profile' },
+        autoRedact: { type: 'boolean', default: true }
+      }
+    }
+  },
+  {
+    name: 'create_evidence_manifest',
+    description: 'Generate a deterministic SHA-256 cryptographic evidence manifest covering the canonical finding JSON, all PoC blocks, and all visual exhibits.',
+    inputSchema: {
+      type: 'object',
+      required: ['report'],
+      properties: {
+        report: { type: 'object', description: 'Validated finding JSON object' },
+        profile: { type: 'object', description: 'Optional researcher branding profile' },
+        autoRedact: { type: 'boolean', default: false }
+      }
+    }
+  },
+  {
+    name: 'verify_evidence_manifest',
+    description: 'Deterministically verify a finding JSON against a SHA-256 cryptographic evidence manifest (bounty-report-studio.manifest/v1).',
+    inputSchema: {
+      type: 'object',
+      required: ['report', 'manifest'],
+      properties: {
+        report: { type: 'object', description: 'Finding JSON object to verify' },
+        manifest: { type: 'object', description: 'SHA-256 evidence manifest JSON object' }
       }
     }
   }
@@ -291,14 +371,94 @@ function callTool(name, args = {}) {
         }]
       };
     }
+    case 'import_sarif': {
+      if (args.sarif === undefined || (typeof args.sarif !== 'string' && !isPlainObject(args.sarif))) {
+        return toolErr('Argument "sarif" must be a SARIF 2.1.0 JSON string or plain object.');
+      }
+      if (args.programId !== undefined && (typeof args.programId !== 'string' || !Object.hasOwn(PROGRAMS, args.programId))) {
+        return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      }
+      if (args.profile !== undefined) {
+        const pCheck = validateProfile(args.profile);
+        if (!pCheck.valid) return toolErr('Profile errors: ' + pCheck.errors.join('; '));
+      }
+      if (args.autoRedact !== undefined && typeof args.autoRedact !== 'boolean') {
+        return toolErr('Argument "autoRedact" must be a boolean.');
+      }
+      if (args.maxResults !== undefined && (!Number.isInteger(args.maxResults) || args.maxResults < 1 || args.maxResults > 500)) {
+        return toolErr('Argument "maxResults" must be an integer between 1 and 500.');
+      }
+      try {
+        const res = importSarifToReports(args.sarif, {
+          programId: args.programId || 'hackerone',
+          profile: normalizeProfile(args.profile),
+          redact: args.autoRedact !== false,
+          maxResults: args.maxResults
+        });
+        return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+      } catch (e) {
+        return toolErr(e.message);
+      }
+    }
+    case 'render_sarif': {
+      const list = Array.isArray(args.report) ? args.report : [args.report];
+      if (list.length === 0 || list.length > 500 || !list.every(isPlainObject)) {
+        return toolErr('Argument "report" must be a plain report JSON object or non-empty array (<= 500) of report objects.');
+      }
+      if (args.programId !== undefined && (typeof args.programId !== 'string' || !Object.hasOwn(PROGRAMS, args.programId))) {
+        return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      }
+      if (args.profile !== undefined) {
+        const pCheck = validateProfile(args.profile);
+        if (!pCheck.valid) return toolErr('Profile errors: ' + pCheck.errors.join('; '));
+      }
+      if (args.autoRedact !== undefined && typeof args.autoRedact !== 'boolean') {
+        return toolErr('Argument "autoRedact" must be a boolean.');
+      }
+      const autoRedact = args.autoRedact !== false;
+      const prepared = [];
+      for (let i = 0; i < list.length; i++) {
+        const rep = autoRedact ? redactReport(list[i]).report : list[i];
+        const check = validateReport(rep);
+        if (!check.valid) return toolErr(`Validation errors (report[${i}]): ` + check.errors.join('; '));
+        prepared.push(rep);
+      }
+      const sarifText = renderSarifJson(prepared, normalizeProfile(args.profile), {
+        programId: args.programId || null,
+        redact: autoRedact
+      });
+      return { content: [{ type: 'text', text: sarifText }] };
+    }
+    case 'create_evidence_manifest': {
+      if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
+      if (args.profile !== undefined) {
+        const pCheck = validateProfile(args.profile);
+        if (!pCheck.valid) return toolErr('Profile errors: ' + pCheck.errors.join('; '));
+      }
+      if (args.autoRedact !== undefined && typeof args.autoRedact !== 'boolean') {
+        return toolErr('Argument "autoRedact" must be a boolean.');
+      }
+      const check = validateReport(args.report);
+      if (!check.valid) return toolErr('Validation errors: ' + check.errors.join('; '));
+      const manifest = buildEvidenceManifest(args.report, normalizeProfile(args.profile), {
+        redact: args.autoRedact === true
+      });
+      return { content: [{ type: 'text', text: JSON.stringify(manifest, null, 2) }] };
+    }
+    case 'verify_evidence_manifest': {
+      if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
+      if (!isPlainObject(args.manifest)) return toolErr('Argument "manifest" (plain object) is required.');
+      const res = verifyEvidenceManifest(args.manifest, args.report);
+      return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+    }
     default:
       throw rpcErr(-32602, `Unknown tool: ${name}`);
   }
 }
 
 function readResource(uri) {
-  if (typeof uri !== 'string' || !uri) {
-    throw rpcErr(-32602, 'Invalid params: "uri" must be a non-empty string.');
+  if (typeof uri !== 'string' || !uri || uri.includes('\0') || uri.includes('..') || uri.includes('\\')) {
+    throw rpcErr(-32602, 'Invalid params: "uri" must be a clean resource URI without NUL bytes or path traversal.');
   }
   if (uri === 'bounty://schema/report') {
     return { contents: [{ uri, mimeType: 'application/schema+json', text: fs.readFileSync(path.join(ROOT, 'schema', 'report.schema.json'), 'utf8') }] };
@@ -341,11 +501,15 @@ function processSingleMessage(msg) {
   if (params !== undefined && !isPlainObject(params)) {
     return { jsonrpc: '2.0', id: respId, error: { code: -32602, message: 'Invalid params: expected object.' } };
   }
+  const safetyErr = checkPayloadSafety(params, 0);
+  if (safetyErr) {
+    return { jsonrpc: '2.0', id: respId, error: { code: -32602, message: 'Invalid params: ' + safetyErr } };
+  }
 
   try {
     if (method === 'initialize') {
       const reqVer = typeof params?.protocolVersion === 'string' ? params.protocolVersion : '';
-      const negotiated = SUPPORTED_PROTOCOL_VERSIONS.has(reqVer) ? reqVer : '2025-03-26';
+      const negotiated = SUPPORTED_PROTOCOL_VERSIONS.has(reqVer) ? reqVer : '2025-06-18';
       return {
         jsonrpc: '2.0',
         id: respId,

@@ -1,6 +1,6 @@
 # Supported Bug Bounty Programs Matrix (12 Adapters)
 
-Bounty Report Studio (`v1.2.1`) adapts Markdown headers, metadata rows, collapsible PoC formatting, HTML dossier sub-badges, paste-ready LLM disclosure prompts, and program-specific triage lint checks for **all 12 major global bug bounty platforms and flagship vendor VRPs** (source of truth: [`core/programs.mjs`](../core/programs.mjs)).
+Bounty Report Studio (`v1.3.0`) adapts Markdown headers, metadata rows, collapsible PoC formatting, HTML dossier sub-badges, OASIS SARIF 2.1.0 imports/exports, paste-ready LLM disclosure prompts, and program-specific triage lint checks for **all 12 major global bug bounty platforms and flagship vendor VRPs** (source of truth: [`core/programs.mjs`](../core/programs.mjs)).
 
 - [1. Master Comparison Matrix (12 Adapters)](#1-master-comparison-matrix-12-adapters)
 - [2. Exact Program-Specific Validation Rules (`extraLint`)](#2-exact-program-specific-validation-rules-extralint)
@@ -53,8 +53,8 @@ When `lintReport(report, programId)` runs (via Web Studio, CLI `lint`, or MCP `l
 
 - **Non-string safety (`str(v)`):** All `extraLint` rules coerce non-string field values safely to `""`, and `immunefi` filters `report.steps` to string items only.
 - **`openai_bounty` reproducibility parser (`hasHalfOrHigherRepro`):** Evaluates in strict priority order:
-  1. First checks for a percentage `/(\d+(?:\.\d+)?)\s*%/` — if found, passes iff `Number(pct[1]) >= 50` (returns immediately without checking fractions).
-  2. Otherwise checks for a fraction `/(\d+)\s*\/\s*(\d+)/` — if found with denominator `> 0`, passes iff `Number(frac[1]) / Number(frac[2]) >= 0.5`.
+  1. First checks for a percentage `/(\d+(?:\.\d+)?)\s*%/` - if found, passes iff `Number(pct[1]) >= 50` (returns immediately without checking fractions).
+  2. Otherwise checks for a fraction `/(\d+)\s*\/\s*(\d+)/` - if found with denominator `> 0`, passes iff `Number(frac[1]) / Number(frac[2]) >= 0.5`.
   3. Otherwise returns `false` (triggers the warning).
 - **Adapters without `extraLint` (`hackerone`, `bugcrowd`, `intigriti`, `yeswehack`, `anthropic_vrp`, `zdi_ghsa`):** Still receive all **universal linter checks** on every run:
   - **Secret-leak blockers (`lvl: "err"`):** `SECRET_PRIVATE_KEY`, `SECRET_SESSION_COOKIE`, `SECRET_JWT`, `SECRET_BEARER`, `SECRET_HEADER_APIKEY`, `SECRET_API_KEY`, `SECRET_QUERY_SECRET` (see [`SECURITY_REDACTION.md`](./SECURITY_REDACTION.md)).

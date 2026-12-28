@@ -7,11 +7,13 @@ import path from 'node:path';
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
-import { calculateCVSS31, parseVector31 } from '../core/cvss31.mjs';
+import { calculateCVSS31, parseVector31, parseVector40, validateCvss40 } from '../core/cvss31.mjs';
 import { PROGRAM_LIST, PROGRAMS, getProgram } from '../core/programs.mjs';
 import { BUILTIN_AVATARS, DEFAULT_PROFILE, PALETTES, PRESETS, VECTORS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { GATE_ITEMS, lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
+import { MANIFEST_SCHEMA_VERSION, buildEvidenceManifest, canonicalJson, sha256Hex, verifyEvidenceManifest } from '../core/manifest.mjs';
 import { escMdCell, escMdCode, fenceFor, formatCodeHtml, renderLlmPrompt, renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
+import { SARIF_VERSION, importSarifToReports, parseSarif, renderSarif, renderSarifJson } from '../core/sarif.mjs';
 import { isSafeImageDataUrl, normalizeProfile, normalizeReport, sanitizeCodeLang, validateProfile, validateReport } from '../core/validate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -19,15 +21,41 @@ const ROOT = path.resolve(__dirname, '..');
 const CLI = path.join(ROOT, 'cli', 'bounty-studio.mjs');
 const MCP = path.join(ROOT, 'mcp', 'server.mjs');
 
-test('Version & Schema parity across VERSION, package.json, README, CHANGELOG, and JSON Schemas', () => {
+test('Version, Schema, llms.txt, 9-pillar suite & CI SHA-pin parity across repo', () => {
   const versionFile = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
   const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
+  const llmsTxt = fs.readFileSync(path.join(ROOT, 'llms.txt'), 'utf8');
+  const skillMd = fs.readFileSync(path.join(ROOT, 'agent-skills', 'SKILL.md'), 'utf8');
+  const ciYml = fs.readFileSync(path.join(ROOT, '.github', 'workflows', 'ci.yml'), 'utf8');
+
   assert.equal(versionFile, VERSION);
   assert.equal(pkg.version, VERSION);
   assert.ok(readme.includes(`version-${VERSION}`), 'README badge version mismatch');
   assert.ok(changelog.includes(`## [${VERSION}]`), 'CHANGELOG header version mismatch');
+  assert.ok(llmsTxt.includes(`Version: \`${VERSION}\``), 'llms.txt version mismatch');
+  assert.ok(skillMd.includes(`v${VERSION}`), 'agent-skills/SKILL.md version mismatch');
+
+  // Canonical 9-pillar xonoxitron suite table presence in README.md and llms.txt
+  for (const pillar of ['ASMIE', 'BORESIGHT', 'METAMORPH', 'BOUNTY-REPORT-STUDIO', 'IRONFORGE', 'CAISSON', 'CAPLOCK', 'BULKHEAD', 'SHEARWALL']) {
+    assert.ok(readme.includes(pillar), `README.md missing suite pillar ${pillar}`);
+    assert.ok(llmsTxt.includes(pillar), `llms.txt missing suite pillar ${pillar}`);
+  }
+
+  // Every GitHub Action in .github/workflows/ci.yml must be pinned to a 40-char commit SHA
+  const usesLines = [...ciYml.matchAll(/uses:\s*([^\s#]+)/g)].map(m => m[1]);
+  assert.ok(usesLines.length >= 2, 'Expected >=2 GitHub Actions steps in ci.yml');
+  for (const u of usesLines) {
+    assert.match(u, /@[0-9a-f]{40}$/, `Unpinned GitHub Action in ci.yml: ${u}`);
+  }
+  assert.ok(ciYml.includes('persist-credentials: false'), 'ci.yml checkout must set persist-credentials: false');
+
+  // Zero U+2014 em-dashes across source, docs, templates, and schemas
+  for (const rel of ['README.md', 'CHANGELOG.md', 'llms.txt', 'agent-skills/SKILL.md', 'core/renderers.mjs']) {
+    const raw = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    assert.equal(raw.includes('\u2014'), false, `Prohibited U+2014 em-dash found in ${rel}`);
+  }
 
   const repSchema = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'report.schema.json'), 'utf8'));
   const profSchema = JSON.parse(fs.readFileSync(path.join(ROOT, 'schema', 'profile.schema.json'), 'utf8'));
@@ -315,7 +343,7 @@ test('renderLlmPrompt: markdown/json modes, program override, default auto-redac
 
   // 1. Default Markdown mode + programIdOverride + auto-redaction ON by default + raw slot ON
   const mdPrompt = renderLlmPrompt(dirty, customProfile, 'google_ai_vrp');
-  assert.ok(mdPrompt.startsWith('# BOUNTY REPORT STUDIO — LLM / AGENT VULNERABILITY DISCLOSURE PROMPT'));
+  assert.ok(mdPrompt.startsWith('# BOUNTY REPORT STUDIO - LLM / AGENT VULNERABILITY DISCLOSURE PROMPT'));
   assert.ok(mdPrompt.includes('**Output Mode:** `MARKDOWN`'));
   assert.ok(mdPrompt.includes('ENABLED (4 secret(s) scrubbed)'), 'Expected 4 scrubbed secrets in status header');
   assert.ok(mdPrompt.includes('Google AI VRP') && mdPrompt.includes('`google_ai_vrp`'));
@@ -550,8 +578,12 @@ test('MCP STDIO server: JSON-RPC batch, error codes, multi-header Content-Length
   assert.equal(lines.length, 17);
   assert.equal(lines[0].result.protocolVersion, '2025-03-26');
   assert.equal(lines[0].result.serverInfo.version, VERSION);
-  assert.equal(lines[1].result.tools.length, 8);
+  assert.equal(lines[1].result.tools.length, 12);
   assert.ok(lines[1].result.tools.some(t => t.name === 'render_llm_prompt'), 'tools/list must expose render_llm_prompt');
+  assert.ok(lines[1].result.tools.some(t => t.name === 'import_sarif'), 'tools/list must expose import_sarif');
+  assert.ok(lines[1].result.tools.some(t => t.name === 'render_sarif'), 'tools/list must expose render_sarif');
+  assert.ok(lines[1].result.tools.some(t => t.name === 'create_evidence_manifest'), 'tools/list must expose create_evidence_manifest');
+  assert.ok(lines[1].result.tools.some(t => t.name === 'verify_evidence_manifest'), 'tools/list must expose verify_evidence_manifest');
   assert.equal(lines[2].result.isError, true);
   assert.equal(lines[3].result.isError, true);
   assert.ok(lines[4].result.content[0].text.includes('MSRC'), 'MCP render_html_dossier must honor programId');
@@ -632,6 +664,10 @@ test('Built dist/bounty-report-studio.html enforces strict SHA-256 script-src CS
   assert.ok(html.includes('body[data-mode="edit"] .preview-pane,.preview-pane{display:block !important'));
   assert.ok(html.includes('<optgroup label="AI / Agentic VRP">'));
   assert.ok(html.includes('id="btnCopyPrompt"'), 'Built Web Studio must include Copy Prompt button');
+  assert.ok(html.includes('id="btnImportSarif"'), 'Built Web Studio must include Import SARIF button');
+  assert.ok(html.includes('id="btnExportSarif"'), 'Built Web Studio must include Export SARIF button');
+  assert.ok(html.includes('id="btnExportManifest"'), 'Built Web Studio must include SHA-256 Manifest button');
+  assert.ok(html.includes('id="f_cve"') && html.includes('id="f_epss"') && html.includes('id="f_kev"'), 'Built Web Studio must include CVE/EPSS/KEV fields');
   assert.ok(html.includes('aria-selected="true"'));
   assert.ok(html.includes(`v${VERSION}`));
 });
@@ -800,4 +836,361 @@ test('Documentation link & README media integrity across all Markdown docs and 8
     [],
     `README.md must link all ${docFiles.length} docs/*.md files; missing: ${missingInReadme.join(', ')}`
   );
+});
+
+test('CVSS v4.0 vector parser/validator & CVE/KEV/EPSS threat-intel validation + rendering', () => {
+  const v4 = parseVector40('CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N/E:A/U:red');
+  assert.ok(v4);
+  assert.equal(v4.version, '4.0');
+  assert.equal(v4.metrics.VC, 'H');
+  assert.equal(v4.optional.U, 'Red');
+  assert.equal(validateCvss40('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H'), true);
+
+  // Reject non-4.0, missing base metric, duplicate metric, NUL byte, or pathological ReDoS input
+  assert.equal(parseVector40('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H'), null);
+  assert.equal(parseVector40('CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H'), null);
+  assert.equal(parseVector40('CVSS:4.0/AV:N/AV:L/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H'), null);
+  assert.equal(parseVector40('CVSS:4.0/AV:N\0/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H'), null);
+  const t0 = performance.now();
+  assert.equal(parseVector40('CVSS:4.0/AV:N/AC:L' + '/'.repeat(50000) + 'a'), null);
+  assert.ok(performance.now() - t0 < 100, 'parseVector40 must be linear-time');
+
+  const rep = createReportFromPreset('web_api', 'hackerone', DEFAULT_PROFILE);
+  rep.cve = 'CVE-2026-42424';
+  rep.kev = true;
+  rep.epss = 0.9425;
+  assert.equal(validateReport(rep).valid, true);
+
+  const md = renderMarkdown(rep, DEFAULT_PROFILE, 'hackerone');
+  assert.ok(md.includes('CVE-2026-42424'));
+  assert.ok(md.includes('LISTED (Known Exploited Vulnerability)'));
+  assert.ok(md.includes('94.25%'));
+
+  const html = renderStandaloneHtml(rep, DEFAULT_PROFILE, { theme: 'dark' });
+  assert.ok(html.includes('CVE-2026-42424'));
+  assert.ok(html.includes('CISA KEV: LISTED'));
+  assert.ok(html.includes('EPSS 94.25%'));
+
+  // Reject bad cvss4, out-of-range epss, non-boolean kev, and NUL-byte title
+  assert.equal(validateReport({ ...rep, cvss4: 'CVSS:4.0/BAD' }).valid, false);
+  assert.equal(validateReport({ ...rep, epss: 1.5 }).valid, false);
+  assert.equal(validateReport({ ...rep, kev: 'yes' }).valid, false);
+  assert.equal(validateReport({ ...rep, title: 'Bad title with \0 nul byte' }).valid, false);
+});
+
+test('v1.3.0 expanded secret & PII redaction: LLM/MCP/Cloud/CI/DB URIs/Age/PuTTY/Luhn PANs & zero ReDoS', () => {
+  // Construct synthetic test fixtures dynamically so static repo secret scanners never false-positive
+  const hex16 = '0123456789abcdef';
+  const dirty = [
+    'x-mcp-token: syntheticMcpHeaderToken1234567890',
+    'x-anthropic-api-key: syntheticAnthropicHdr1234567890',
+    'x-openai-api-key: syntheticOpenAiHdr1234567890',
+    'x-goog-api-key: syntheticGoogleHdr1234567890',
+    'hf' + '_syntheticHuggingFaceToken1234567890',
+    'pplx' + '-syntheticPerplexityToken1234567890',
+    'gsk' + '_syntheticGroqApiKey1234567890abcd',
+    'xai' + '-syntheticXaiApiKey1234567890abcd',
+    'sk-svc' + 'acct-syntheticOpenAiSvcAcct1234567890',
+    'npm' + '_syntheticNpmRegistryToken1234567890',
+    'pypi-' + 'AgEIsyntheticPyPiToken1234567890abcd',
+    'dop_' + 'v1_' + hex16.repeat(4),
+    'da' + 'pi' + hex16.repeat(2),
+    'lin_' + 'api_syntheticLinearToken1234567890',
+    'dp.' + 'pt.syntheticDopplerToken1234567890',
+    'SG.' + 'syntheticSendGrid1234.syntheticSendGrid5678',
+    'sbp' + '_' + hex16.repeat(2),
+    'hvs.' + 'syntheticVaultToken1234567890abcd',
+    'AGE-SECRET-' + 'KEY-1' + 'Q'.repeat(58),
+    'postgres://admin:syntheticDbPass99@db.example.internal:5432/prod',
+    'mongodb+srv://svc:syntheticMongoPass88@cluster.example.internal/app',
+    'https://blob.core.windows.net/c/f?sv=2024&sig=syntheticAzureSasSig1234567890',
+    'PuTTY-User-Key-File-3: ssh-ed25519\nsyntheticPuttyBody\n',
+    'Card: 4111-1111-1111-1111 and non-luhn-id: 4111-1111-1111-1112'
+  ].join('\n');
+
+  const pass1 = redactSecrets(dirty);
+  assert.ok(pass1.replacements >= 24, `Expected >=24 redactions, got ${pass1.replacements}`);
+  assert.ok(!pass1.text.includes('synthetic'), 'Leaked synthetic token:\n' + pass1.text);
+  assert.ok(pass1.text.includes('postgres://admin:<REDACTED_PASSWORD>@db.example.internal:5432/prod'));
+  assert.ok(pass1.text.includes('<REDACTED_CARD>'));
+  assert.ok(pass1.text.includes('4111-1111-1111-1112'), 'Luhn-invalid 16-digit ID must NOT be false-positived');
+  assert.equal(redactSecrets(pass1.text).replacements, 0, 'Expanded redaction must remain strictly idempotent');
+
+  // ReDoS linear-time guard on DB URI and PAN candidates
+  const t0 = performance.now();
+  redactSecrets('postgres://u:' + 'a'.repeat(40000) + ' ' + '4111 '.repeat(10000));
+  assert.ok(performance.now() - t0 < 150, 'Expanded redaction must stay linear-time');
+});
+
+test('Pure-JS FIPS 180-4 SHA-256 & deterministic cryptographic evidence manifest (build + verify + tamper detection)', () => {
+  // 1:1 parity against Node crypto.createHash('sha256')
+  const vectors = ['', 'abc', 'Emoji 🔐🛡️ BORESIGHT->BRS', 'A'.repeat(100000)];
+  for (const v of vectors) {
+    const expected = crypto.createHash('sha256').update(v, 'utf8').digest('hex');
+    assert.equal(sha256Hex(v), expected);
+  }
+  const rawBytes = new Uint8Array([0, 1, 2, 254, 255]);
+  assert.equal(sha256Hex(rawBytes), crypto.createHash('sha256').update(rawBytes).digest('hex'));
+
+  // Key-order independent canonicalJson
+  assert.equal(canonicalJson({ b: 1, a: { d: 2, c: 3 } }), '{"a":{"c":3,"d":2},"b":1}');
+
+  const rep = createReportFromPreset('web_api', 'hackerone', DEFAULT_PROFILE);
+  rep.evidence = [{
+    dataUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    caption: 'Canary PNG exhibit',
+    redacted: true
+  }];
+  const att = [{ name: 'poc.py', data: 'print("canary")\n' }];
+  const manifest = buildEvidenceManifest(rep, DEFAULT_PROFILE, { attachments: att });
+
+  assert.equal(manifest.schemaVersion, MANIFEST_SCHEMA_VERSION);
+  assert.equal(manifest.algorithm, 'SHA-256');
+  assert.match(manifest.reportSha256, /^[0-9a-f]{64}$/);
+  assert.match(manifest.bundleDigest, /^[0-9a-f]{64}$/);
+  assert.equal(manifest.pocs.length, 2);
+  assert.equal(manifest.evidence.length, 1);
+  assert.equal(manifest.attachments.length, 1);
+
+  assert.equal(verifyEvidenceManifest(manifest, rep, { attachments: att }).valid, true);
+
+  // Tamper with PoC code -> must fail verification cleanly
+  const tampered = structuredClone(rep);
+  tampered.pocs[0].code += '\n# tampered';
+  const badRes = verifyEvidenceManifest(manifest, tampered, { attachments: att });
+  assert.equal(badRes.valid, false);
+  assert.ok(badRes.mismatches.some(m => m.includes('PoC[0]')));
+
+  // Tamper with attachment -> must fail verification cleanly
+  const badAtt = verifyEvidenceManifest(manifest, rep, { attachments: [{ name: 'poc.py', data: 'print("evil")\n' }] });
+  assert.equal(badAtt.valid, false);
+  assert.ok(badAtt.mismatches.some(m => m.includes('Attachment[0]')));
+});
+
+test('OASIS SARIF 2.1.0 bi-directional interop: BORESIGHT, METAMORPH, Semgrep/CodeQL import, auto-redaction & export round-trip', () => {
+  const suiteSarif = {
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    version: '2.1.0',
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: 'METAMORPH',
+            version: '3.2.0',
+            rules: [{
+              id: 'CVE-2026-99001',
+              name: 'Heap Overflow in morphd TLV Parser',
+              shortDescription: { text: 'Heap Overflow in morphd TLV Parser' },
+              fullDescription: { text: 'Unchecked 32-bit length addition wraps heap allocation in morphd.c.' },
+              properties: { tags: ['security', 'metamorph', 'CWE-190', 'CWE-787'], 'security-severity': '9.3', cvssV4_0: 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N' }
+            }]
+          }
+        },
+        results: [{
+          ruleId: 'CVE-2026-99001',
+          level: 'error',
+          message: { text: '32-bit length wraparound in morphd_parse_tlv() allows heap OOB write.' },
+          locations: [{
+            physicalLocation: {
+              artifactLocation: { uri: 'src/morphd.c' },
+              region: { startLine: 40, snippet: { text: 'Authorization: Bearer syntheticSarifSecretToken1234567890\nmalloc(len + 16);' } }
+            }
+          }],
+          properties: {
+            target: 'morphd',
+            cveId: 'CVE-2026-99001',
+            cweIds: ['CWE-190', 'CWE-787'],
+            exploitRung: 4,
+            chainReliability: 0.95,
+            cvssV4_0: { vectorString: 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', baseScore: 9.3 }
+          }
+        }]
+      },
+      {
+        tool: {
+          driver: {
+            name: 'BORESIGHT',
+            version: '0.6.0',
+            rules: [{
+              id: 'semgrep.bola-export',
+              shortDescription: { text: 'Missing tenant authorization guard on workspace exports' },
+              properties: { tags: ['security', 'external/cwe/cwe-639'] }
+            }]
+          }
+        },
+        results: [
+          {
+            ruleId: 'semgrep.bola-export',
+            level: 'error',
+            message: { text: 'Cross-tenant workspace export lacks orgId ownership check.' },
+            locations: [{ physicalLocation: { artifactLocation: { uri: 'src/routes/exports.ts' }, region: { startLine: 18 } } }],
+            codeFlows: [{
+              threadFlows: [{
+                locations: [
+                  { location: { physicalLocation: { artifactLocation: { uri: 'src/routes/exports.ts' }, region: { startLine: 12 } }, message: { text: 'User-controlled workspaceId from URL params' } } },
+                  { location: { physicalLocation: { artifactLocation: { uri: 'src/repos/exports.ts' }, region: { startLine: 44 } }, message: { text: 'Unscoped SQL query returns cross-tenant archive' } } }
+                ]
+              }]
+            }],
+            fixes: [{
+              description: { text: 'Add requireWorkspaceMember middleware and scope repository query to req.auth.orgId.' },
+              artifactChanges: [{
+                artifactLocation: { uri: 'src/routes/exports.ts' },
+                replacements: [{ deletedRegion: { startLine: 18 }, insertedContent: { text: 'const rows = await exportsRepo.listForOrg(req.params.workspaceId, req.auth.orgId);' } }]
+              }]
+            }],
+            partialFingerprints: { 'boresight/v1': 'bs-fp-001' },
+            properties: {
+              boresight_priority: 'P1',
+              kev_active: true,
+              max_epss_percent: 87.5,
+              max_cvss: 8.6
+            }
+          },
+          {
+            ruleId: 'suppressed-rule',
+            level: 'warning',
+            message: { text: 'Suppressed finding should be skipped.' },
+            suppressions: [{ kind: 'inSource' }]
+          }
+        ]
+      }
+    ]
+  };
+
+  const imported = importSarifToReports(suiteSarif, { programId: 'hackerone' });
+  assert.equal(imported.summary.totalResults, 3);
+  assert.equal(imported.summary.importedCount, 2);
+  assert.equal(imported.skipped, 1);
+  assert.equal(imported.summary.kevCount, 1);
+  assert.ok(imported.summary.redactedSecrets >= 1, 'Secrets inside SARIF snippets must be auto-redacted');
+
+  const [rMeta, rBore] = imported.reports;
+  assert.equal(validateReport(rMeta).valid, true);
+  assert.equal(validateReport(rBore).valid, true);
+  assert.equal(lintReport(rMeta).errCount, 0, 'Auto-redacted SARIF import must have 0 secret blockers');
+  assert.equal(rMeta.vector, 're_hw');
+  assert.equal(rMeta.cve, 'CVE-2026-99001');
+  assert.ok(rMeta.cwe.includes('CWE-190'));
+  assert.equal(rMeta.cvss4, 'CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N');
+  assert.ok(!JSON.stringify(rMeta).includes('syntheticSarifSecretToken'));
+
+  assert.equal(rBore.kev, true);
+  assert.equal(rBore.epss, 0.875);
+  assert.ok(rBore.cwe.includes('CWE-639'));
+  assert.ok(rBore.remediationDiff.includes('listForOrg'));
+  assert.ok(rBore.steps.length >= 3);
+
+  // Export back to OASIS SARIF 2.1.0 & verify round-trip
+  const exported = renderSarif([rMeta, rBore], DEFAULT_PROFILE);
+  assert.equal(exported.version, SARIF_VERSION);
+  assert.equal(exported.runs[0].results.length, 2);
+  assert.equal(exported.runs[0].results[1].properties.kev_active, true);
+  assert.match(exported.runs[0].results[0].partialFingerprints['bounty-report-studio/v1'], /^[0-9a-f]{64}$/);
+  const roundTrip = importSarifToReports(renderSarifJson(exported ? [rMeta] : []));
+  assert.equal(roundTrip.reports.length, 1);
+
+  // Adversarial SARIF parser checks
+  assert.throws(() => parseSarif('{"version":"2.1.0","runs":[]}\0'), /NUL/i);
+  assert.throws(() => parseSarif({ version: '1.0.0', runs: [] }), /Unsupported SARIF version/);
+  assert.throws(() => parseSarif('{"version":"2.1.0","runs":[]}', { maxBytes: 10 }), /maximum size/);
+});
+
+test('CLI v1.3.0: import-sarif, render --format sarif, manifest (--verify/--attach/--root traversal guard) & cvss v4.0', () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brs-v13-'));
+  try {
+    const sample = createReportFromPreset('web_api', 'hackerone', DEFAULT_PROFILE);
+    const findingPath = path.join(tmpDir, 'finding.json');
+    const sarifPath = path.join(tmpDir, 'finding.sarif');
+    const importedPath = path.join(tmpDir, 'imported.json');
+    const pocPath = path.join(tmpDir, 'poc.py');
+    const manifestPath = path.join(tmpDir, 'evidence.manifest.json');
+    fs.writeFileSync(findingPath, JSON.stringify(sample, null, 2));
+    fs.writeFileSync(pocPath, 'print("benign canary")\n');
+
+    // 1. CLI cvss v4.0 parsing
+    const cv4 = spawnSync(process.execPath, [CLI, 'cvss', 'CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N'], { encoding: 'utf8' });
+    assert.equal(cv4.status, 0, cv4.stderr);
+    assert.equal(JSON.parse(cv4.stdout).version, '4.0');
+
+    // 2. CLI render --format sarif -> import-sarif round-trip
+    const exp = spawnSync(process.execPath, [CLI, 'render', findingPath, '--format', 'sarif', '-o', sarifPath], { encoding: 'utf8' });
+    assert.equal(exp.status, 0, exp.stderr);
+    assert.equal(JSON.parse(fs.readFileSync(sarifPath, 'utf8')).version, '2.1.0');
+
+    const imp = spawnSync(process.execPath, [CLI, 'import-sarif', sarifPath, '--program', 'bugcrowd', '-o', importedPath], { encoding: 'utf8' });
+    assert.equal(imp.status, 0, imp.stderr);
+    const impObj = JSON.parse(fs.readFileSync(importedPath, 'utf8'));
+    assert.equal(impObj.programId, 'bugcrowd');
+    assert.equal(validateReport(impObj).valid, true);
+
+    // 3. CLI manifest generation + verification + tamper failure + path traversal guard
+    const gen = spawnSync(process.execPath, [CLI, 'manifest', findingPath, '--attach', pocPath, '--root', tmpDir, '-o', manifestPath], { encoding: 'utf8' });
+    assert.equal(gen.status, 0, gen.stderr);
+
+    const verOk = spawnSync(process.execPath, [CLI, 'manifest', findingPath, '--verify', manifestPath, '--attach', pocPath, '--root', tmpDir], { encoding: 'utf8' });
+    assert.equal(verOk.status, 0, verOk.stderr);
+    assert.equal(JSON.parse(verOk.stdout).valid, true);
+
+    // Path traversal escaping --root must exit 2
+    const trav = spawnSync(process.execPath, [CLI, 'manifest', findingPath, '--attach', path.join(tmpDir, '..', 'etc', 'passwd'), '--root', tmpDir], { encoding: 'utf8' });
+    assert.equal(trav.status, 2, 'Path traversal outside --root must exit 2');
+
+    // Tampered attachment must fail verification with exit 1
+    fs.writeFileSync(pocPath, 'print("modified")\n');
+    const verFail = spawnSync(process.execPath, [CLI, 'manifest', findingPath, '--verify', manifestPath, '--attach', pocPath, '--root', tmpDir], { encoding: 'utf8' });
+    assert.equal(verFail.status, 1);
+    assert.equal(JSON.parse(verFail.stdout).valid, false);
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('MCP v1.3.0: 2025-06-18 negotiation, SARIF & manifest tools, NUL-byte, nesting-depth & path-traversal rejection', () => {
+  const sample = createReportFromPreset('web_api', 'hackerone', DEFAULT_PROFILE);
+  const sarifObj = renderSarif(sample, DEFAULT_PROFILE);
+  const manifestObj = buildEvidenceManifest(sample, DEFAULT_PROFILE);
+
+  // Build >32 nesting depth object
+  let deep = { leaf: true };
+  for (let i = 0; i < 40; i++) deep = { next: deep };
+
+  const reqs = [
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } },
+    { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'import_sarif', arguments: { sarif: sarifObj, programId: 'google_vrp' } } },
+    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'render_sarif', arguments: { report: sample, programId: 'hackerone' } } },
+    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'create_evidence_manifest', arguments: { report: sample } } },
+    { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'verify_evidence_manifest', arguments: { report: sample, manifest: manifestObj } } },
+    { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'import_sarif', arguments: { sarif: { version: '1.0.0', runs: [] } } } },
+    { jsonrpc: '2.0', id: 7, method: 'tools/call', params: { name: 'redact_secrets', arguments: { text: 'bad\u0000nul' } } },
+    { jsonrpc: '2.0', id: 8, method: 'tools/call', params: { name: 'lint_report', arguments: { report: deep } } },
+    { jsonrpc: '2.0', id: 9, method: 'resources/read', params: { uri: 'bounty://schema/../../package.json' } }
+  ];
+
+  const res = spawnSync(process.execPath, [MCP], {
+    input: reqs.map(r => JSON.stringify(r)).join('\n') + '\n',
+    encoding: 'utf8'
+  });
+  assert.equal(res.status, 0, res.stderr);
+  const out = res.stdout.trim().split('\n').map(l => JSON.parse(l));
+  assert.equal(out.length, 9);
+  assert.equal(out[0].result.protocolVersion, '2025-06-18');
+
+  const imp = JSON.parse(out[1].result.content[0].text);
+  assert.equal(imp.reports.length, 1);
+  assert.equal(imp.reports[0].programId, 'google_vrp');
+
+  const expSarif = JSON.parse(out[2].result.content[0].text);
+  assert.equal(expSarif.version, '2.1.0');
+
+  const man = JSON.parse(out[3].result.content[0].text);
+  assert.equal(man.bundleDigest, manifestObj.bundleDigest);
+
+  const ver = JSON.parse(out[4].result.content[0].text);
+  assert.equal(ver.valid, true);
+
+  assert.equal(out[5].result.isError, true, 'Invalid SARIF version must return { isError: true }');
+  assert.equal(out[6].error.code, -32602, 'NUL byte in MCP params must be rejected with -32602');
+  assert.equal(out[7].error.code, -32602, 'Deep JSON nesting (>32) must be rejected with -32602');
+  assert.equal(out[8].error.code, -32602, 'Path traversal in resource URI must be rejected with -32602');
 });
