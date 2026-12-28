@@ -21,7 +21,7 @@ const ROOT = path.resolve(__dirname, '..');
 const CLI = path.join(ROOT, 'cli', 'bounty-studio.mjs');
 const MCP = path.join(ROOT, 'mcp', 'server.mjs');
 
-test('Version, Schema, llms.txt, 9-pillar suite & CI SHA-pin parity across repo', () => {
+test('Version, Schema, llms.txt, SARIF 2.1.0 interop & CI SHA-pin parity across repo', () => {
   const versionFile = fs.readFileSync(path.join(ROOT, 'VERSION'), 'utf8').trim();
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
@@ -37,11 +37,13 @@ test('Version, Schema, llms.txt, 9-pillar suite & CI SHA-pin parity across repo'
   assert.ok(llmsTxt.includes(`Version: \`${VERSION}\``), 'llms.txt version mismatch');
   assert.ok(skillMd.includes(`v${VERSION}`), 'agent-skills/SKILL.md version mismatch');
 
-  // Canonical 9-pillar xonoxitron suite table presence in README.md and llms.txt
-  for (const pillar of ['ASMIE', 'BORESIGHT', 'METAMORPH', 'BOUNTY-REPORT-STUDIO', 'IRONFORGE', 'CAISSON', 'CAPLOCK', 'BULKHEAD', 'SHEARWALL']) {
-    assert.ok(readme.includes(pillar), `README.md missing suite pillar ${pillar}`);
-    assert.ok(llmsTxt.includes(pillar), `llms.txt missing suite pillar ${pillar}`);
+  // Standalone disclosure workbench positioning with native OASIS SARIF 2.1.0 interop
+  for (const tool of ['BORESIGHT', 'METAMORPH', 'IRONFORGE', 'SHEARWALL', 'Semgrep', 'CodeQL']) {
+    assert.ok(readme.includes(tool), `README.md missing SARIF interop reference ${tool}`);
+    assert.ok(llmsTxt.includes(tool), `llms.txt missing SARIF interop reference ${tool}`);
   }
+  assert.equal(readme.includes('Pillar 0D'), false, 'README.md should keep Bounty Report Studio standalone outside pillar lists');
+  assert.equal(llmsTxt.includes('Pillar `0D`'), false, 'llms.txt should keep Bounty Report Studio standalone outside pillar lists');
 
   // Every GitHub Action in .github/workflows/ci.yml must be pinned to a 40-char commit SHA
   const usesLines = [...ciYml.matchAll(/uses:\s*([^\s#]+)/g)].map(m => m[1]);

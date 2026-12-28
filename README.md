@@ -16,7 +16,7 @@
 [![OASIS SARIF 2.1.0](https://img.shields.io/badge/SARIF-2.1.0%20Bi--Directional-c260ff?style=flat-square)](#oasis-sarif-210--sha-256-evidence-manifests)
 [![100% Offline · Zero Telemetry](https://img.shields.io/badge/privacy-100%25%20Offline%20%C2%B7%20Zero%20Telemetry-44f292?style=flat-square)](#security--privacy)
 
-[Visual Tour](#visual-tour) · [Quickstart](#quickstart) · [SARIF 2.1.0 &amp; Manifests](#oasis-sarif-210--sha-256-evidence-manifests) · [Copy LLM Prompt](#1-click-copy-llm-prompt) · [12 Programs](#supported-bug-bounty-programs-12) · [9-Pillar Suite](#unified-9-pillar-xonoxitron-cybersecurity-suite) · [Documentation](#documentation)
+[Visual Tour](#visual-tour) · [Quickstart](#quickstart) · [SARIF 2.1.0 &amp; Manifests](#oasis-sarif-210--sha-256-evidence-manifests) · [Copy LLM Prompt](#1-click-copy-llm-prompt) · [12 Programs](#supported-bug-bounty-programs-12) · [Documentation](#documentation)
 
 </div>
 
@@ -221,24 +221,6 @@ See [`docs/API_REFERENCE.md`](./docs/API_REFERENCE.md) for all 8 exported subpat
 
 ---
 
-## Unified 9-Pillar `xonoxitron` Cybersecurity Suite
-
-**`🛡️ BOUNTY-REPORT-STUDIO`** is **Pillar 0D** of `@xonoxitron`'s unified 9-pillar sovereign AI and cybersecurity suite. Every pillar runs 100% standalone offline on Day 1 and composes cleanly over open wire standards (OASIS SARIF 2.1.0, STDIO MCP, and deterministic SHA-256 manifests):
-
-| Pillar | Repo | Emoji | Role |
-| :---: | :--- | :---: | :--- |
-| 0A | [`ASMIE`](https://github.com/xonoxitron/asmie) | `⚡` | Bare-metal Assembly/C99 LLM inference engine |
-| 0B | [`BORESIGHT`](https://github.com/xonoxitron/boresight) | `🎯` | Offline threat intel, vector search & SARIF enricher |
-| 0C | [`METAMORPH`](https://github.com/xonoxitron/metamorph) | `💀` | Autonomous zero-day research & PoV factory |
-| 0D | **`BOUNTY-REPORT-STUDIO`** *(this repo)* | `🛡️` | Zero-dep offline Bug Bounty & Vulnerability Disclosure Workbench |
-| 1 | [`IRONFORGE`](https://github.com/xonoxitron/ironforge) | `🔥` | Pre-deploy build & supply-chain foundry |
-| 2 | [`CAISSON`](https://github.com/xonoxitron/caisson) | `🏗️` | Watertight LangSec parser & Wasm sandbox foundry |
-| 3 | [`CAPLOCK`](https://github.com/xonoxitron/caplock) | `🔐` | Capability-based L7 agent proxy & keyless broker |
-| 4 | [`BULKHEAD`](https://github.com/xonoxitron/bulkhead) | `⚓` | Linux eBPF CO-RE flight recorder & min-cut containment |
-| 5 | [`SHEARWALL`](https://github.com/xonoxitron/shearwall) | `🧱` | Silicon-to-Supercluster dynamic hardening engine, live probe & global compliance |
-
----
-
 ## How-To Guides
 
 Step-by-step cookbooks live in [`docs/HOW_TO_GUIDES.md`](./docs/HOW_TO_GUIDES.md):
@@ -279,7 +261,7 @@ Pair them with the distilled triage & payout field guide in [`docs/PLAYBOOK.md`]
 
 | Guide | Covers |
 | :--- | :--- |
-| [`llms.txt`](./llms.txt) | Machine-readable AI-agent index (API exports, CLI/MCP contracts, 9-pillar suite map) |
+| [`llms.txt`](./llms.txt) | Machine-readable AI-agent index (API exports, CLI/MCP contracts, OASIS SARIF 2.1.0 interop) |
 | [`docs/HOW_TO_GUIDES.md`](./docs/HOW_TO_GUIDES.md) | 5 step-by-step end-to-end workflows (Web Studio, Copy Prompt, Branding, MCP pipeline, CI/CD gate) |
 | [`docs/WEB_STUDIO_GUIDE.md`](./docs/WEB_STUDIO_GUIDE.md) | Offline Browser Studio workbench, SARIF import/export, SHA-256 manifests, `Copy Prompt`, burn-in redaction & branding |
 | [`docs/CLI_REFERENCE.md`](./docs/CLI_REFERENCE.md) | All 14 `bounty-studio` subcommands, flags, `import-sarif`, `manifest`, `--format sarif|prompt`, exit codes, piping & `serve` |
