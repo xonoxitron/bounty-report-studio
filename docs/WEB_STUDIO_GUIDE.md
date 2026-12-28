@@ -1,6 +1,6 @@
 # Offline Web Studio & Branding Guide
 
-Power-user manual for [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) (v1.3.0, ~277 KB single-file bundle). Zero external runtime dependencies, zero network calls (`connect-src 'none'`), and full schema/profile/SARIF/manifest parity with the [CLI](./CLI_REFERENCE.md) and [MCP Server](./AGENTIC_WORKFLOWS.md).
+Power-user manual for [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) (v1.4.0, ~344 KB single-file bundle). Zero external runtime dependencies, zero network calls (`connect-src 'none'`), and full schema/profile/SARIF/Boresight-draft/manifest parity with the [CLI](./CLI_REFERENCE.md) and [MCP Server](./AGENTIC_WORKFLOWS.md).
 
 ---
 
@@ -21,7 +21,7 @@ Choose either launch method:
 
 ### Topbar Controls
 
-- **Live Telemetry-Free Status Strip:** Displays version (`v1.3.0`), `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%` readiness badge (red border when secret blockers `> 0`, green at `>= 85%` with `0` blockers, amber otherwise), and autosave state (`AUTOSAVED LOCAL` or `STORAGE FULL (USE SAVE JSON)`). Topbar height is tracked dynamically via `ResizeObserver` so sticky editor tabs never clip when wrapping; on narrow (`<= 1080px`) or short (`<= 560px`) viewports, the topbar unsticks automatically.
+- **Live Telemetry-Free Status Strip:** Displays version (`v1.4.0`), `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%` readiness badge (red border when secret blockers `> 0`, green at `>= 85%` with `0` blockers, amber otherwise), and autosave state (`AUTOSAVED LOCAL` or `STORAGE FULL (USE SAVE JSON)`). Topbar height is tracked dynamically via `ResizeObserver` so sticky editor tabs never clip when wrapping; on narrow (`<= 1080px`) or short (`<= 560px`) viewports, the topbar unsticks automatically.
 - **6 Domain Presets:** `Web / API` (`web_api`), `AI / VRP` (`ai_agentic`), `Binary / RE` (`re_binary`), `Crypto / ZKP` (`crypto_zkp`), `Mobile` (`mobile_app`), and `Blank` (`blank`). Selecting a preset initializes a fresh draft using your active `profile.reportPrefix` and resets the CVSS paste field.
 - **Program Adapter Selector (12 Adapters):** Grouped into `<optgroup>` categories (`Managed Platform`, `Flagship Vendor VRP`, `AI / Agentic VRP`, `Web3 & Cryptography`, `Coordinated Disclosure`) and mirrored with the **Program Adapter** select in the `Dossier` tab. See [Programs Matrix](./PROGRAMS_MATRIX.md).
 
@@ -55,9 +55,9 @@ All export filenames use a sanitized slug: `<dateUtc>_<reportId>_<programId>_<TI
 | **`.MD`** | `<slug>.md` | Downloads platform-native Markdown with safe table/fence escaping and program-specific `<details>` collapsing where supported. |
 | **`Export PDF`** | Native Browser Print-to-PDF (A4) | Triggers `window.print()` with full-bleed A4 CSS (`@page { size: A4; margin: 10mm; }` and `print-color-adjust: exact`). Temporarily sets `document.title` to `<slug>` for a clean default PDF filename, restoring it on `afterprint` (or after 3 s). |
 | **`.HTML`** | `<slug>.html` | Downloads a standalone, **zero-JS** offline HTML dossier (`default-src 'none'`, no `script-src`) with embedded `DotGothic16` WOFF2 font, active Dark/Light theme, and current branding profile. |
-| **`.SARIF` / `Import SARIF`** | `<slug>.sarif` | Bi-directional OASIS SARIF 2.1.0 export (auto-redacted) and import directly inside the offline browser (`BORESIGHT`, `METAMORPH`, `IRONFORGE`, `SHEARWALL`, Semgrep, CodeQL). |
-| **`SHA-256`** | `<slug>.manifest.json` | Exports a deterministic FIPS 180-4 SHA-256 cryptographic evidence manifest (`bounty-report-studio.manifest/v1`) covering canonical report JSON, PoCs, and visual exhibits. |
-| **`Save JSON` / `Load JSON`** | `<slug>.json` | Saves/imports schema-validated finding JSON (`validateReport()` + `normalizeReport()`) interoperable 1:1 with `bounty-studio` CLI and MCP tools. |
+| **`.SARIF` / `Import SARIF`** | `<slug>.sarif` | Bi-directional OASIS SARIF 2.1.0 export (auto-redacted) and import directly inside the offline browser (`BORESIGHT`, `METAMORPH`, `IRONFORGE`, `SHEARWALL`, Semgrep, CodeQL). Multi-finding SARIF imports open the **SARIF Findings Switcher** pill bar (`#sarifQueueBar`) so you can inspect, edit, and export every finding (`1..N`) without discarding lower-ranked results. |
+| **`SHA-256` / `Verify SHA-256`** | `<slug>.manifest.json` | Exports a deterministic FIPS 180-4 SHA-256 cryptographic evidence manifest (`bounty-report-studio.manifest/v1`) covering canonical report JSON, PoCs, and visual exhibits - and verifies any manifest offline via the 1-click **SHA-256 Evidence Manifest Verifier** modal (`#manifestModal`). |
+| **`Save JSON` / `Load JSON`** | `<slug>.json` | Saves/imports schema-validated finding JSON (`validateReport()` + `normalizeReport()`) interoperable 1:1 with `bounty-studio` CLI and MCP tools, and auto-detects native BORESIGHT export drafts (`xonoxitron.bounty-report-studio.draft.v1`). |
 
 ### Printing Directly from `Edit` Mode
 
@@ -100,14 +100,14 @@ Covers the Target & Scope Ledger (`Report ID`, `Date (UTC)`, `Program / Vendor`,
 - **`0x06` Recommended Remediation:** Immediate fix, optional unified patch diff, and defense-in-depth/regression guidance.
 - **`0x07` Timeline & Safe Harbor:** `+ UTC Event` inserts the current `YYYY-MM-DD HH:MM UTC` timestamp; 4 Safe-Harbor attestation checkboxes (`scope`, `minimal`, `noPii`, `cleanup`).
 
-### Tab 2 - `CVSS 3.1`
+### Tab 2 - `CVSS 3.1/4.0`
 
-- **Official FIRST.org Calculator:** Uses integer-based Appendix A `Roundup` (`core/cvss31.mjs`) to compute base score (`0.0`–`10.0`), Exploitability & Impact subscores, severity tier (`NONE` / `LOW` / `MEDIUM` / `HIGH` / `CRITICAL`), and cross-platform alignments (Bugcrowd VRT `P1`–`P5`, MSRC severity, and Intigriti tier when `intigriti` is active).
-- **Quick-Paste Vector Auto-Parser:** Paste any `CVSS:3.1/...` vector string into **Quick-Paste Vector Parser** and click **`Apply`**.
-  - Accepts case-insensitive vectors, with or without the `CVSS:3.1/` prefix, optional trailing `/`, and valid Temporal/Environmental suffixes (e.g., `/E:P/RL:O/RC:C`) while extracting the 8 base metrics (`AV`, `AC`, `PR`, `UI`, `S`, `C`, `I`, `A`).
-  - Rejects `CVSS:2.0`, `CVSS:3.0`, `CVSS:4.0`, empty `//` segments, duplicate keys, unknown keys, or strings longer than 512 chars.
+- **Official FIRST.org CVSS v3.1 Calculator:** Uses integer-based Appendix A `Roundup` (`core/cvss31.mjs`) to compute base score (`0.0`–`10.0`), Exploitability & Impact subscores, severity tier (`NONE` / `LOW` / `MEDIUM` / `HIGH` / `CRITICAL`), and cross-platform alignments (Bugcrowd VRT `P1`–`P5`, MSRC severity, and Intigriti tier when `intigriti` is active).
+- **Quick-Paste Vector Auto-Parser:** Paste any `CVSS:3.1/...` OR `CVSS:4.0/...` vector string into **Quick-Paste Vector Parser** and click **`Apply`**.
+  - Accepts case-insensitive `CVSS:3.1/` vectors (with valid Temporal/Environmental suffixes) OR full `CVSS:4.0/` Base/Threat/Environmental/Supplemental vectors.
+  - Rejects `CVSS:2.0`, `CVSS:3.0`, empty `//` segments, duplicate keys, unknown keys, or strings longer than 512 chars.
 - **Base Metrics & Rationale:** Clicking any segmented metric button updates the score live and preserves button focus. Each metric has a 1-line factual justification input rendered in Section `0x02`'s rationale table (especially checked for `S:C`).
-- **CVSS v4.0 Reference Pill (Optional):** Enter a `CVSS:4.0/...` string under **CVSS v4.0 Reference** to display a forward-compatible secondary pill in the dossier header and a row in Markdown (controlled by **Brand -> Display CVSS v4.0 Reference Pill**).
+- **Live FIRST.org CVSS v4.0 MacroVector Scorer:** Enter any `CVSS:4.0/...` string under **CVSS v4.0 MacroVector Scorer** (`core/cvss40.mjs`) to compute the live official 0.0–10.0 MacroVector score, severity tier, nomenclature (`CVSS-B`/`BT`/`BE`/`BTE`), and `EQ1`–`EQ6` code (`#cvss4Status`). Invalid vectors display an inline error banner with `aria-invalid="true"` instead of silently dropping your input, and valid vectors render a live scored pill in the dossier header and Markdown table (controlled by **Brand -> Display CVSS v4.0 Reference Pill**).
 
 ### Tab 3 - `Gate (X/16)`
 

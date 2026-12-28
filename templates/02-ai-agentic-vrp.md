@@ -11,7 +11,7 @@
 | **Version / Build / Commit** | `Model Build [MODEL-ID] / Connector v1.x (Observed UTC Date)` |
 | **Vulnerability Class / CWE** | CWE-74 / OWASP LLM01: Indirect Prompt Injection Leading to Unauthorized Tool Invocation |
 | **CVSS v3.1** | **8.2 (HIGH)** - `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:L/A:N` |
-| **CVSS v4.0 Reference** | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:H/VI:L/VA:N/SC:H/SI:L/SA:N` |
+| **CVSS v4.0 (CVSS-B)** | **8.4 (HIGH)** - `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:P/VC:H/VI:L/VA:N/SC:H/SI:L/SA:N` |
 | **AI VRP Category** | Indirect Data-to-Control Boundary / Rogue Action or Exfiltration |
 | **Reproducibility** | 9/10 fresh sessions (90% reproducible) |
 | **Blast Radius** | Victim Workspace Data / Connected Tool Actions |

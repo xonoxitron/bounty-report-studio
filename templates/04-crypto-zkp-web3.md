@@ -11,7 +11,7 @@
 | **Version / Build / Commit** | `Mainnet Tag v2.1.0 / Circuit Hash <SHA256>` |
 | **Vulnerability Class / CWE** | CWE-345 / CWE-347: Insufficient Verification of Cryptographic Proof (Field Aliasing) |
 | **CVSS v3.1** | **10.0 (CRITICAL)** - `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:N/I:H/A:H` |
-| **CVSS v4.0 Reference** | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:H/SC:N/SI:H/SA:H` |
+| **CVSS v4.0 (CVSS-B)** | **9.3 (CRITICAL)** - `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:H/VA:H/SC:N/SI:H/SA:H` |
 | **Immunefi Severity Tier** | **CRITICAL** |
 | **Network Safety Attestation** | Verified strictly offline on local fork (zero live mainnet/testnet tx) |
 | **Reproducibility** | 100% deterministic (Offline Foundry local fork test) |

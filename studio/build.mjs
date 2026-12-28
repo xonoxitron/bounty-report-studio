@@ -25,11 +25,12 @@ const FAV = fs.readFileSync(path.join(ROOT, 'studio', 'favicon.datauri.txt'), 'u
 function stripModuleSyntax(src) {
   return src
     .replace(/^\s*import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
+    .replace(/^\s*export\s+\{[\s\S]*?\}\s+from\s+['"][^'"]+['"];?\s*$/gm, '')
     .replace(/^\s*export\s+(?=(const|let|var|function)\b)/gm, '');
 }
 
 function buildCoreBundle() {
-  const order = ['cvss31.mjs', 'programs.mjs', 'presets.mjs', 'validate.mjs', 'linter.mjs', 'manifest.mjs', 'renderers.mjs', 'sarif.mjs'];
+  const order = ['cvss40.mjs', 'cvss31.mjs', 'programs.mjs', 'presets.mjs', 'validate.mjs', 'linter.mjs', 'manifest.mjs', 'renderers.mjs', 'sarif.mjs'];
   return order.map(f => {
     const raw = fs.readFileSync(path.join(ROOT, 'core', f), 'utf8');
     return `// === core/${f} ===\n` + stripModuleSyntax(raw);
@@ -125,6 +126,35 @@ body[data-mode="preview"] .editor-pane{display:none}
 .cvss-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;border:1px solid var(--acc-dim);background:#07070c;padding:12px;margin-bottom:10px}
 .cvss-big{font-family:var(--px);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
 .cvss-vec-out{font-size:10px;color:#d6d6e2;background:#0f0f18;border:1px solid #282836;padding:6px 8px;margin-bottom:10px;word-break:break-all}
+.cvss4-status{margin-top:8px;font-size:10.3px;line-height:1.45;padding:7px 9px;border:1px solid #252534;background:#07070c;color:var(--muted)}
+.cvss4-status.ok{border-color:rgba(68,242,146,.52);background:rgba(68,242,146,.07);color:#d6ffe7}
+.cvss4-status.ok.sev-critical{border-color:rgba(255,92,92,.62);background:rgba(255,92,92,.09);color:#ffd2d2}
+.cvss4-status.ok.sev-high{border-color:rgba(252,188,78,.62);background:rgba(252,188,78,.09);color:#ffebc2}
+.cvss4-status.ok.sev-medium{border-color:rgba(72,216,252,.58);background:rgba(72,216,252,.08);color:#ccf4ff}
+.cvss4-status.err{border-color:rgba(255,92,92,.72);background:rgba(255,92,92,.11);color:#ffb3b3}
+.fld input[aria-invalid="true"]{border-color:#ff5c5c !important}
+.sarif-queue-bar{
+  display:none;background:#0a0a12;border-bottom:1px solid var(--line);
+  padding:7px 14px;gap:8px;align-items:center;flex-wrap:wrap;
+}
+.sarif-queue-bar.open{display:flex}
+.sarif-queue-meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:10px;letter-spacing:.08em;color:var(--acc);text-transform:uppercase}
+.sarif-queue-pills{display:flex;gap:5px;overflow-x:auto;flex:1;min-width:200px;padding:2px 0;align-items:center}
+.sarif-pill{
+  background:#0d0d16;color:#c8c8d6;border:1px solid #2b2b3a;padding:4px 8px;
+  font-size:9.8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:0 0 auto;
+}
+.sarif-pill:hover{border-color:var(--acc);color:#fff}
+.sarif-pill.on{background:#fff;color:#000;border-color:var(--acc);font-weight:700}
+.sarif-pill .sq-tag{font-size:8.5px;padding:1px 4px;border:1px solid currentColor;letter-spacing:.06em}
+.sarif-pill .sq-kev{color:#ff5c5c;border-color:#ff5c5c;font-weight:700}
+.sarif-pill.on .sq-kev{color:#b91c1c;border-color:#b91c1c}
+.manifest-body{padding:14px;overflow:auto;background:#06060b;width:100%;font-size:11px;line-height:1.55}
+.manifest-kv{display:grid;grid-template-columns:150px minmax(0,1fr);gap:6px 12px;margin-top:10px;border:1px solid #242432;background:#0a0a12;padding:10px 12px}
+.manifest-kv dt{font-size:9.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.manifest-kv dd{color:var(--fg);word-break:break-all;font-size:10.5px}
+.manifest-mismatches{margin-top:10px;padding-left:18px;color:#ffb3b3;font-size:10.5px}
+.manifest-mismatches li{margin-bottom:4px}
 .metric-row{margin-bottom:10px;padding-bottom:9px;border-bottom:1px solid #1b1b24}
 .metric-row:last-child{border-bottom:none;margin-bottom:0;padding-bottom:0}
 .metric-lbl{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.08em;color:#d0d0dc;margin-bottom:5px;text-transform:uppercase}
@@ -195,7 +225,7 @@ body[data-mode="preview"] .editor-pane{display:none}
 @media print{
   html,body{background:#000 !important;margin:0 !important;padding:0 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   body[data-report-theme="light"],html[data-report-theme="light"]{background:#fff !important}
-  .topbar,.editor-pane,.preview-toolbar,.toast,.modal-bg{display:none !important}
+  .topbar,.sarif-queue-bar,.editor-pane,.preview-toolbar,.toast,.modal-bg{display:none !important}
   .workspace{display:block !important;min-height:0 !important}
   body[data-mode="edit"] .preview-pane,.preview-pane{display:block !important;padding:0 !important;background:none !important;overflow:visible !important}
   .dossier{max-width:none !important;width:100% !important;border:none !important;box-shadow:none !important;padding:4px 6px !important;margin:0 !important}
@@ -248,6 +278,10 @@ const STUDIO_APP_JS = `
   let toastTimer = 0;
   let quotaWarned = false;
   let lastReportPrefix = (profile.reportPrefix || 'BRS').replace(/[^A-Za-z0-9_-]/g, '') || 'BRS';
+  let sarifQueue = [];
+  let sarifQueueIdx = -1;
+  let sarifQueueTools = [];
+  let manifestTriggerEl = null;
 
   function toast(msg) {
     const t = $('#toast');
@@ -319,7 +353,103 @@ const STUDIO_APP_JS = `
       '<b>Instant Rejection Traps:</b><ul>' + prog.rejectionTraps.map(x => '<li>' + escHtml(x) + '</li>').join('') + '</ul>';
   }
 
+  function effectiveFindingScore(rep) {
+    if (rep && typeof rep.cvss4 === 'string' && rep.cvss4.trim() && parseVector40(rep.cvss4)) {
+      const c4 = calculateCVSS40(rep.cvss4);
+      return { score: c4.score, scoreNum: c4.scoreNum, tier: c4.tier, v4: true };
+    }
+    const c3 = calculateCVSS31(rep.cvss);
+    return { score: c3.score, scoreNum: c3.scoreNum, tier: c3.tier, v4: false };
+  }
+
+  function renderSarifQueueBar() {
+    const bar = $('#sarifQueueBar');
+    if (!bar) return;
+    if (sarifQueue.length <= 1) {
+      bar.classList.remove('open');
+      syncTopbarHeight();
+      return;
+    }
+    bar.classList.add('open');
+    const toolsLbl = sarifQueueTools.length ? ' · ' + sarifQueueTools.join(', ') : '';
+    $('#sarifQueueLabel').textContent = 'SARIF FINDINGS (' + (sarifQueueIdx + 1) + '/' + sarifQueue.length + ')' + toolsLbl;
+    $('#btnSarifPrev').disabled = sarifQueueIdx <= 0;
+    $('#btnSarifNext').disabled = sarifQueueIdx >= sarifQueue.length - 1;
+    $('#sarifQueuePills').innerHTML = sarifQueue.map((rep, idx) => {
+      const eff = effectiveFindingScore(rep);
+      const on = idx === sarifQueueIdx;
+      const rule = rep.sarifSource?.ruleId || rep.cwe || rep.reportId;
+      const loc = (rep.asset || '').slice(0, 34);
+      const isRev = rep.sarifSource?.kind === 'review';
+      return '<button type="button" class="sarif-pill' + (on ? ' on' : '') + '" data-sq-idx="' + idx + '"' + (on ? ' aria-current="true"' : '') + '>' +
+        '<span>#' + (idx + 1) + '</span>' +
+        '<span class="sq-tag">' + escHtml(eff.score + ' ' + eff.tier) + '</span>' +
+        (rep.kev ? '<span class="sq-tag sq-kev">KEV</span>' : '') +
+        (isRev ? '<span class="sq-tag">REVIEW</span>' : '') +
+        '<span>' + escHtml(String(rule).slice(0, 28)) + (loc ? ' · ' + escHtml(loc) : '') + '</span>' +
+        '</button>';
+    }).join('');
+    syncTopbarHeight();
+  }
+
+  function selectSarifFinding(idx) {
+    if (!Number.isInteger(idx) || idx < 0 || idx >= sarifQueue.length) return false;
+    if (sarifQueueIdx >= 0 && sarifQueueIdx < sarifQueue.length) {
+      sarifQueue[sarifQueueIdx] = state;
+    }
+    sarifQueueIdx = idx;
+    state = normalizeReport(sarifQueue[idx]);
+    sarifQueue[idx] = state;
+    $('#cvssPasteInput').value = '';
+    renderAll();
+    return true;
+  }
+
+  function loadSarifIntoStudio(rawSarif) {
+    const res = importSarifToReports(rawSarif, { programId: state.programId, profile, redact: true });
+    if (!res.reports.length) throw new Error('No importable results found in SARIF 2.1.0 file');
+    const sorted = res.reports
+      .map(r => normalizeReport(r))
+      .sort((a, b) => effectiveFindingScore(b).scoreNum - effectiveFindingScore(a).scoreNum);
+    sarifQueue = sorted;
+    sarifQueueTools = res.summary.toolNames || [];
+    sarifQueueIdx = 0;
+    state = sorted[0];
+    $('#cvssPasteInput').value = '';
+    renderAll();
+    return res;
+  }
+
+  function renderCvss4LiveStatus() {
+    const box = $('#cvss4Status');
+    const inp = $('#f_cvss4');
+    if (!box) return;
+    const raw = typeof state.cvss4 === 'string' ? state.cvss4.trim() : '';
+    if (!raw) {
+      box.className = 'cvss4-status';
+      box.textContent = 'Optional - paste any FIRST.org CVSS:4.0/... vector for live MacroVector scoring (EQ1-EQ6).';
+      if (inp) inp.removeAttribute('aria-invalid');
+      return;
+    }
+    const check = inspectVector40(raw);
+    if (!check.valid) {
+      box.className = 'cvss4-status err';
+      box.innerHTML = '<strong>[INVALID CVSS v4.0]</strong> ' + escHtml(check.error);
+      if (inp) inp.setAttribute('aria-invalid', 'true');
+      return;
+    }
+    const cv4 = calculateCVSS40(check.vector);
+    box.className = 'cvss4-status ok sev-' + cv4.tier.toLowerCase();
+    box.innerHTML = '<strong>CVSS v4.0: ' + escHtml(cv4.score) + ' ' + escHtml(cv4.tier) + '</strong> (' +
+      escHtml(cv4.nomenclature) + ' &middot; MacroVector <code>' + escHtml(cv4.macroVector) + '</code> &middot; ' +
+      escHtml(cv4.vrt) + ')';
+    if (inp) inp.removeAttribute('aria-invalid');
+  }
+
   function renderPreviewAndLinter() {
+    if (sarifQueueIdx >= 0 && sarifQueueIdx < sarifQueue.length) {
+      sarifQueue[sarifQueueIdx] = state;
+    }
     applyChromeTheme();
     $('#dossierRoot').innerHTML = renderDossierInnerHtml(state, profile);
 
@@ -328,6 +458,8 @@ const STUDIO_APP_JS = `
     $('#cvssTierBadge').textContent = cv.tier + ' · ' + cv.vrt + ' · MSRC ' + cv.msrc;
     $('#cvssSubScores').textContent = 'Exploitability: ' + cv.exploitability + ' | Impact: ' + cv.impact;
     $('#cvssVecString').textContent = cv.vector;
+    renderCvss4LiveStatus();
+    renderSarifQueueBar();
 
     const lint = lintReport(state, state.programId);
     $('#readinessPill').textContent = 'TRIAGE GATE ' + lint.readiness + '%';
@@ -671,7 +803,56 @@ const STUDIO_APP_JS = `
   $('#btnRedactUndo').addEventListener('click', () => { redBoxes.pop(); syncRedactorControls(); drawRedactionCanvas(null); });
   $('#btnRedactCancel').addEventListener('click', () => closeRedactor(true));
   $('#redactModal').addEventListener('click', e => { if (e.target === $('#redactModal')) closeRedactor(true); });
+  // Accessible SHA-256 Manifest Verification Modal
+  function closeManifestModal(restoreFocus = true) {
+    $('#manifestModal').classList.remove('open');
+    if (restoreFocus && manifestTriggerEl && document.contains(manifestTriggerEl)) {
+      manifestTriggerEl.focus();
+    }
+    manifestTriggerEl = null;
+  }
+
+  function openManifestVerifyResult(manifestObj, fileName = 'manifest.json', triggerEl = null) {
+    manifestTriggerEl = triggerEl || $('#btnVerifyManifest');
+    const res = verifyEvidenceManifest(manifestObj, state);
+    const body = $('#manifestModalBody');
+    const statusHtml = res.valid
+      ? '<div class="lint-card ok"><strong>[VERIFIED]</strong><span>SHA-256 integrity verified with ZERO tamper across canonical report, PoCs, and visual exhibits (' + escHtml(fileName) + ').</span></div>'
+      : '<div class="lint-card err"><strong>[MISMATCH]</strong><span>Integrity verification FAILED for ' + escHtml(fileName) + ' (' + res.mismatches.length + ' mismatch(es) detected).</span></div>';
+    const kvHtml = '<dl class="manifest-kv">' +
+      '<dt>Schema</dt><dd>' + escHtml(String(manifestObj?.schemaVersion || '-')) + '</dd>' +
+      '<dt>Report ID</dt><dd>' + escHtml(String(manifestObj?.reportId || '-')) + ' (' + escHtml(String(manifestObj?.programId || '-')) + ')</dd>' +
+      '<dt>Manifest Digest</dt><dd>' + escHtml(String(manifestObj?.bundleDigest || '-')) + '</dd>' +
+      '<dt>Computed Digest</dt><dd>' + escHtml(String(res.computedBundleDigest || '-')) + '</dd>' +
+      '<dt>Report SHA-256</dt><dd>' + escHtml(String(manifestObj?.reportSha256 || '-')) + '</dd>' +
+      '<dt>PoCs / Exhibits</dt><dd>' + escHtml(String((manifestObj?.pocs || []).length) + ' PoC(s) / ' + String((manifestObj?.evidence || []).length) + ' exhibit(s)') + '</dd>' +
+      '</dl>';
+    const misHtml = res.mismatches.length
+      ? '<ul class="manifest-mismatches">' + res.mismatches.map(m => '<li>' + escHtml(m) + '</li>').join('') + '</ul>'
+      : '';
+    body.innerHTML = statusHtml + kvHtml + misHtml;
+    $('#manifestModal').classList.add('open');
+    $('#btnManifestClose').focus();
+    return res;
+  }
+
+  $('#btnManifestClose').addEventListener('click', () => closeManifestModal(true));
+  $('#btnManifestLoadAnother').addEventListener('click', () => $('#manifestFileInput').click());
+  $('#manifestModal').addEventListener('click', e => { if (e.target === $('#manifestModal')) closeManifestModal(true); });
+
   window.addEventListener('keydown', e => {
+    const manModal = $('#manifestModal');
+    if (manModal && manModal.classList.contains('open')) {
+      if (e.key === 'Escape') { e.preventDefault(); closeManifestModal(true); return; }
+      if (e.key === 'Tab') {
+        const focusable = Array.from(manModal.querySelectorAll('button:not(:disabled)'));
+        if (!focusable.length) return;
+        const first = focusable[0], last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+      return;
+    }
     const modal = $('#redactModal');
     if (!modal.classList.contains('open')) return;
     if (e.key === 'Escape') { e.preventDefault(); closeRedactor(true); return; }
@@ -740,6 +921,7 @@ const STUDIO_APP_JS = `
 
   // Event Wiring
   $$('.preset-btn').forEach(btn => btn.addEventListener('click', () => {
+    sarifQueue = []; sarifQueueIdx = -1; sarifQueueTools = [];
     state = createReportFromPreset(btn.dataset.preset, null, profile);
     $('#cvssPasteInput').value = '';
     renderAll();
@@ -877,6 +1059,13 @@ const STUDIO_APP_JS = `
     }
     if (btn.dataset.pocDel !== undefined) { state.pocs.splice(Number(btn.dataset.pocDel), 1); renderPocsEditor(); renderPreviewAndLinter(); return; }
     if (btn.dataset.tlDel !== undefined) { state.timeline.splice(Number(btn.dataset.tlDel), 1); renderTimelineEditor(); renderPreviewAndLinter(); return; }
+    if (btn.dataset.sqIdx !== undefined) {
+      const targetIdx = Number(btn.dataset.sqIdx);
+      if (selectSarifFinding(targetIdx)) {
+        toast('Switched to SARIF finding #' + (targetIdx + 1) + ' of ' + sarifQueue.length);
+      }
+      return;
+    }
     if (btn.dataset.evAct) {
       const i = Number(btn.dataset.i);
       if (btn.dataset.evAct === 'del') { state.evidence.splice(i, 1); renderEvidenceEditor(); renderPreviewAndLinter(); }
@@ -884,9 +1073,49 @@ const STUDIO_APP_JS = `
     }
   });
 
+  $('#btnSarifPrev').addEventListener('click', () => {
+    if (sarifQueueIdx > 0 && selectSarifFinding(sarifQueueIdx - 1)) {
+      toast('Switched to SARIF finding #' + (sarifQueueIdx + 1) + ' of ' + sarifQueue.length);
+    }
+  });
+  $('#btnSarifNext').addEventListener('click', () => {
+    if (sarifQueueIdx < sarifQueue.length - 1 && selectSarifFinding(sarifQueueIdx + 1)) {
+      toast('Switched to SARIF finding #' + (sarifQueueIdx + 1) + ' of ' + sarifQueue.length);
+    }
+  });
+  $('#btnSarifExportAll').addEventListener('click', () => {
+    if (!sarifQueue.length) return;
+    sarifQueue[sarifQueueIdx] = state;
+    const sarif = renderSarifJson(sarifQueue, profile, { programId: state.programId, redact: true });
+    downloadFile(safeSlug() + '_all-' + sarifQueue.length + '.sarif', sarif, 'application/sarif+json;charset=utf-8');
+    toast('Exported all ' + sarifQueue.length + ' queued findings as OASIS SARIF 2.1.0');
+  });
+  $('#btnSarifExportAllJson').addEventListener('click', () => {
+    if (!sarifQueue.length) return;
+    sarifQueue[sarifQueueIdx] = state;
+    downloadFile(safeSlug() + '_all-' + sarifQueue.length + '.json', JSON.stringify({ reports: sarifQueue }, null, 2) + '\\n', 'application/json;charset=utf-8');
+    toast('Exported all ' + sarifQueue.length + ' queued findings as JSON');
+  });
+  $('#btnSarifClearQueue').addEventListener('click', () => {
+    sarifQueue = []; sarifQueueIdx = -1; sarifQueueTools = [];
+    renderSarifQueueBar();
+    toast('Closed SARIF findings queue (active draft preserved)');
+  });
+
   $('#btnApplyVec').addEventListener('click', () => {
-    const parsed = parseVector31($('#cvssPasteInput').value);
-    if (!parsed) { toast('Invalid CVSS 3.1 vector string'); return; }
+    const raw = $('#cvssPasteInput').value.trim();
+    if (/^CVSS:4\.0\//i.test(raw)) {
+      const v4 = inspectVector40(raw);
+      if (!v4.valid) { toast('Invalid CVSS v4.0: ' + v4.error); return; }
+      const cv4 = calculateCVSS40(v4.vector);
+      state.cvss4 = cv4.vector;
+      if ($('#f_cvss4')) $('#f_cvss4').value = cv4.vector;
+      renderPreviewAndLinter();
+      toast('Applied CVSS v4.0: ' + cv4.score + ' ' + cv4.tier + ' (MV ' + cv4.macroVector + ')');
+      return;
+    }
+    const parsed = parseVector31(raw);
+    if (!parsed) { toast('Invalid CVSS v3.1 or v4.0 vector string'); return; }
     state.cvss = parsed;
     renderCvssEditor();
     renderPreviewAndLinter();
@@ -1074,6 +1303,22 @@ const STUDIO_APP_JS = `
     downloadFile(safeSlug() + '.manifest.json', JSON.stringify(man, null, 2) + '\\n', 'application/json;charset=utf-8');
     toast('Exported SHA-256 manifest (' + man.bundleDigest.slice(0, 12) + '...)');
   });
+  $('#btnVerifyManifest').addEventListener('click', () => $('#manifestFileInput').click());
+  $('#manifestFileInput').addEventListener('change', e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onerror = () => toast('Failed to read manifest JSON');
+    r.onload = () => {
+      try {
+        const parsed = JSON.parse(r.result);
+        const res = openManifestVerifyResult(parsed, f.name, $('#btnVerifyManifest'));
+        toast(res.valid ? 'Manifest SHA-256 VERIFIED (zero tamper)' : 'Manifest verification FAILED (' + res.mismatches.length + ' mismatch)');
+      } catch (err) { toast('Invalid manifest JSON: ' + err.message); }
+    };
+    r.readAsText(f);
+    e.target.value = '';
+  });
   $('#btnImportSarif').addEventListener('click', () => $('#sarifFileInput').click());
   $('#sarifFileInput').addEventListener('change', e => {
     const f = e.target.files?.[0];
@@ -1082,18 +1327,7 @@ const STUDIO_APP_JS = `
     r.onerror = () => toast('Failed to read SARIF file');
     r.onload = () => {
       try {
-        const res = importSarifToReports(r.result, { programId: state.programId, profile, redact: true });
-        if (!res.reports.length) throw new Error('No importable results found in SARIF 2.1.0 file');
-        // Load highest-CVSS finding into the active workbench
-        let best = res.reports[0];
-        let bestScore = calculateCVSS31(best.cvss).scoreNum;
-        for (const cand of res.reports) {
-          const s = calculateCVSS31(cand.cvss).scoreNum;
-          if (s > bestScore) { best = cand; bestScore = s; }
-        }
-        state = normalizeReport(best);
-        $('#cvssPasteInput').value = '';
-        renderAll();
+        const res = loadSarifIntoStudio(r.result);
         toast('Imported SARIF 2.1.0 (' + res.summary.toolNames.join(', ') + '): ' + res.summary.importedCount + ' finding(s)');
       } catch (err) { toast('SARIF import failed: ' + err.message); }
     };
@@ -1113,6 +1347,15 @@ const STUDIO_APP_JS = `
     r.onload = () => {
       try {
         const parsed = JSON.parse(r.result);
+        sarifQueue = []; sarifQueueIdx = -1; sarifQueueTools = [];
+        if (isBoresightDraft(parsed)) {
+          const imported = importBoresightDraft(parsed, { profile, redact: true });
+          state = normalizeReport(imported.report);
+          $('#cvssPasteInput').value = '';
+          renderAll();
+          toast('Imported BORESIGHT draft (' + imported.sourceEngine + '): ' + f.name);
+          return;
+        }
         const check = validateReport(parsed);
         if (!check.valid) throw new Error(check.errors[0]);
         state = normalizeReport(parsed);
@@ -1128,16 +1371,24 @@ const STUDIO_APP_JS = `
   // QA inspection hooks
   window.__BRS = {
     calculateCVSS31,
+    calculateCVSS40,
     parseVector31,
     parseVector40,
+    inspectVector40,
     lintReport: (r, p) => lintReport(r || state, p || state.programId),
     renderMarkdown: (p) => renderMarkdown(state, profile, p || state.programId),
     renderLlmPrompt: (p, opts) => renderLlmPrompt(state, profile, p || state.programId, opts),
     renderStandaloneHtml: (t) => renderStandaloneHtml(state, profile, { theme: t || reportTheme, woff2Base64: WOFF2_B64 }),
     importSarifToReports: (raw, opts) => importSarifToReports(raw, { programId: state.programId, profile, ...(opts || {}) }),
+    importBoresightDraft: (raw, opts) => importBoresightDraft(raw, { profile, ...(opts || {}) }),
+    isBoresightDraft,
+    loadSarifQueue: (raw) => loadSarifIntoStudio(raw),
+    selectSarifFinding,
+    getSarifQueue: () => ({ items: sarifQueue, activeIndex: sarifQueueIdx, tools: sarifQueueTools }),
     renderSarif: (opts) => renderSarif(state, profile, { programId: state.programId, ...(opts || {}) }),
     buildEvidenceManifest: (opts) => buildEvidenceManifest(state, profile, opts),
     verifyEvidenceManifest,
+    openManifestVerifyResult,
     getState: () => state,
     getProfile: () => profile
   };
@@ -1238,18 +1489,34 @@ ${DOSSIER_CSS}
     <button type="button" class="btn sm" id="btnExportSarif">.SARIF</button>
     <button type="button" class="btn sm" id="btnImportSarif" title="Import OASIS SARIF 2.1.0 from BORESIGHT, METAMORPH, IRONFORGE, SHEARWALL, Semgrep, or CodeQL">Import SARIF</button>
     <button type="button" class="btn sm" id="btnExportManifest" title="Export deterministic SHA-256 cryptographic evidence manifest">SHA-256</button>
+    <button type="button" class="btn sm" id="btnVerifyManifest" title="Verify a bounty-report-studio.manifest/v1 SHA-256 file offline against the active report">Verify SHA-256</button>
     <button type="button" class="btn sm" id="btnSaveJson">Save JSON</button>
-    <button type="button" class="btn sm" id="btnLoadJson">Load JSON</button>
-    <input type="file" id="jsonFileInput" aria-label="Import finding JSON file" accept=".json,application/json" hidden>
+    <button type="button" class="btn sm" id="btnLoadJson" title="Load Bounty Report Studio finding JSON or BORESIGHT draft JSON">Load JSON</button>
+    <input type="file" id="jsonFileInput" aria-label="Import finding JSON or Boresight draft file" accept=".json,application/json" hidden>
     <input type="file" id="sarifFileInput" aria-label="Import OASIS SARIF 2.1.0 file" accept=".sarif,.json,application/sarif+json,application/json" hidden>
+    <input type="file" id="manifestFileInput" aria-label="Verify SHA-256 evidence manifest JSON file" accept=".json,application/json" hidden>
   </div>
 </header>
+
+<section class="sarif-queue-bar" id="sarifQueueBar" aria-label="Imported SARIF findings switcher">
+  <div class="sarif-queue-meta">
+    <span id="sarifQueueLabel">SARIF FINDINGS</span>
+    <button type="button" class="btn sm" id="btnSarifPrev" aria-label="Previous SARIF finding">Prev</button>
+    <button type="button" class="btn sm" id="btnSarifNext" aria-label="Next SARIF finding">Next</button>
+  </div>
+  <div class="sarif-queue-pills" id="sarifQueuePills" role="list"></div>
+  <div class="dyn-actions">
+    <button type="button" class="btn sm primary" id="btnSarifExportAll">Export All .SARIF</button>
+    <button type="button" class="btn sm" id="btnSarifExportAllJson">Export All .JSON</button>
+    <button type="button" class="btn sm" id="btnSarifClearQueue">Close Queue</button>
+  </div>
+</section>
 
 <div class="workspace">
   <aside class="editor-pane" aria-label="Report editor">
     <nav class="ed-tabs" role="tablist" aria-label="Editor sections">
       <button type="button" class="ed-tab on" id="tabBtnDossier" role="tab" tabindex="0" aria-selected="true" aria-controls="tabDossier" data-panel="tabDossier">Dossier</button>
-      <button type="button" class="ed-tab" id="tabBtnCvss" role="tab" tabindex="-1" aria-selected="false" aria-controls="tabCvss" data-panel="tabCvss">CVSS 3.1</button>
+      <button type="button" class="ed-tab" id="tabBtnCvss" role="tab" tabindex="-1" aria-selected="false" aria-controls="tabCvss" data-panel="tabCvss">CVSS 3.1/4.0</button>
       <button type="button" class="ed-tab" id="tabBtnGate" role="tab" tabindex="-1" aria-selected="false" aria-controls="tabGate" data-panel="tabGate">Gate (12/16)</button>
       <button type="button" class="ed-tab" id="tabBtnBrand" role="tab" tabindex="-1" aria-selected="false" aria-controls="tabBrand" data-panel="tabBrand">Brand</button>
     </nav>
@@ -1369,9 +1636,9 @@ ${DOSSIER_CSS}
         </div>
         <div class="cvss-vec-out" id="cvssVecString">CVSS:3.1/...</div>
         <div class="grp">
-          <div class="grp-h"><span class="grp-title">Quick-Paste Vector Parser</span><span class="grp-hint">FIRST.org v3.1</span></div>
+          <div class="grp-h"><span class="grp-title">Quick-Paste Vector Parser</span><span class="grp-hint">FIRST.org v3.1 / v4.0</span></div>
           <div class="paste-row">
-            <input type="text" id="cvssPasteInput" aria-label="Paste CVSS v3.1 vector string" placeholder="CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N">
+            <input type="text" id="cvssPasteInput" aria-label="Paste CVSS v3.1 or v4.0 vector string" placeholder="CVSS:3.1/... or CVSS:4.0/...">
             <button type="button" class="btn primary sm" id="btnApplyVec">Apply</button>
           </div>
         </div>
@@ -1380,8 +1647,9 @@ ${DOSSIER_CSS}
           <div id="cvssMetricsHost"></div>
         </div>
         <div class="grp">
-          <div class="grp-h"><span class="grp-title">CVSS v4.0 Reference (Optional)</span><span class="grp-hint">Forward-compat</span></div>
+          <div class="grp-h"><span class="grp-title">CVSS v4.0 MacroVector Scorer</span><span class="grp-hint">FIRST.org EQ1-EQ6</span></div>
           <div class="fld"><label for="f_cvss4">CVSS v4.0 Vector String</label><input type="text" id="f_cvss4" placeholder="CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N"></div>
+          <div class="cvss4-status" id="cvss4Status" role="status" aria-live="polite">Optional - paste any FIRST.org CVSS:4.0/... vector for live MacroVector scoring (EQ1-EQ6).</div>
         </div>
       </div>
 
@@ -1519,6 +1787,22 @@ ${DOSSIER_CSS}
       <div style="display:flex;gap:8px">
         <button type="button" class="btn" id="btnRedactUndo" disabled>Undo Box</button>
         <button type="button" class="btn primary" id="btnRedactApply" disabled>Burn Redaction &amp; Save</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="manifestModal" role="dialog" aria-modal="true" aria-label="SHA-256 manifest verification">
+  <div class="modal">
+    <div class="modal-h">
+      <span>SHA-256 EVIDENCE MANIFEST VERIFIER // OFFLINE FIPS 180-4</span>
+      <button type="button" class="btn sm" id="btnManifestClose">Close</button>
+    </div>
+    <div class="manifest-body" id="manifestModalBody"></div>
+    <div class="modal-f">
+      <span>Verifies canonical report JSON, all PoC blocks, and all visual exhibits offline in your browser.</span>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn primary" id="btnManifestLoadAnother">Verify Another Manifest</button>
       </div>
     </div>
   </div>

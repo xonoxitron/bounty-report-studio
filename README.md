@@ -8,7 +8,7 @@
 
 <p><strong>Zero-dependency, offline-first Bug Bounty &amp; Vulnerability Disclosure Workbench for manual researchers and autonomous AI agents.</strong></p>
 
-[![Version](https://img.shields.io/badge/version-1.3.0-c260ff?style=flat-square)](./VERSION)
+[![Version](https://img.shields.io/badge/version-1.4.0-c260ff?style=flat-square)](./VERSION)
 [![CI](https://github.com/xonoxitron/bounty-report-studio/actions/workflows/ci.yml/badge.svg)](https://github.com/xonoxitron/bounty-report-studio/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-44f292?style=flat-square)](./LICENSE)
 [![Runtime Deps: 0](https://img.shields.io/badge/runtime%20deps-0-48d8fc?style=flat-square)](./package.json)
@@ -57,24 +57,24 @@
 
 Finding a critical vulnerability is half the battle; **how you package and prove it determines whether triage awards top bracket in 10 minutes or downgrades it to Medium/Informative.**
 
-- **Zero-Dep ~277 KB Single-File Studio (`dist/bounty-report-studio.html`):** Open via `file://` or loopback `npm run serve` with strict build-time SHA-256 `script-src` and `connect-src 'none'` - undisclosed findings never leave your machine.
-- **Bi-Directional OASIS SARIF 2.1.0 Interop:** Import SARIF 2.1.0 directly from **`🎯 BORESIGHT`**, **`💀 METAMORPH`**, **`🔥 IRONFORGE`**, **`🧱 SHEARWALL`**, Semgrep, CodeQL, Trivy, or Nuclei into validated, redacted, CVSS-scored disclosure drafts - and export clean SARIF 2.1.0 back out across Studio, CLI, MCP, and ESM.
-- **Deterministic SHA-256 Evidence Manifests:** Compute and verify FIPS 180-4 `SHA-256` integrity manifests (`bounty-report-studio.manifest/v1`) covering canonical report JSON, every PoC block, every visual exhibit, and optional PoC attachment files.
+- **Zero-Dep ~344 KB Single-File Studio (`dist/bounty-report-studio.html`):** Open via `file://` or loopback `npm run serve` with strict build-time SHA-256 `script-src` and `connect-src 'none'` - undisclosed findings never leave your machine. Includes a **Multi-Finding SARIF Switcher** pill bar (preserving all imported findings with edit retention) and **1-Click Offline SHA-256 Manifest Verify** modal.
+- **Real 4-Producer OASIS SARIF 2.1.0 & Native Boresight Draft Interop:** Import SARIF 2.1.0 directly from **`🎯 BORESIGHT`**, **`💀 METAMORPH`**, **`🔥 IRONFORGE`**, **`🧱 SHEARWALL`**, Semgrep, CodeQL, Trivy, or Nuclei (preserving `kevPriority`/`cisa-kev`, `rule.help.markdown`, `regulations`, `logicalLocations`, `kind: "review"`, `fullDescription.text` CVEs, `driver.semanticVersion`, exact CVSS v4.0 scores, `h1_precedents`, and `empirical_median_bounty_usd`), natively ingest `boresight export bounty-report-studio` (`xonoxitron.bounty-report-studio.draft.v1`) via `importBoresightDraft()`, and export clean SARIF 2.1.0 back out across Studio, CLI, MCP, and ESM.
+- **Deterministic SHA-256 Evidence Manifests:** Compute and verify FIPS 180-4 `SHA-256` integrity manifests (`bounty-report-studio.manifest/v1`) covering canonical report JSON, every PoC block, every visual exhibit, and optional PoC attachment files - directly in CLI, MCP, ESM, and Web Studio's **Verify SHA-256** modal.
 - **1-Click Copy LLM Prompt:** Export a paste-ready, auto-redacted disclosure prompt + styled template tailored to your active bug bounty program for ChatGPT, Claude, Cursor, Codex, Antigravity, or Gemini.
 - **12 Bug Bounty Program Adapters & 6 Domain Presets:** Program-native Markdown structure, severity scales, payout multipliers, rejection traps, and custom triage gates across all 12 leading platforms and vendor VRPs.
-- **FIRST.org CVSS v3.1 + CVSS v4.0 + Threat Intel Metadata:** Spec-compliant CVSS v3.1 Appendix A integer `Roundup`, strict CVSS v4.0 vector parser/validator, Bugcrowd VRT (`P1`-`P5`), MSRC, and Intigriti mappings, plus first-class `CWE`, `CVE`, `CISA KEV`, and `EPSS` fields.
-- **Hardened Secret/PII Scanner & Burn-In Canvas Redactor:** Linear-time `O(n)` ReDoS-free scrubbing for JWTs, Bearer/Basic/MCP headers, modern LLM/cloud/CI tokens (`OpenAI`, `Anthropic`, `HuggingFace`, `Groq`, `xAI`, `Perplexity`, `GitHub`, `GitLab`, `AWS`, `Stripe`, `Slack`, `npm`, `PyPI`, `Vault`, `Age`), DB connection URIs, cookies, PEM/PGP/OpenSSH/PuTTY private keys, and Luhn-verified payment cards - plus permanent pixel-level `[REDACTED]` screenshot masking.
-- **Dual Manual + Agentic Architecture:** One pure zero-dependency `core/` ESM engine (8 subpaths, 56 exports) drives the Offline Web Studio, Unix CLI (`bounty-studio`, 14 subcommands), Native STDIO MCP Server (`bounty-studio-mcp`, 12 tools, 3 resources, MCP `2025-06-18`), and strict JSON Schemas.
+- **Real FIRST.org CVSS v3.1 & CVSS v4.0 MacroVector Scorer + Threat Intel Metadata:** Spec-compliant CVSS v3.1 Appendix A integer `Roundup` plus the complete official FIRST.org CVSS v4.0 270-MacroVector + `EQ1`-`EQ6` distance-interpolation engine (`core/cvss40.mjs`, `CVSS-B/BT/BE/BTE`, live numeric score + severity badge + inline vector error feedback), Bugcrowd VRT (`P1`-`P5`), MSRC, and Intigriti mappings, plus first-class `CWE`, `CVE`, `CISA KEV`, and `EPSS` fields.
+- **Hardened Secret/PII Scanner & Burn-In Canvas Redactor:** Linear-time `O(n)` ReDoS-free scrubbing for JWTs, Bearer/Basic/MCP headers, modern LLM/cloud/CI tokens (`OpenAI`, `Anthropic`, `HuggingFace`, `Groq`, `xAI`, `Perplexity`, `GitHub`, `GitLab`, `AWS`, `Stripe`, `Slack`, `npm`, `PyPI`, `Vault`, `Age`), DB connection URIs, cookies, PEM/PGP/OpenSSH/PuTTY private keys, and Luhn-verified payment cards - plus CLI `--strict-redact` / unredacted-secret stderr warnings and permanent pixel-level `[REDACTED]` screenshot masking.
+- **Dual Manual + Agentic Architecture:** One pure zero-dependency `core/` ESM engine (9 subpaths, 67 exports) drives the Offline Web Studio, Unix CLI (`bounty-studio`, 15 subcommands), Native STDIO MCP Server (`bounty-studio-mcp`, 14 tools with `annotations` & `outputSchema`, 3 resources, MCP `2025-11-25` / `2025-06-18`), and strict JSON Schemas.
 
 ### Architecture
 
 ```mermaid
 flowchart LR
-  IN["Upstream SARIF 2.1.0<br/>BORESIGHT · METAMORPH · IRONFORGE<br/>SHEARWALL · Semgrep · CodeQL"]
-  CORE["core/ (Zero-Dep ESM · 8 Subpaths · 56 Exports)<br/>cvss31/40 · programs(12) · presets(6)<br/>linter · validate · manifest(SHA-256) · renderers · sarif"]
+  IN["Upstream SARIF 2.1.0 & Drafts<br/>BORESIGHT · METAMORPH · IRONFORGE<br/>SHEARWALL · Semgrep · CodeQL"]
+  CORE["core/ (Zero-Dep ESM · 9 Subpaths · 67 Exports)<br/>cvss31 · cvss40(EQ1-EQ6) · programs(12) · presets(6)<br/>linter · validate · manifest(SHA-256) · renderers · sarif"]
   WEB["Offline Web Studio<br/>dist/bounty-report-studio.html"]
-  CLI["Unix CLI (14 Subcommands)<br/>cli/bounty-studio.mjs"]
-  MCP["Native STDIO MCP Server<br/>mcp/server.mjs (12 Tools · 3 Resources)"]
+  CLI["Unix CLI (15 Subcommands)<br/>cli/bounty-studio.mjs"]
+  MCP["Native STDIO MCP 2025-11-25<br/>mcp/server.mjs (14 Tools · 3 Resources)"]
   OUT["Outputs<br/>12-Program MD · OASIS SARIF 2.1.0 · SHA-256 Manifest<br/>LLM Prompt · Zero-JS HTML · Dark/Light A4 PDF"]
 
   IN --> CORE
@@ -90,22 +90,25 @@ flowchart LR
 
 ## OASIS SARIF 2.1.0 & SHA-256 Evidence Manifests
 
-Convert raw static/dynamic analysis or autonomous zero-day findings straight into disclosure-ready, redacted drafts, then seal your submission bundle with a deterministic cryptographic digest:
+Convert raw static/dynamic analysis, Boresight empirical drafts, or autonomous zero-day findings straight into disclosure-ready, redacted drafts, then seal and verify your submission bundle with a deterministic cryptographic digest:
 
 ```bash
 # 1. Import SARIF 2.1.0 from BORESIGHT, METAMORPH, IRONFORGE, SHEARWALL, Semgrep, or CodeQL
 node cli/bounty-studio.mjs import-sarif findings.sarif --program hackerone -o draft.json
 node cli/bounty-studio.mjs import-sarif findings.sarif --all -o all-drafts.json
 
-# 2. Export validated, auto-redacted finding JSON back to OASIS SARIF 2.1.0
+# 2. Import native BORESIGHT draft JSON (xonoxitron.bounty-report-studio.draft.v1)
+node cli/bounty-studio.mjs import-boresight boresight-draft.json --program hackerone -o draft.json
+
+# 3. Export validated, auto-redacted finding JSON back to OASIS SARIF 2.1.0
 node cli/bounty-studio.mjs render draft.json --format sarif --program hackerone -o disclosure.sarif
 
-# 3. Generate & deterministically verify a SHA-256 evidence manifest (including PoC attachments)
+# 4. Generate & deterministically verify a SHA-256 evidence manifest (including PoC attachments)
 node cli/bounty-studio.mjs manifest draft.json --attach poc.py --root . -o evidence.manifest.json
 node cli/bounty-studio.mjs manifest draft.json --verify evidence.manifest.json --attach poc.py --root .
 ```
 
-Also built directly into the **Offline Web Studio** (`Import SARIF`, `.SARIF`, `SHA-256` buttons), **Native MCP Server** (`import_sarif`, `render_sarif`, `create_evidence_manifest`, `verify_evidence_manifest`), and **ESM API** (`bounty-report-studio/core/sarif`, `bounty-report-studio/core/manifest`).
+Also built directly into the **Offline Web Studio** (`Import SARIF` with multi-finding switcher bar, `.SARIF`, `SHA-256`, `Verify SHA-256`, and `Load JSON` auto-detecting Boresight drafts), **Native MCP Server** (`import_sarif`, `import_boresight_draft`, `render_sarif`, `create_evidence_manifest`, `verify_evidence_manifest`), and **ESM API** (`bounty-report-studio/core/sarif`, `bounty-report-studio/core/manifest`).
 
 ---
 
@@ -157,27 +160,30 @@ node cli/bounty-studio.mjs programs
 node cli/bounty-studio.mjs init --preset ai_agentic --program google_ai_vrp -o finding.json
 node cli/bounty-studio.mjs profile-init -o profiles/me.local.json
 
-# Calculate FIRST.org CVSS v3.1 score & mappings, or parse/validate CVSS v4.0 vectors
+# Calculate official FIRST.org CVSS v3.1 OR CVSS v4.0 MacroVector numeric score & mappings
 node cli/bounty-studio.mjs cvss "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N"
-node cli/bounty-studio.mjs cvss "CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N"
+node cli/bounty-studio.mjs cvss "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
+
+# Import native BORESIGHT draft JSON (or pipe directly into lint/render)
+node cli/bounty-studio.mjs import-boresight boresight-draft.json --program hackerone -o draft.json
 
 # Scrub secrets & run schema + program-specific strict triage gate
 node cli/bounty-studio.mjs redact finding.json --json-report -o finding.clean.json
 node cli/bounty-studio.mjs lint finding.clean.json --program google_ai_vrp --strict
 
 # Render Markdown (supports STDIN piping), SARIF 2.1.0, LLM prompt, zero-JS HTML, or A4 PDF
-cat finding.clean.json | node cli/bounty-studio.mjs render --program hackerone --format md -o submission.md
+cat finding.clean.json | node cli/bounty-studio.mjs render --program hackerone --format md --redact --strict-redact -o submission.md
 node cli/bounty-studio.mjs render finding.clean.json --format sarif -o submission.sarif
 node cli/bounty-studio.mjs render finding.clean.json --format prompt --program google_ai_vrp -o prompt.md
 node cli/bounty-studio.mjs render finding.clean.json --format html --theme dark --profile profiles/me.local.json -o dossier.html
 node cli/bounty-studio.mjs render finding.clean.json --format pdf --theme light --profile profiles/me.local.json -o dossier.pdf
 ```
 
-> **PDF Export Note:** CLI `--format pdf` invokes a local Chrome/Chromium binary (override via `CHROME_PATH`), whereas the Offline Browser Studio uses native Print-to-PDF (`Export PDF`). See [`docs/CLI_REFERENCE.md`](./docs/CLI_REFERENCE.md) for all 14 subcommands, flags, exit codes, and CI gates.
+> **PDF Export Note:** CLI `--format pdf` invokes a local Chrome/Chromium binary (override via `CHROME_PATH`), whereas the Offline Browser Studio uses native Print-to-PDF (`Export PDF`). See [`docs/CLI_REFERENCE.md`](./docs/CLI_REFERENCE.md) for all 15 subcommands, flags, exit codes, and CI gates.
 
-### 3. Native MCP Server (12 Tools, 3 Resources)
+### 3. Native MCP Server (14 Tools, 3 Resources, MCP `2025-11-25`)
 
-Connect **Claude Code, Cursor, Antigravity, Codex, or Windsurf** directly over STDIO with zero external packages (negotiates MCP `2025-06-18`, `2025-03-26`, and `2024-11-05`):
+Connect **Claude Code, Cursor, Antigravity, Codex, or Windsurf** directly over STDIO with zero external packages (negotiates MCP `2025-11-25`, `2025-06-18`, `2025-03-26`, and `2024-11-05`, exposing tool `annotations`, `outputSchema`, and `structuredContent`):
 
 ```json
 {
@@ -190,24 +196,25 @@ Connect **Claude Code, Cursor, Antigravity, Codex, or Windsurf** directly over S
 }
 ```
 
-- **12 MCP Tools:** `list_programs`, `get_report_template`, `calculate_cvss31`, `redact_secrets`, `lint_report`, `render_markdown`, `render_html_dossier`, `render_llm_prompt`, `import_sarif`, `render_sarif`, `create_evidence_manifest`, `verify_evidence_manifest`
+- **14 MCP Tools:** `list_programs`, `get_report_template`, `calculate_cvss31`, `calculate_cvss40`, `redact_secrets`, `lint_report`, `render_markdown`, `render_html_dossier`, `render_llm_prompt`, `import_sarif`, `import_boresight_draft`, `render_sarif`, `create_evidence_manifest`, `verify_evidence_manifest`
 - **3 MCP Resources:** `bounty://schema/report`, `bounty://schema/profile`, `bounty://playbook`
 - **AI Agent Index & Skill:** [`llms.txt`](./llms.txt) · [`agent-skills/SKILL.md`](./agent-skills/SKILL.md) · [`docs/AGENTIC_WORKFLOWS.md`](./docs/AGENTIC_WORKFLOWS.md)
 
 ### 4. Programmatic Node.js API (ESM)
 
-Import any of the 8 zero-dependency ES modules directly (works both inside a cloned repo via Node ESM self-reference and as an installed package):
+Import any of the 9 zero-dependency ES modules directly (works both inside a cloned repo via Node ESM self-reference and as an installed package):
 
 ```js
-import { calculateCVSS31, parseVector40 } from 'bounty-report-studio/core/cvss31';
+import { calculateCVSS31 } from 'bounty-report-studio/core/cvss31';
+import { calculateCVSS40 } from 'bounty-report-studio/core/cvss40';
 import { createReportFromPreset } from 'bounty-report-studio/core/presets';
 import { lintReport, redactReport } from 'bounty-report-studio/core/linter';
 import { buildEvidenceManifest, verifyEvidenceManifest } from 'bounty-report-studio/core/manifest';
 import { renderLlmPrompt, renderMarkdown } from 'bounty-report-studio/core/renderers';
-import { importSarifToReports, renderSarif } from 'bounty-report-studio/core/sarif';
+import { importBoresightDraft, importSarifToReports, renderSarif } from 'bounty-report-studio/core/sarif';
 
 const { score, tier } = calculateCVSS31('CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N'); // 7.7 HIGH
-const v4 = parseVector40('CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N');
+const v4 = calculateCVSS40('CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N'); // 7.7 HIGH (MV 110200)
 const { report } = redactReport(createReportFromPreset('web_api', 'hackerone'));
 const manifest = buildEvidenceManifest(report);
 const verified = verifyEvidenceManifest(manifest, report); // { valid: true, ... }
@@ -217,7 +224,7 @@ const md = lintReport(report).strictPassed ? renderMarkdown(report) : '';
 const prompt = renderLlmPrompt(report);
 ```
 
-See [`docs/API_REFERENCE.md`](./docs/API_REFERENCE.md) for all 8 exported subpaths and 56 exports (`core/cvss31`, `core/programs`, `core/presets`, `core/linter`, `core/validate`, `core/manifest`, `core/renderers`, `core/sarif`).
+See [`docs/API_REFERENCE.md`](./docs/API_REFERENCE.md) for all 9 exported subpaths and 67 exports (`core/cvss31`, `core/cvss40`, `core/programs`, `core/presets`, `core/linter`, `core/validate`, `core/manifest`, `core/renderers`, `core/sarif`).
 
 ---
 
@@ -264,9 +271,9 @@ Pair them with the distilled triage & payout field guide in [`docs/PLAYBOOK.md`]
 | [`llms.txt`](./llms.txt) | Machine-readable AI-agent index (API exports, CLI/MCP contracts, OASIS SARIF 2.1.0 interop) |
 | [`docs/HOW_TO_GUIDES.md`](./docs/HOW_TO_GUIDES.md) | 5 step-by-step end-to-end workflows (Web Studio, Copy Prompt, Branding, MCP pipeline, CI/CD gate) |
 | [`docs/WEB_STUDIO_GUIDE.md`](./docs/WEB_STUDIO_GUIDE.md) | Offline Browser Studio workbench, SARIF import/export, SHA-256 manifests, `Copy Prompt`, burn-in redaction & branding |
-| [`docs/CLI_REFERENCE.md`](./docs/CLI_REFERENCE.md) | All 14 `bounty-studio` subcommands, flags, `import-sarif`, `manifest`, `--format sarif|prompt`, exit codes, piping & `serve` |
-| [`docs/API_REFERENCE.md`](./docs/API_REFERENCE.md) | All 8 zero-dependency Node.js ESM subpaths (56 exports), signatures, return shapes & runnable snippets |
-| [`docs/AGENTIC_WORKFLOWS.md`](./docs/AGENTIC_WORKFLOWS.md) | Native STDIO MCP server (12 tools, 3 resources), host configs, JSON-RPC contract & schema pipelines |
+| [`docs/CLI_REFERENCE.md`](./docs/CLI_REFERENCE.md) | All 15 `bounty-studio` subcommands, flags, `import-sarif`, `import-boresight`, `manifest`, `--strict-redact`, exit codes, piping & `serve` |
+| [`docs/API_REFERENCE.md`](./docs/API_REFERENCE.md) | All 9 zero-dependency Node.js ESM subpaths (67 exports), `core/cvss40`, `importBoresightDraft`, signatures & runnable snippets |
+| [`docs/AGENTIC_WORKFLOWS.md`](./docs/AGENTIC_WORKFLOWS.md) | Native STDIO MCP `2025-11-25` server (14 tools with annotations & outputSchema, 3 resources), host configs & schema pipelines |
 | [`docs/PROGRAMS_MATRIX.md`](./docs/PROGRAMS_MATRIX.md) | All 12 program adapters: severity scales, payout multipliers, rejection traps & `extraLint` triggers |
 | [`docs/SECURITY_REDACTION.md`](./docs/SECURITY_REDACTION.md) | Offline SHA-256 CSP architecture, XSS/ReDoS hardening, complete secret/PII rulebook & human-review boundaries |
 | [`docs/PLAYBOOK.md`](./docs/PLAYBOOK.md) | 15-second triage rule, impact-first title formula, payout multipliers & post-submission diplomacy |

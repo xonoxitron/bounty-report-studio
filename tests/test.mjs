@@ -8,12 +8,13 @@ import { execFileSync, spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 import { calculateCVSS31, parseVector31, parseVector40, validateCvss40 } from '../core/cvss31.mjs';
+import { CVSS40_MACROVECTOR_LOOKUP, calculateCVSS40, computeMacroVector40, cvss40SeverityTier, inspectVector40 } from '../core/cvss40.mjs';
 import { PROGRAM_LIST, PROGRAMS, getProgram } from '../core/programs.mjs';
 import { BUILTIN_AVATARS, DEFAULT_PROFILE, PALETTES, PRESETS, VECTORS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { GATE_ITEMS, lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
 import { MANIFEST_SCHEMA_VERSION, buildEvidenceManifest, canonicalJson, sha256Hex, verifyEvidenceManifest } from '../core/manifest.mjs';
 import { escMdCell, escMdCode, fenceFor, formatCodeHtml, renderLlmPrompt, renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
-import { SARIF_VERSION, importSarifToReports, parseSarif, renderSarif, renderSarifJson } from '../core/sarif.mjs';
+import { BORESIGHT_DRAFT_SCHEMA, SARIF_VERSION, importBoresightDraft, importSarifToReports, isBoresightDraft, parseSarif, renderSarif, renderSarifJson } from '../core/sarif.mjs';
 import { isSafeImageDataUrl, normalizeProfile, normalizeReport, sanitizeCodeLang, validateProfile, validateReport } from '../core/validate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -53,8 +54,16 @@ test('Version, Schema, llms.txt, SARIF 2.1.0 interop & CI SHA-pin parity across 
   }
   assert.ok(ciYml.includes('persist-credentials: false'), 'ci.yml checkout must set persist-credentials: false');
 
-  // Zero U+2014 em-dashes across source, docs, templates, and schemas
-  for (const rel of ['README.md', 'CHANGELOG.md', 'llms.txt', 'agent-skills/SKILL.md', 'core/renderers.mjs']) {
+  // Zero U+2014 em-dashes across ALL source, docs, templates, schemas, CLI, MCP, and Studio files
+  const emDashFiles = [
+    'README.md', 'CHANGELOG.md', 'llms.txt', 'SECURITY.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md',
+    'agent-skills/SKILL.md', 'cli/bounty-studio.mjs', 'mcp/server.mjs', 'studio/build.mjs',
+    'schema/report.schema.json', 'schema/profile.schema.json',
+    ...fs.readdirSync(path.join(ROOT, 'core')).filter(f => f.endsWith('.mjs')).map(f => path.join('core', f)),
+    ...fs.readdirSync(path.join(ROOT, 'docs')).filter(f => f.endsWith('.md')).map(f => path.join('docs', f)),
+    ...fs.readdirSync(path.join(ROOT, 'templates')).filter(f => f.endsWith('.md')).map(f => path.join('templates', f))
+  ];
+  for (const rel of emDashFiles) {
     const raw = fs.readFileSync(path.join(ROOT, rel), 'utf8');
     assert.equal(raw.includes('\u2014'), false, `Prohibited U+2014 em-dash found in ${rel}`);
   }
@@ -580,7 +589,9 @@ test('MCP STDIO server: JSON-RPC batch, error codes, multi-header Content-Length
   assert.equal(lines.length, 17);
   assert.equal(lines[0].result.protocolVersion, '2025-03-26');
   assert.equal(lines[0].result.serverInfo.version, VERSION);
-  assert.equal(lines[1].result.tools.length, 12);
+  assert.equal(lines[1].result.tools.length, 14);
+  assert.ok(lines[1].result.tools.some(t => t.name === 'calculate_cvss40'), 'tools/list must expose calculate_cvss40');
+  assert.ok(lines[1].result.tools.some(t => t.name === 'import_boresight_draft'), 'tools/list must expose import_boresight_draft');
   assert.ok(lines[1].result.tools.some(t => t.name === 'render_llm_prompt'), 'tools/list must expose render_llm_prompt');
   assert.ok(lines[1].result.tools.some(t => t.name === 'import_sarif'), 'tools/list must expose import_sarif');
   assert.ok(lines[1].result.tools.some(t => t.name === 'render_sarif'), 'tools/list must expose render_sarif');
@@ -669,6 +680,10 @@ test('Built dist/bounty-report-studio.html enforces strict SHA-256 script-src CS
   assert.ok(html.includes('id="btnImportSarif"'), 'Built Web Studio must include Import SARIF button');
   assert.ok(html.includes('id="btnExportSarif"'), 'Built Web Studio must include Export SARIF button');
   assert.ok(html.includes('id="btnExportManifest"'), 'Built Web Studio must include SHA-256 Manifest button');
+  assert.ok(html.includes('id="btnVerifyManifest"'), 'Built Web Studio must include Verify SHA-256 button');
+  assert.ok(html.includes('id="manifestModal"'), 'Built Web Studio must include SHA-256 Manifest Verifier modal');
+  assert.ok(html.includes('id="sarifQueueBar"'), 'Built Web Studio must include Multi-Finding SARIF Switcher bar');
+  assert.ok(html.includes('id="cvss4Status"'), 'Built Web Studio must include live CVSS v4.0 MacroVector status indicator');
   assert.ok(html.includes('id="f_cve"') && html.includes('id="f_epss"') && html.includes('id="f_kev"'), 'Built Web Studio must include CVE/EPSS/KEV fields');
   assert.ok(html.includes('aria-selected="true"'));
   assert.ok(html.includes(`v${VERSION}`));
@@ -1195,4 +1210,635 @@ test('MCP v1.3.0: 2025-06-18 negotiation, SARIF & manifest tools, NUL-byte, nest
   assert.equal(out[6].error.code, -32602, 'NUL byte in MCP params must be rejected with -32602');
   assert.equal(out[7].error.code, -32602, 'Deep JSON nesting (>32) must be rejected with -32602');
   assert.equal(out[8].error.code, -32602, 'Path traversal in resource URI must be rejected with -32602');
+});
+
+test('Official FIRST.org CVSS v4.0 MacroVector Scorer: 48 reference vectors (Base/Threat/Env/Safety), rounding & live rendering', () => {
+  assert.equal(Object.keys(CVSS40_MACROVECTOR_LOOKUP).length, 270, 'Official FIRST.org table must have all 270 MacroVectors');
+
+  // 48 official FIRST.org / Red Hat CVSS v4.0 reference vectors spanning 0.0..10.0, AT:P, UI:P/A, SC/SI/SA, E, CR/IR/AR, M*, Safety
+  const vectors = [
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H', '10.0', 'CRITICAL', 'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', '9.3',  'CRITICAL', 'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:N/SA:H', '9.5',  'CRITICAL', 'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', '9.2',  'CRITICAL', 'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:H/VA:L/SC:N/SI:H/SA:L', '9.2',  'CRITICAL', 'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:L/VA:L/SC:H/SI:L/SA:L', '9.1',  'CRITICAL', 'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:L/SI:L/SA:H', '9.0',  'CRITICAL', 'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:N', '8.8',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N', '8.3',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:H/VI:H/VA:N/SC:H/SI:N/SA:L', '8.7',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:L/SC:N/SI:N/SA:H', '8.7',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:H/VI:N/VA:H/SC:H/SI:H/SA:N', '8.4',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:L/VA:L/SC:N/SI:L/SA:L', '8.3',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:N/VA:N/SC:L/SI:L/SA:L', '8.2',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:A/VC:L/VI:H/VA:N/SC:N/SI:H/SA:N', '8.1',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:L/SC:H/SI:N/SA:L', '7.8',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N', '7.7',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:H/SC:L/SI:L/SA:H', '7.2',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:A/VC:H/VI:N/VA:H/SC:N/SI:H/SA:H', '7.1',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:N/VI:L/VA:L/SC:H/SI:L/SA:L', '7.0',  'HIGH',     'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:N/SC:N/SI:L/SA:N', '6.9',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:A/VC:N/VI:H/VA:H/SC:N/SI:N/SA:L', '6.9',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:P/VC:L/VI:H/VA:L/SC:L/SI:L/SA:L', '6.9',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:A/VC:N/VI:L/VA:L/SC:L/SI:L/SA:H', '6.2',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:L/VI:H/VA:L/SC:L/SI:L/SA:L', '6.1',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:N/VA:N/SC:N/SI:N/SA:L', '6.0',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:A/VC:H/VI:L/VA:N/SC:L/SI:N/SA:L', '5.9',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:L/VI:L/VA:L/SC:L/SI:H/SA:L', '5.3',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:N/VC:L/VI:L/VA:L/SC:L/SI:L/SA:N', '5.1',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:L/VI:L/VA:N/SC:H/SI:N/SA:N', '4.9',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:H/UI:P/VC:L/VI:L/VA:N/SC:L/SI:N/SA:N', '4.8',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:A/VC:L/VI:L/VA:N/SC:N/SI:N/SA:H', '4.6',  'MEDIUM',   'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:A/VC:N/VI:N/VA:N/SC:L/SI:N/SA:N', '2.1',  'LOW',      'CVSS-B'],
+    ['CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N', '1.0',  'LOW',      'CVSS-B'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N', '0.0',  'NONE',     'CVSS-B'],
+    // Threat (CVSS-BT)
+    ['CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/E:A', '7.3', 'HIGH',   'CVSS-BT'],
+    ['CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/E:P', '5.9', 'MEDIUM', 'CVSS-BT'],
+    ['CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/E:U', '4.1', 'MEDIUM', 'CVSS-BT'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:N/VI:N/VA:N/SC:N/SI:N/SA:N/E:A', '0.0', 'NONE',   'CVSS-BT'],
+    // Security Requirements Environmental (CVSS-BE)
+    ['CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/CR:H/IR:H/AR:H', '7.3', 'HIGH', 'CVSS-BE'],
+    ['CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/CR:H/IR:M/AR:H', '7.2', 'HIGH', 'CVSS-BE'],
+    ['CVSS:4.0/AV:P/AC:H/AT:P/PR:H/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/CR:H/IR:M/AR:L', '7.1', 'HIGH', 'CVSS-BE'],
+    // Modified Environmental + Safety (MSI:S / MSA:S -> EQ4=0) & CVSS-BTE
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/MSI:S/MSA:S', '10.0', 'CRITICAL', 'CVSS-BE'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:L/VI:L/VA:L/SC:L/SI:L/SA:L/MSI:S',       '9.0',  'CRITICAL', 'CVSS-BE'],
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H/MVC:N/MVI:N/MVA:N/MSC:N/MSI:N/MSA:N', '0.0', 'NONE', 'CVSS-BE'],
+    ['CVSS:4.0/AV:L/AC:H/AT:P/PR:H/UI:A/VC:L/VI:N/VA:N/SC:N/SI:N/SA:N/E:U/MAV:N/MAC:L/MAT:N/MPR:N/MUI:N/MVC:H/MVI:H/MVA:H', '8.1', 'HIGH', 'CVSS-BTE'],
+    // Supplemental metrics do not alter base score
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N/S:P/AU:Y/R:I/V:C/RE:H/U:Red', '9.3', 'CRITICAL', 'CVSS-B'],
+    // Preset web_api vector
+    ['CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N', '8.3', 'HIGH', 'CVSS-B']
+  ];
+
+  for (const [vec, expScore, expTier, expNom] of vectors) {
+    const res = calculateCVSS40(vec);
+    assert.equal(res.valid, true, vec);
+    assert.equal(res.score, expScore, `Score mismatch for ${vec} (MV=${res.macroVector})`);
+    assert.equal(res.tier, expTier, `Tier mismatch for ${vec}`);
+    assert.equal(res.nomenclature, expNom, `Nomenclature mismatch for ${vec}`);
+    assert.match(res.macroVector, /^[0-2][01][0-2][0-2][0-2][01]$/);
+  }
+
+  // Object metrics input (case-insensitive) & helper APIs
+  const objRes = calculateCVSS40({ av: 'n', ac: 'l', at: 'p', pr: 'l', ui: 'n', vc: 'h', vi: 'h', va: 'h', sc: 'n', si: 'n', sa: 'n' });
+  assert.equal(objRes.score, '7.7');
+  assert.equal(objRes.macroVector, '110200');
+  assert.equal(computeMacroVector40(objRes.metrics).macroVector, '110200');
+  assert.equal(cvss40SeverityTier(7.7).tier, 'HIGH');
+
+  // inspectVector40 diagnostics & invalid input rejection
+  const badMiss = inspectVector40('CVSS:4.0/AV:N/AC:L/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N');
+  assert.equal(badMiss.valid, false);
+  assert.ok(badMiss.error.includes('AT'), 'Must diagnose missing AT metric');
+  assert.throws(() => calculateCVSS40('CVSS:4.0/AV:Z/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N'), /Invalid value/);
+  assert.throws(() => calculateCVSS40(null));
+
+  // Renderers & Linter integration: valid v4.0 displays computed numeric score; invalid v4.0 triggers CVSS4_INVALID warning
+  const rep = createReportFromPreset('web_api', 'hackerone', DEFAULT_PROFILE);
+  rep.cvss4 = 'CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N';
+  const md = renderMarkdown(rep, DEFAULT_PROFILE, 'hackerone');
+  assert.ok(md.includes('**CVSS v4.0 (CVSS-B)**') && md.includes('**7.7 (HIGH)**'), 'Markdown must display computed CVSS v4.0 score & tier');
+  const html = renderStandaloneHtml(rep, DEFAULT_PROFILE, { theme: 'dark' });
+  assert.ok(html.includes('CVSS 4.0 7.7 HIGH'), 'HTML dossier must display computed CVSS v4.0 score badge');
+  const prompt = renderLlmPrompt(rep, DEFAULT_PROFILE, 'hackerone');
+  assert.ok(prompt.includes('CVSS v4.0: **7.7 (HIGH)**'), 'LLM prompt must include computed CVSS v4.0 score');
+
+  const badRep = { ...rep, cvss4: 'CVSS:4.0/AV:N/BAD' };
+  const badLint = lintReport(badRep, 'hackerone');
+  assert.ok(badLint.findings.some(f => f.code === 'CVSS4_INVALID'), 'Linter must flag invalid CVSS v4.0 vector');
+});
+
+test('Real 4-Producer OASIS SARIF 2.1.0 Interop: SHEARWALL, IRONFORGE, METAMORPH & BORESIGHT edge cases', () => {
+  const realFourToolSarif = {
+    $schema: 'https://json.schemastore.org/sarif-2.1.0.json',
+    version: '2.1.0',
+    runs: [
+      // 1. SHEARWALL: kevPriority, "cisa-kev", rule.help.markdown, regulations, shearwallControlFingerprint/v1, logicalLocations, LOW w/ level:warning, kind:review
+      {
+        tool: {
+          driver: {
+            name: 'SHEARWALL',
+            version: '0.1.0',
+            semanticVersion: '0.1.0',
+            rules: [
+              {
+                id: 'SW-SSH-001',
+                name: 'Disable Root SSH Login',
+                shortDescription: { text: 'Root SSH login enabled on production node' },
+                fullDescription: { text: 'Direct root SSH authentication increases credential stuffing blast radius.' },
+                help: {
+                  text: 'Set PermitRootLogin no in /etc/ssh/sshd_config',
+                  markdown: '**Expected State**: PermitRootLogin no\n\n**Remediation (sshd_config)**:\n```\nPermitRootLogin no\n```'
+                },
+                defaultConfiguration: { level: 'error' },
+                properties: {
+                  tags: ['security', 'cisa-kev', 'mitre-attack:T1078'],
+                  'security-severity': '9.5',
+                  regulations: ['cis:5.2.10', 'nist-800-53:AC-6'],
+                  kevPriority: true
+                }
+              },
+              {
+                id: 'SW-LOG-002',
+                name: 'Audit Log Rotation Retention',
+                shortDescription: { text: 'Audit log retention below 90 days' },
+                defaultConfiguration: { level: 'warning' },
+                properties: { tags: ['security'], 'security-severity': '3.0', kevPriority: false }
+              },
+              {
+                id: 'SW-MAN-003',
+                name: 'Verify Hardware HSM Quorum',
+                shortDescription: { text: 'Verify offline HSM quorum attestation' },
+                defaultConfiguration: { level: 'error' },
+                properties: { tags: ['security'], 'security-severity': '9.5', kevPriority: false }
+              }
+            ]
+          }
+        },
+        results: [
+          {
+            ruleId: 'SW-SSH-001',
+            ruleIndex: 0,
+            level: 'error',
+            kind: 'fail',
+            message: { text: '[SW-SSH-001] Observed: PermitRootLogin yes | Expected: PermitRootLogin no' },
+            locations: [{
+              logicalLocations: [{ name: 'ssh', fullyQualifiedName: 'shearwall/prod/ssh', kind: 'module' }]
+            }],
+            partialFingerprints: { 'shearwallControlFingerprint/v1': 'sw-ctrl-fp-001' },
+            properties: { severity: 'critical', regulations: ['eu-cra:Annex-I'] }
+          },
+          {
+            ruleId: 'SW-LOG-002',
+            ruleIndex: 1,
+            level: 'warning',
+            kind: 'fail',
+            message: { text: '[SW-LOG-002] Log retention set to 30 days' },
+            locations: [{ physicalLocation: { artifactLocation: { uri: '/etc/logrotate.conf' } } }],
+            properties: { severity: 'low' }
+          },
+          {
+            ruleId: 'SW-MAN-003',
+            ruleIndex: 2,
+            level: 'note',
+            kind: 'review',
+            message: { text: '[SW-MAN-003] Manual verification required for HSM quorum' },
+            locations: [{ logicalLocations: [{ fullyQualifiedName: 'shearwall/prod/hsm' }] }],
+            properties: { severity: 'critical' }
+          }
+        ]
+      },
+      // 2. IRONFORGE: semanticVersion only (no driver.version) + CVE-2021-42574 inside rule.fullDescription.text
+      {
+        tool: {
+          driver: {
+            name: 'IRONFORGE',
+            semanticVersion: '0.4.0',
+            rules: [{
+              id: 'TR39_BIDI_OVERRIDE',
+              shortDescription: { text: 'Trojan Source Bidirectional (Bidi) override control character detected' },
+              fullDescription: { text: 'Bidirectional override or isolate control characters reorder rendered code/text to conceal malicious instructions from human reviewers (CVE-2021-42574).' },
+              defaultConfiguration: { level: 'error' },
+              properties: { tags: ['security', 'ironforge-gate1', 'tr39', 'trojan-source'], 'security-severity': '9.5' }
+            }]
+          }
+        },
+        results: [{
+          ruleId: 'TR39_BIDI_OVERRIDE',
+          level: 'error',
+          message: { text: 'Bidi override U+202E found in .cursor/rules/agent.mdc' },
+          locations: [{ physicalLocation: { artifactLocation: { uri: '.cursor/rules/agent.mdc' }, region: { startLine: 12 } } }],
+          partialFingerprints: { primaryLocationLineHash: 'if-blake3-fp-001' }
+        }]
+      },
+      // 3. METAMORPH: AT:P CVSS v4.0 vector (real score = 8.7 HIGH; naive v3.1 fallback without AT:P would inflate to 9.6 CRITICAL!)
+      {
+        tool: {
+          driver: {
+            name: 'METAMORPH',
+            version: '3.3.0',
+            rules: [{
+              id: 'METAMORPH-CHAIN-01',
+              shortDescription: { text: 'Race-conditioned OAuth token confusion across gateway boundary' },
+              properties: { tags: ['security', 'CWE-362'] }
+            }]
+          }
+        },
+        results: [{
+          ruleId: 'METAMORPH-CHAIN-01',
+          level: 'error',
+          message: { text: 'Precondition-gated race (AT:P) allows cross-tenant session token substitution.' },
+          locations: [{ physicalLocation: { artifactLocation: { uri: 'src/oauth/callback.ts' }, region: { startLine: 88 } } }],
+          partialFingerprints: { 'metamorph/v1': 'mm-fp-001' },
+          properties: {
+            cvssV4_0: { vectorString: 'CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:H/VI:H/VA:N/SC:H/SI:N/SA:L', baseScore: 8.7 }
+          }
+        }]
+      },
+      // 4. BORESIGHT: h1_precedents, empirical_median_bounty_usd, max_epss_percent, kev_active
+      {
+        tool: {
+          driver: {
+            name: 'BORESIGHT',
+            version: '0.7.0',
+            rules: [{ id: 'bs.ssrf.imds', shortDescription: { text: 'SSRF reaching cloud IMDS endpoint' }, properties: { tags: ['security', 'CWE-918'] } }]
+          }
+        },
+        results: [{
+          ruleId: 'bs.ssrf.imds',
+          level: 'error',
+          message: { text: '[P1] SSRF in webhook preview fetches IMDS credentials' },
+          locations: [{ physicalLocation: { artifactLocation: { uri: 'https://api.example.com/webhooks/preview' } } }],
+          partialFingerprints: { 'boresight/v1': 'bs-fp-imds' },
+          properties: {
+            boresight_priority: 'P1',
+            kev_active: true,
+            max_epss_percent: 91.2,
+            max_cvss: 8.6,
+            h1_precedents: [112233, 445566],
+            empirical_median_bounty_usd: 7500
+          }
+        }]
+      }
+    ]
+  };
+
+  const imported = importSarifToReports(realFourToolSarif, { programId: 'hackerone' });
+  assert.equal(imported.summary.importedCount, 6);
+  assert.equal(imported.summary.kevCount, 2, 'SHEARWALL kevPriority/cisa-kev + BORESIGHT kev_active must yield kevCount=2');
+  assert.equal(imported.summary.reviewCount, 1, 'SHEARWALL kind:review must be tracked');
+
+  const [swCrit, swLow, swRev, ifBidi, mmAtp, bsSsrf] = imported.reports;
+
+  // SHEARWALL assertions
+  assert.equal(swCrit.kev, true, 'SHEARWALL kevPriority + cisa-kev must set kev=true');
+  assert.equal(swCrit.asset, 'shearwall/prod/ssh', 'Must fallback to logicalLocations.fullyQualifiedName');
+  assert.equal(swCrit.sarifSource.fingerprint, 'sw-ctrl-fp-001', 'Must preserve shearwallControlFingerprint/v1');
+  assert.ok(swCrit.remediationImmediate.includes('PermitRootLogin no'), 'Must preserve rule.help.markdown');
+  assert.ok(swCrit.businessImpact.includes('cis:5.2.10') && swCrit.businessImpact.includes('eu-cra:Annex-I'), 'Must preserve regulations');
+
+  assert.equal(calculateCVSS31(swLow.cvss).tier, 'LOW', 'SHEARWALL LOW (3.0) with level:warning must stay LOW, not inflate to MEDIUM');
+
+  assert.ok(swRev.title.includes('[MANUAL VERIFY]'), 'SHEARWALL kind:review must be tagged [MANUAL VERIFY]');
+  assert.equal(swRev.sarifSource.kind, 'review');
+  assert.equal(calculateCVSS31(swRev.cvss).tier, 'LOW', 'SHEARWALL kind:review must NOT auto-escalate to CRITICAL');
+
+  // IRONFORGE assertions
+  assert.equal(ifBidi.sarifSource.toolVersion, '0.4.0', 'Must capture IRONFORGE driver.semanticVersion');
+  assert.ok(ifBidi.cve.includes('CVE-2021-42574'), 'Must extract CVE-2021-42574 from rule.fullDescription.text');
+  assert.equal(ifBidi.vector, 'ai', 'TR39 rule must infer AI vector');
+
+  // METAMORPH AT:P assertions (zero silent inflation from HIGH -> CRITICAL!)
+  assert.equal(mmAtp.cvss4, 'CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:P/VC:H/VI:H/VA:N/SC:H/SI:N/SA:L');
+  assert.equal(mmAtp.cvss.AC, 'H', 'AT:P must map to AC:H in v3.1 baseline');
+  assert.equal(calculateCVSS31(mmAtp.cvss).tier, 'HIGH', 'METAMORPH AT:P 8.7 HIGH must NOT inflate to CRITICAL');
+  assert.ok(mmAtp.businessImpact.includes('CVSS v4.0 8.7 (HIGH, CVSS-B)'), 'Must preserve exact computed CVSS v4.0 score');
+
+  // BORESIGHT assertions
+  assert.equal(bsSsrf.kev, true);
+  assert.equal(bsSsrf.epss, 0.912);
+  assert.ok(bsSsrf.businessImpact.includes('#112233') && bsSsrf.businessImpact.includes('#445566'), 'Must surface h1_precedents');
+  assert.ok(bsSsrf.businessImpact.includes('$7,500 USD'), 'Must surface empirical_median_bounty_usd');
+
+  // Exported SARIF includes ruleIndex, semanticVersion, invocations & CVSS v4.0 score metadata
+  const expSarif = renderSarif(mmAtp, DEFAULT_PROFILE);
+  assert.equal(expSarif.runs[0].tool.driver.semanticVersion, VERSION);
+  assert.equal(expSarif.runs[0].results[0].ruleIndex, 0);
+  assert.equal(expSarif.runs[0].results[0].properties.cvssV4_0Score, 8.7);
+  assert.equal(expSarif.runs[0].results[0].properties.cvssV4_0Severity, 'HIGH');
+  assert.equal(expSarif.runs[0].invocations[0].executionSuccessful, true);
+});
+
+test('Native importBoresightDraft() (xonoxitron.bounty-report-studio.draft.v1) across ESM, CLI & auto-detect render/lint', () => {
+  const realBoresightDraft = {
+    schema: BORESIGHT_DRAFT_SCHEMA,
+    source_engine: 'boresight/0.7.0',
+    offline: true,
+    generated_at: '2026-12-28T11:30:00Z',
+    program: {
+      name: 'Google Cloud VRP',
+      total_reports: 412,
+      bounties_usd: 1850000
+    },
+    title: 'SSRF in Webhook Preview Renderer Reaches Cloud Metadata Service',
+    vuln_class: 'SSRF',
+    cwe_id: 'CWE-918',
+    cwe_label: 'Server-Side Request Forgery (SSRF)',
+    empirical_cvss: {
+      median_score: 8.6,
+      max_score: 9.8,
+      severity_band: 'high',
+      sample_size: 27,
+      source: 'h1+nvd'
+    },
+    empirical_payout_usd: {
+      p25: 3133,
+      median: 7500,
+      p75: 13337,
+      max: 31337
+    },
+    prior_art_radar: [
+      { report_id: 223344, program: 'google', severity: 'high', bounty_usd: 7500, rrf_score: 0.9234, title: 'SSRF via SVG proxy' }
+    ],
+    owasp_remediation: [
+      { title: 'SSRF Prevention Cheat Sheet', url: 'https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html', snippet: 'Enforce strict egress DNS/IP allowlist blocking RFC1918 and link-local 169.254.169.254.' }
+    ],
+    wstg_verification: [
+      { title: 'WSTG-INPV-19', snippet: 'Test IPv4-mapped IPv6 and HTTP 302 redirect bypasses against IMDS.' }
+    ],
+    markdown: '# [DRAFT] SSRF\nCaptured Authorization: Bearer syntheticBoresightDraftSecret1234567890'
+  };
+
+  assert.equal(isBoresightDraft(realBoresightDraft), true);
+  assert.equal(isBoresightDraft({ schema: 'other' }), false);
+
+  const res = importBoresightDraft(realBoresightDraft);
+  assert.equal(validateReport(res.report).valid, true);
+  assert.equal(res.report.programId, 'google_vrp', 'Should infer google_vrp from program.name');
+  assert.equal(res.report.program, 'Google Cloud VRP');
+  assert.ok(res.report.cwe.includes('CWE-918'));
+  assert.ok(res.report.businessImpact.includes('$7,500 USD') && res.report.businessImpact.includes('$31,337 USD'));
+  assert.ok(res.report.provenImpact.includes('#223344'));
+  assert.ok(res.report.remediationImmediate.includes('SSRF Prevention Cheat Sheet'));
+  assert.ok(res.report.remediationArch.includes('WSTG-INPV-19'));
+  assert.equal(res.redactedSecrets, 1, 'Secrets inside Boresight draft markdown must be auto-redacted');
+  assert.equal(lintReport(res.report).errCount, 0);
+  assert.ok(!JSON.stringify(res.report).includes('syntheticBoresightDraftSecret'));
+
+  // Reject wrong schema & NUL bytes
+  assert.throws(() => importBoresightDraft({ schema: 'wrong.v1' }), /Unsupported Boresight draft schema/);
+  assert.throws(() => importBoresightDraft('{"schema":"' + BORESIGHT_DRAFT_SCHEMA + '"}\0'), /NUL/i);
+
+  // CLI: import-boresight, import-draft alias, auto-detect in render & lint, plus --no-redact / --strict-redact
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brs-v14-'));
+  try {
+    const draftPath = path.join(tmpDir, 'boresight.json');
+    const outPath = path.join(tmpDir, 'converted.json');
+    fs.writeFileSync(draftPath, JSON.stringify(realBoresightDraft, null, 2));
+
+    const cv4Cli = spawnSync(process.execPath, [CLI, 'cvss', 'CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N'], { encoding: 'utf8' });
+    assert.equal(cv4Cli.status, 0, cv4Cli.stderr);
+    const cv4Obj = JSON.parse(cv4Cli.stdout);
+    assert.equal(cv4Obj.score, '7.7');
+    assert.equal(cv4Obj.tier, 'HIGH');
+    assert.equal(cv4Obj.macroVector, '110200');
+
+    const impCli = spawnSync(process.execPath, [CLI, 'import-boresight', draftPath, '--program', 'hackerone', '-o', outPath], { encoding: 'utf8' });
+    assert.equal(impCli.status, 0, impCli.stderr);
+    const convObj = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+    assert.equal(convObj.programId, 'hackerone');
+    assert.equal(validateReport(convObj).valid, true);
+
+    const aliasCli = spawnSync(process.execPath, [CLI, 'import-draft', draftPath, '--json'], { encoding: 'utf8' });
+    assert.equal(aliasCli.status, 0, aliasCli.stderr);
+    assert.equal(JSON.parse(aliasCli.stdout).schema, BORESIGHT_DRAFT_SCHEMA);
+
+    // Direct render of raw Boresight draft JSON auto-converts cleanly
+    const directMd = spawnSync(process.execPath, [CLI, 'render', draftPath, '--format', 'md', '--redact'], { encoding: 'utf8' });
+    assert.equal(directMd.status, 0, directMd.stderr);
+    assert.ok(directMd.stdout.includes('CWE-918') && !directMd.stdout.includes('syntheticBoresightDraftSecret'));
+    assert.ok(directMd.stderr.includes('Detected BORESIGHT draft'));
+
+    // Unredacted secret warning on render --format md & exit 1 under --strict-redact
+    const dirtyFinding = createReportFromPreset('web_api', 'hackerone', DEFAULT_PROFILE);
+    dirtyFinding.provenImpact = 'Leaked ghp_syntheticStrictRedactTest1234567890abcd in staging.';
+    const dirtyPath = path.join(tmpDir, 'dirty.json');
+    fs.writeFileSync(dirtyPath, JSON.stringify(dirtyFinding, null, 2));
+
+    const warnRender = spawnSync(process.execPath, [CLI, 'render', dirtyPath, '--format', 'md'], { encoding: 'utf8' });
+    assert.equal(warnRender.status, 0);
+    assert.ok(warnRender.stderr.includes('WARNING:') && warnRender.stderr.includes('unredacted secret-leak risk'), 'Unredacted md render must warn on stderr');
+
+    const strictFail = spawnSync(process.execPath, [CLI, 'render', dirtyPath, '--format', 'md', '--strict-redact'], { encoding: 'utf8' });
+    assert.equal(strictFail.status, 1, '--strict-redact must exit 1 on unredacted secrets');
+    assert.ok(strictFail.stderr.includes('Blocked by --strict-redact'));
+
+    const strictPass = spawnSync(process.execPath, [CLI, 'render', dirtyPath, '--format', 'md', '--redact', '--strict-redact'], { encoding: 'utf8' });
+    assert.equal(strictPass.status, 0, '--redact --strict-redact must scrub and exit 0');
+    assert.ok(!strictPass.stdout.includes('syntheticStrictRedactTest'));
+
+    // Conflicting --redact and --no-redact must exit 2
+    const conflict = spawnSync(process.execPath, [CLI, 'render', dirtyPath, '--format', 'md', '--redact', '--no-redact'], { encoding: 'utf8' });
+    assert.equal(conflict.status, 2, 'Conflicting --redact --no-redact must exit 2');
+  } finally {
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test('MCP v1.4.0: 2025-11-25 negotiation, tool annotations & outputSchema/structuredContent, calculate_cvss40 & import_boresight_draft', () => {
+  const bDraft = {
+    schema: BORESIGHT_DRAFT_SCHEMA,
+    source_engine: 'boresight/0.7.0',
+    program: { name: 'HackerOne Acme', total_reports: 55, bounties_usd: 110000 },
+    title: 'IDOR in Billing Invoice Download Exposes Cross-Tenant PDFs',
+    vuln_class: 'IDOR',
+    cwe_id: 'CWE-639',
+    cwe_label: 'Authorization Bypass Through User-Controlled Key',
+    empirical_cvss: { median_score: 7.7, max_score: 8.6, severity_band: 'high', sample_size: 10, source: 'h1' },
+    empirical_payout_usd: { p25: 1000, median: 3000, p75: 6000, max: 12000 },
+    prior_art_radar: [{ report_id: 777001, program: 'acme', severity: 'high', bounty_usd: 3000, rrf_score: 0.88, title: 'Prior IDOR' }],
+    owasp_remediation: [{ title: 'Authorization Cheat Sheet', snippet: 'Verify invoice.orgId === req.auth.orgId.' }],
+    wstg_verification: [{ title: 'WSTG-ATHZ-04', snippet: 'Verify HTTP 403 across two test orgs.' }]
+  };
+
+  const reqs = [
+    { jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-11-25' } },
+    { jsonrpc: '2.0', id: 2, method: 'tools/list' },
+    { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'calculate_cvss40', arguments: { vector: 'CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N' } } },
+    { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'calculate_cvss40', arguments: { vector: 'CVSS:4.0/INVALID' } } },
+    { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'import_boresight_draft', arguments: { draft: bDraft, programId: 'hackerone' } } },
+    { jsonrpc: '2.0', id: 6, method: 'tools/call', params: { name: 'import_boresight_draft', arguments: { draft: { schema: 'wrong' } } } },
+    { jsonrpc: '2.0', id: 7, method: 'initialize', params: { protocolVersion: '2099-01-01' } }
+  ];
+
+  const res = spawnSync(process.execPath, [MCP], {
+    input: reqs.map(r => JSON.stringify(r)).join('\n') + '\n',
+    encoding: 'utf8'
+  });
+  assert.equal(res.status, 0, res.stderr);
+  const out = res.stdout.trim().split('\n').map(l => JSON.parse(l));
+  assert.equal(out.length, 7);
+  assert.equal(out[0].result.protocolVersion, '2025-11-25');
+  assert.equal(out[6].result.protocolVersion, '2025-11-25', 'Unknown future protocol version should default to 2025-11-25');
+
+  const tools = out[1].result.tools;
+  assert.equal(tools.length, 14);
+  for (const t of tools) {
+    assert.ok(t.annotations && typeof t.annotations === 'object', `Tool ${t.name} missing annotations`);
+    assert.equal(t.annotations.readOnlyHint, true, `Tool ${t.name} must declare readOnlyHint: true`);
+    assert.equal(t.annotations.destructiveHint, false, `Tool ${t.name} must declare destructiveHint: false`);
+    assert.equal(t.annotations.idempotentHint, true, `Tool ${t.name} must declare idempotentHint: true`);
+    assert.equal(t.annotations.openWorldHint, false, `Tool ${t.name} must declare openWorldHint: false`);
+    assert.ok(t.outputSchema && t.outputSchema.type === 'object', `Tool ${t.name} missing object outputSchema`);
+  }
+
+  const cv4Res = JSON.parse(out[2].result.content[0].text);
+  assert.equal(cv4Res.score, '7.7');
+  assert.equal(cv4Res.tier, 'HIGH');
+  assert.equal(out[2].result.structuredContent.macroVector, '110200');
+  assert.equal(out[3].result.isError, true, 'Invalid CVSS v4.0 must return { isError: true }');
+
+  const bsRes = JSON.parse(out[4].result.content[0].text);
+  assert.equal(bsRes.schema, BORESIGHT_DRAFT_SCHEMA);
+  assert.equal(validateReport(bsRes.report).valid, true);
+  assert.equal(out[4].result.structuredContent.priorArtCount, 1);
+  assert.equal(out[5].result.isError, true, 'Invalid Boresight draft must return { isError: true }');
+});
+
+test('Web Studio v1.4.0 E2E: Multi-Finding SARIF Switcher, 1-Click Manifest Verify, Live CVSS v4.0 & Zero Console/CSP Errors', async () => {
+  const studioHtmlPath = path.join(ROOT, 'dist', 'bounty-report-studio.html');
+  const html = fs.readFileSync(studioHtmlPath, 'utf8');
+  assert.ok(html.includes('loadSarifQueue:'), 'Studio QA hook must expose loadSarifQueue');
+  assert.ok(html.includes('selectSarifFinding,'), 'Studio QA hook must expose selectSarifFinding');
+  assert.ok(html.includes('openManifestVerifyResult,'), 'Studio QA hook must expose openManifestVerifyResult');
+  assert.ok(html.includes('calculateCVSS40,'), 'Studio QA hook must expose calculateCVSS40');
+  assert.ok(html.includes('importBoresightDraft:'), 'Studio QA hook must expose importBoresightDraft');
+
+  // When local Chrome/Chromium and native WebSocket (Node >= 22) are available, execute full live headless browser E2E
+  if (typeof globalThis.WebSocket !== 'function') return;
+  const chromeCandidates = [
+    process.env.CHROME_PATH,
+    '/usr/bin/google-chrome',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    'google-chrome',
+    'chromium'
+  ].filter(Boolean);
+  let chromeBin = null;
+  for (const bin of chromeCandidates) {
+    const chk = spawnSync(bin, ['--version'], { stdio: 'ignore' });
+    if (chk.status === 0) { chromeBin = bin; break; }
+  }
+  if (!chromeBin) return;
+
+  const { pathToFileURL } = await import('node:url');
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'brs-e2e-'));
+  const chrome = spawn(chromeBin, [
+    '--headless=new',
+    '--no-sandbox',
+    '--disable-gpu',
+    '--disable-dev-shm-usage',
+    '--remote-debugging-port=0',
+    `--user-data-dir=${userDataDir}`,
+    'about:blank'
+  ], { stdio: ['ignore', 'pipe', 'pipe'] });
+
+  try {
+    const wsUrl = await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('Chrome CDP startup timeout')), 15000);
+      let errBuf = '';
+      chrome.stderr.on('data', d => {
+        errBuf += String(d);
+        const m = errBuf.match(/DevTools listening on (ws:\/\/[^\s]+)/);
+        if (m) { clearTimeout(timer); resolve(m[1]); }
+      });
+      chrome.on('exit', c => { clearTimeout(timer); reject(new Error(`Chrome exited ${c}: ${errBuf}`)); });
+    });
+
+    const baseHttp = wsUrl.replace(/^ws:/, 'http:').replace(/\/devtools\/browser\/.*$/, '');
+    const pages = await (await fetch(`${baseHttp}/json/list`)).json();
+    const pageWs = pages.find(p => p.type === 'page').webSocketDebuggerUrl;
+    const ws = new WebSocket(pageWs);
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
+
+    let seq = 0;
+    const pending = new Map();
+    const consoleErrors = [];
+    const exceptions = [];
+    ws.onmessage = ev => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id && pending.has(msg.id)) {
+        const { resolve, reject } = pending.get(msg.id);
+        pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message));
+        else resolve(msg.result);
+      } else if (msg.method === 'Runtime.consoleAPICalled' && msg.params.type === 'error') {
+        consoleErrors.push(msg.params.args.map(a => a.value ?? a.description).join(' '));
+      } else if (msg.method === 'Runtime.exceptionThrown') {
+        exceptions.push(msg.params.exceptionDetails.text);
+      } else if (msg.method === 'Log.entryAdded' && msg.params.entry.level === 'error') {
+        consoleErrors.push(`Log[${msg.params.entry.source}]: ${msg.params.entry.text}`);
+      }
+    };
+    const send = (method, params = {}) => new Promise((resolve, reject) => {
+      const id = ++seq;
+      pending.set(id, { resolve, reject });
+      ws.send(JSON.stringify({ id, method, params }));
+    });
+
+    await send('Runtime.enable');
+    await send('Page.enable');
+    await send('Log.enable');
+    await send('Page.navigate', { url: pathToFileURL(studioHtmlPath).href });
+    await new Promise(r => setTimeout(r, 700));
+
+    const evalRes = await send('Runtime.evaluate', {
+      returnByValue: true,
+      expression: `(() => {
+        const f4 = document.getElementById('f_cvss4');
+        f4.value = 'CVSS:4.0/AV:N/BAD';
+        f4.dispatchEvent(new Event('input', { bubbles: true }));
+        const invalidAttr = f4.getAttribute('aria-invalid');
+        const invalidMsg = document.getElementById('cvss4Status').textContent;
+
+        f4.value = 'CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N';
+        f4.dispatchEvent(new Event('input', { bubbles: true }));
+        const validMsg = document.getElementById('cvss4Status').textContent;
+
+        const multiSarif = {
+          version: '2.1.0',
+          runs: [{
+            tool: { driver: { name: 'SHEARWALL', semanticVersion: '0.1.0', rules: [
+              { id: 'SW-1', shortDescription: { text: 'Critical KEV Finding' }, properties: { 'security-severity': '9.5', kevPriority: true } },
+              { id: 'SW-2', shortDescription: { text: 'Manual Check' }, properties: { 'security-severity': '9.5' } },
+              { id: 'SW-3', shortDescription: { text: 'Medium Config Issue' }, properties: { 'security-severity': '5.5' } }
+            ] } },
+            results: [
+              { ruleId: 'SW-1', level: 'error', kind: 'fail', message: { text: 'Critical issue' }, locations: [{ logicalLocations: [{ fullyQualifiedName: 'shearwall/prod/a' }] }] },
+              { ruleId: 'SW-2', level: 'note', kind: 'review', message: { text: 'Review check' }, locations: [{ logicalLocations: [{ fullyQualifiedName: 'shearwall/prod/b' }] }] },
+              { ruleId: 'SW-3', level: 'warning', kind: 'fail', message: { text: 'Medium issue' }, locations: [{ logicalLocations: [{ fullyQualifiedName: 'shearwall/prod/c' }] }] }
+            ]
+          }]
+        };
+        window.__BRS.loadSarifQueue(multiSarif);
+        const queueOpen = document.getElementById('sarifQueueBar').classList.contains('open');
+        const pillCount = document.querySelectorAll('#sarifQueuePills .sarif-pill').length;
+        window.__BRS.getState().title = 'Edited Finding Zero Preserved Across Switch';
+        window.__BRS.selectSarifFinding(2);
+        const switchedIdx = window.__BRS.getSarifQueue().activeIndex;
+        window.__BRS.selectSarifFinding(0);
+        const editPreserved = window.__BRS.getState().title === 'Edited Finding Zero Preserved Across Switch';
+
+        const man = window.__BRS.buildEvidenceManifest();
+        const manOk = window.__BRS.openManifestVerifyResult(man, 'test.manifest.json').valid;
+        const modalOpen = document.getElementById('manifestModal').classList.contains('open');
+        const badMan = structuredClone(man);
+        badMan.bundleDigest = '0'.repeat(64);
+        const manBad = window.__BRS.openManifestVerifyResult(badMan, 'bad.manifest.json').valid;
+        document.getElementById('btnManifestClose').click();
+
+        return { invalidAttr, invalidMsg, validMsg, queueOpen, pillCount, switchedIdx, editPreserved, manOk, modalOpen, manBad };
+      })()`
+    });
+
+    ws.close();
+    assert.deepEqual(consoleErrors, [], `Headless Chrome console/CSP errors: ${consoleErrors.join('; ')}`);
+    assert.deepEqual(exceptions, [], `Headless Chrome exceptions: ${exceptions.join('; ')}`);
+    const v = evalRes.result.value;
+    assert.equal(v.invalidAttr, 'true');
+    assert.ok(v.invalidMsg.includes('INVALID CVSS v4.0'));
+    assert.ok(v.validMsg.includes('7.7 HIGH'));
+    assert.equal(v.queueOpen, true);
+    assert.equal(v.pillCount, 3);
+    assert.equal(v.switchedIdx, 2);
+    assert.equal(v.editPreserved, true);
+    assert.equal(v.manOk, true);
+    assert.equal(v.modalOpen, true);
+    assert.equal(v.manBad, false);
+  } finally {
+    chrome.kill('SIGKILL');
+    fs.rmSync(userDataDir, { recursive: true, force: true });
+  }
 });

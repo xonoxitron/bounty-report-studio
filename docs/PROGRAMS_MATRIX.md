@@ -1,6 +1,6 @@
 # Supported Bug Bounty Programs Matrix (12 Adapters)
 
-Bounty Report Studio (`v1.3.0`) adapts Markdown headers, metadata rows, collapsible PoC formatting, HTML dossier sub-badges, OASIS SARIF 2.1.0 imports/exports, paste-ready LLM disclosure prompts, and program-specific triage lint checks for **all 12 major global bug bounty platforms and flagship vendor VRPs** (source of truth: [`core/programs.mjs`](../core/programs.mjs)).
+Bounty Report Studio (`v1.4.0`) adapts Markdown headers, metadata rows, collapsible PoC formatting, HTML dossier sub-badges, OASIS SARIF 2.1.0 imports/exports, paste-ready LLM disclosure prompts, and program-specific triage lint checks for **all 12 major global bug bounty platforms and flagship vendor VRPs** (source of truth: [`core/programs.mjs`](../core/programs.mjs)).
 
 - [1. Master Comparison Matrix (12 Adapters)](#1-master-comparison-matrix-12-adapters)
 - [2. Exact Program-Specific Validation Rules (`extraLint`)](#2-exact-program-specific-validation-rules-extralint)

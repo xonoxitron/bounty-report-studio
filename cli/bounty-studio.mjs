@@ -11,13 +11,14 @@ import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-import { calculateCVSS31, parseVector40 } from '../core/cvss31.mjs';
+import { calculateCVSS31 } from '../core/cvss31.mjs';
+import { calculateCVSS40, parseVector40 } from '../core/cvss40.mjs';
 import { PROGRAM_LIST, PROGRAMS, getProgram } from '../core/programs.mjs';
 import { DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
 import { buildEvidenceManifest, verifyEvidenceManifest } from '../core/manifest.mjs';
 import { renderLlmPrompt, renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
-import { importSarifToReports, renderSarifJson } from '../core/sarif.mjs';
+import { importBoresightDraft, importSarifToReports, isBoresightDraft, renderSarifJson } from '../core/sarif.mjs';
 import { normalizeProfile, validateProfile, validateReport } from '../core/validate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -29,7 +30,10 @@ function loadWoff2() {
   return fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim() : '';
 }
 
-const BOOLEAN_FLAGS = new Set(['json', 'strict', 'redact', 'raw-slot', 'json-report', 'all', 'help', 'version']);
+const BOOLEAN_FLAGS = new Set([
+  'json', 'strict', 'redact', 'no-redact', 'strict-redact',
+  'raw-slot', 'json-report', 'all', 'help', 'version'
+]);
 const VALUE_FLAGS = new Set(['preset', 'program', 'profile', 'format', 'prompt-mode', 'theme', 'port', 'out', 'index', 'verify', 'attach', 'root']);
 
 function assertSafePath(rawPath, label = 'path', rootDir = null) {
@@ -50,6 +54,15 @@ function usageError(msg) {
   const err = new Error(msg);
   err.exitCode = 2;
   return err;
+}
+
+function resolveRedactFlag(flags, defaultValue) {
+  if (flags['no-redact'] === true && flags.redact === true) {
+    throw usageError('Conflicting flags: cannot specify both --redact and --no-redact.');
+  }
+  if (flags['no-redact'] === true) return false;
+  if (flags.redact !== undefined) return flags.redact === true;
+  return defaultValue;
 }
 
 function parseArgs(argv) {
@@ -194,6 +207,16 @@ function needsNoSandbox() {
   return fs.existsSync('/.dockerenv');
 }
 
+function maybeConvertBoresightDraft(parsed, opts) {
+  if (!isBoresightDraft(parsed)) return parsed;
+  const imported = importBoresightDraft(parsed, opts);
+  console.error(
+    `Detected BORESIGHT draft (${imported.schema} from ${imported.sourceEngine}) - auto-converted to BountyReportStudioFinding` +
+    (imported.redactedSecrets > 0 ? ` (${imported.redactedSecrets} secret(s) auto-redacted)` : '') + '.'
+  );
+  return imported.report;
+}
+
 function printHelp() {
   console.log(`bounty-studio v${VERSION} - Zero-Dependency Manual & Agentic Bug Bounty Report Engine
 
@@ -201,52 +224,61 @@ USAGE:
   bounty-studio <command> [options]
 
 COMMANDS:
-  init          Generate a structured finding JSON from a domain preset
-                [--preset web_api|ai_agentic|re_binary|crypto_zkp|mobile_app|blank]
-                [--program <program_id>] [--profile <profile.json>] [-o finding.json]
+  init              Generate a structured finding JSON from a domain preset
+                    [--preset web_api|ai_agentic|re_binary|crypto_zkp|mobile_app|blank]
+                    [--program <program_id>] [--profile <profile.json>] [-o finding.json]
 
-  profile-init  Generate a customizable researcher branding profile JSON
-                [-o profile.json]
+  profile-init      Generate a customizable researcher branding profile JSON
+                    [-o profile.json]
 
-  cvss          Calculate FIRST.org CVSS v3.1 score & mappings, or parse/validate CVSS v4.0
-                <CVSS:3.1/... | CVSS:4.0/...>
+  cvss              Calculate official FIRST.org CVSS v3.1 OR CVSS v4.0 MacroVector score,
+                    severity tier, EQ1-EQ6 breakdown & cross-program mappings
+                    <CVSS:3.1/... | CVSS:4.0/...>
 
-  import-sarif  Import OASIS SARIF 2.1.0 (BORESIGHT, METAMORPH, IRONFORGE, SHEARWALL,
-                Semgrep, CodeQL) into validated, redacted disclosure finding draft(s)
-                [file|-] [--program <id>] [--profile <file>] [--index <n>|--all]
-                [--redact|--redact=false] [-o out.json]
+  import-sarif      Import OASIS SARIF 2.1.0 (BORESIGHT, METAMORPH, IRONFORGE, SHEARWALL,
+                    Semgrep, CodeQL) into validated, redacted disclosure finding draft(s)
+                    [file|-] [--program <id>] [--profile <file>] [--index <n>|--all]
+                    [--redact|--no-redact] [-o out.json]
 
-  manifest      Generate or verify a deterministic SHA-256 cryptographic evidence manifest
-                [file|-] [--verify <manifest.json>] [--attach <file>] [--root <dir>]
-                [--profile <file>] [--redact] [-o manifest.json]
+  import-boresight  Import native BORESIGHT export JSON (xonoxitron.bounty-report-studio.draft.v1)
+                    into a validated, redacted Bounty Report Studio finding (alias: import-draft)
+                    [file|-] [--program <id>] [--profile <file>] [--redact|--no-redact]
+                    [--json] [-o out.json]
 
-  redact        Deterministically scrub live tokens, JWTs, API keys, DB URIs & cookies
-                [file|-] [--json-report] [-o output]
+  manifest          Generate or verify a deterministic SHA-256 cryptographic evidence manifest
+                    [file|-] [--verify <manifest.json>] [--attach <file>] [--root <dir>]
+                    [--profile <file>] [--redact] [-o manifest.json]
 
-  lint          Validate schema + run secret-leak, hype & program-specific triage gate
-                [file|-] [--program <id>] [--strict] [--json]
+  redact            Deterministically scrub live tokens, JWTs, API keys, DB URIs & cookies
+                    [file|-] [--json-report] [-o output]
 
-  render        Compile finding JSON to Markdown, standalone HTML, A4 PDF, JSON,
-                OASIS SARIF 2.1.0, or paste-ready LLM prompt
-                [file|-] [--format md|html|pdf|json|sarif|prompt] [--program <id>]
-                [--theme dark|light] [--prompt-mode markdown|json] [--raw-slot=false]
-                [--profile <profile.json>] [--redact|--redact=false] [-o out]
+  lint              Validate schema + run secret-leak, hype & program-specific triage gate
+                    (auto-detects BORESIGHT draft JSON)
+                    [file|-] [--program <id>] [--strict] [--json]
 
-  programs      List all 12 supported bug bounty platforms & VRP adapters [--json]
-  presets       List all 6 domain presets [--json]
-  schema        Print strict JSON Schema for agents [report|profile]
-  serve         Launch local zero-telemetry Web Studio server [--port 4180]
-  mcp           Start native STDIO MCP server (for Claude Code / Cursor / Agents)
-  version       Print version (-v / --version)
+  render            Compile finding JSON (or BORESIGHT draft JSON) to Markdown, standalone HTML,
+                    A4 PDF, JSON, OASIS SARIF 2.1.0, or paste-ready LLM prompt
+                    [file|-] [--format md|html|pdf|json|sarif|prompt] [--program <id>]
+                    [--theme dark|light] [--prompt-mode markdown|json] [--raw-slot=false]
+                    [--profile <profile.json>] [--redact|--no-redact] [--strict-redact] [-o out]
+
+  programs          List all 12 supported bug bounty platforms & VRP adapters [--json]
+  presets           List all 6 domain presets [--json]
+  schema            Print strict JSON Schema for agents [report|profile]
+  serve             Launch local zero-telemetry Web Studio server [--port 4180]
+  mcp               Start native STDIO MCP server (2025-11-25, for Claude Code / Cursor / Agents)
+  version           Print version (-v / --version)
 
 EXAMPLES:
   bounty-studio init --preset ai_agentic --program google_ai_vrp -o finding.json
+  bounty-studio cvss "CVSS:4.0/AV:N/AC:L/AT:P/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
   bounty-studio import-sarif findings.sarif --program hackerone -o draft.json
+  bounty-studio import-boresight boresight-draft.json --program hackerone -o draft.json
   bounty-studio manifest finding.json --attach poc.py -o evidence.manifest.json
   bounty-studio manifest finding.json --verify evidence.manifest.json --attach poc.py
   bounty-studio lint --strict finding.json
   cat finding.json | bounty-studio render --program hackerone --format sarif -o out.sarif
-  bounty-studio render finding.json --format html --theme dark --profile my.json -o report.html
+  bounty-studio render finding.json --format html --theme dark --redact --strict-redact -o report.html
   bounty-studio render finding.json --format prompt --program google_ai_vrp -o prompt.txt
 `);
 }
@@ -321,12 +353,10 @@ async function main() {
   if (cmd === 'cvss') {
     const vec = args[0];
     if (!vec) {
-      throw usageError('Provide a CVSS v3.1 or v4.0 vector string, e.g. CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N');
+      throw usageError('Provide a CVSS v3.1 or v4.0 vector string, e.g. CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N');
     }
     if (/^CVSS:4\.0\//i.test(vec.trim())) {
-      const parsed40 = parseVector40(vec);
-      if (!parsed40) throw new Error('Invalid CVSS v4.0 vector string');
-      console.log(JSON.stringify(parsed40, null, 2));
+      console.log(JSON.stringify(calculateCVSS40(vec), null, 2));
       return;
     }
     console.log(JSON.stringify(calculateCVSS31(vec), null, 2));
@@ -344,12 +374,13 @@ async function main() {
       }
       idx = Number(flags.index);
     }
+    const shouldRedact = resolveRedactFlag(flags, true);
     const profile = loadProfile(flags.profile);
     const raw = await readInput(args[0]);
     const imported = importSarifToReports(raw, {
       programId: flags.program || 'hackerone',
       profile,
-      redact: flags.redact !== false
+      redact: shouldRedact
     });
     if (imported.reports.length === 0) {
       throw new Error('SARIF 2.1.0 document contained 0 importable findings.');
@@ -369,9 +400,31 @@ async function main() {
     return;
   }
 
+  if (cmd === 'import-boresight' || cmd === 'import-draft') {
+    if (flags.program && !Object.hasOwn(PROGRAMS, flags.program)) {
+      throw usageError(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+    }
+    const shouldRedact = resolveRedactFlag(flags, true);
+    const profile = loadProfile(flags.profile);
+    const raw = await readInput(args[0]);
+    const imported = importBoresightDraft(raw, {
+      programId: flags.program || undefined,
+      profile,
+      redact: shouldRedact
+    });
+    console.error(
+      `Imported BORESIGHT draft (${imported.sourceEngine}) -> program "${imported.report.programId}" (${imported.priorArtCount} prior-art match(es)` +
+      (imported.redactedSecrets > 0 ? `, ${imported.redactedSecrets} secret(s) auto-redacted` : '') + ')'
+    );
+    writeOutput(flags.out, JSON.stringify(flags.json ? imported : imported.report, null, 2) + '\n');
+    return;
+  }
+
   if (cmd === 'manifest') {
     const profile = loadProfile(flags.profile);
-    const report = JSON.parse(await readInput(args[0]));
+    const shouldRedact = resolveRedactFlag(flags, false);
+    const parsed = JSON.parse(await readInput(args[0]));
+    const report = maybeConvertBoresightDraft(parsed, { profile, redact: shouldRedact });
     const check = validateReport(report);
     if (!check.valid) {
       console.error('Schema validation failed:\n - ' + check.errors.join('\n - '));
@@ -400,7 +453,7 @@ async function main() {
       return;
     }
     const manifestObj = buildEvidenceManifest(report, profile, {
-      redact: flags.redact === true,
+      redact: shouldRedact,
       attachments
     });
     writeOutput(flags.out, JSON.stringify(manifestObj, null, 2) + '\n');
@@ -429,7 +482,8 @@ async function main() {
     if (flags.program && !Object.hasOwn(PROGRAMS, flags.program)) {
       throw usageError(`Unknown program "${flags.program}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
     }
-    const report = JSON.parse(await readInput(args[0]));
+    const parsed = JSON.parse(await readInput(args[0]));
+    const report = maybeConvertBoresightDraft(parsed, { programId: flags.program || undefined, redact: false });
     const schemaCheck = validateReport(report);
     const lint = lintReport(report, flags.program || null);
     const result = { schema: schemaCheck, ...lint };
@@ -464,8 +518,18 @@ async function main() {
     if (theme !== 'dark' && theme !== 'light') {
       throw usageError(`Unknown theme "${flags.theme}". Expected "dark" or "light".`);
     }
-    let report = JSON.parse(await readInput(args[0]));
-    if (fmt !== 'prompt' && flags.redact) {
+    const defaultRedact = fmt === 'prompt' || fmt === 'sarif';
+    const shouldRedact = resolveRedactFlag(flags, defaultRedact);
+    const profile = loadProfile(flags.profile);
+
+    const parsed = JSON.parse(await readInput(args[0]));
+    let report = maybeConvertBoresightDraft(parsed, {
+      programId: flags.program || undefined,
+      profile,
+      redact: shouldRedact
+    });
+
+    if (fmt !== 'prompt' && shouldRedact) {
       const r = redactReport(report);
       report = r.report;
       if (r.replacements > 0) console.error(`Auto-redacted ${r.replacements} secret(s) prior to render.`);
@@ -475,12 +539,25 @@ async function main() {
       console.error('Schema validation failed:\n - ' + check.errors.join('\n - '));
       process.exit(1);
     }
-    const profile = loadProfile(flags.profile);
     const progId = flags.program || report.programId;
     const effectiveReport = { ...report, programId: progId };
 
+    // Redaction safety guardrail: loudly warn (or block under --strict-redact) if unredacted secrets remain
+    if (!shouldRedact) {
+      const leakCheck = lintReport(effectiveReport, progId);
+      if (leakCheck.errCount > 0) {
+        console.error(
+          `WARNING: ${leakCheck.errCount} unredacted secret-leak risk(s) detected in ${fmt.toUpperCase()} render! ` +
+          'Re-run with --redact to scrub live credentials before disclosure.'
+        );
+        if (flags['strict-redact'] === true) {
+          console.error('Blocked by --strict-redact: refusing to emit unredacted credentials.');
+          process.exit(1);
+        }
+      }
+    }
+
     if (fmt === 'prompt') {
-      const shouldRedact = flags.redact !== false;
       const includeRawSlot = flags['raw-slot'] !== false;
       if (shouldRedact) {
         const redCount = redactReport(effectiveReport).replacements;
@@ -498,14 +575,16 @@ async function main() {
       return;
     }
     if (fmt === 'sarif') {
-      const shouldRedact = flags.redact !== false;
       writeOutput(flags.out, renderSarifJson(effectiveReport, profile, { programId: progId, redact: shouldRedact }));
       return;
     }
     if (fmt === 'json') {
       const cv = calculateCVSS31(effectiveReport.cvss);
+      const cv4 = effectiveReport.cvss4 && parseVector40(effectiveReport.cvss4)
+        ? calculateCVSS40(effectiveReport.cvss4)
+        : null;
       const lint = lintReport(effectiveReport, progId);
-      writeOutput(flags.out, JSON.stringify({ report: effectiveReport, cvss: cv, lint, program: getProgram(progId).name }, null, 2) + '\n');
+      writeOutput(flags.out, JSON.stringify({ report: effectiveReport, cvss: cv, cvss4: cv4, lint, program: getProgram(progId).name }, null, 2) + '\n');
       return;
     }
     if (fmt === 'html') {

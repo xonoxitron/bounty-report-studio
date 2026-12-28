@@ -3,6 +3,7 @@
  * Severity-Hype Detector, and Program-Aware 16-Point Triage Gate.
  */
 
+import { inspectVector40 } from './cvss40.mjs';
 import { getProgram } from './programs.mjs';
 
 export const GATE_ITEMS = [
@@ -386,6 +387,13 @@ export function lintReport(rawReport, programIdOverride = null) {
     : '';
   if (scopeVal === 'C' && !scopeNote) {
     findings.push({ lvl: 'warn', code: 'CVSS_SCOPE_NOTE', msg: '[CVSS S:C] Scope is Changed - add a factual justification naming both security authorities.' });
+  }
+
+  if (typeof report.cvss4 === 'string' && report.cvss4.trim() !== '') {
+    const v4Check = inspectVector40(report.cvss4);
+    if (!v4Check.valid) {
+      findings.push({ lvl: 'warn', code: 'CVSS4_INVALID', msg: '[CVSS v4.0] ' + v4Check.error });
+    }
   }
 
   // Program-specific rules

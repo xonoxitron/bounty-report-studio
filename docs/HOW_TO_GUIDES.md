@@ -1,6 +1,6 @@
 # How-To Cookbook (5 End-to-End Workflows)
 
-Practical, step-by-step recipes for **Bounty Report Studio v1.3.0** covering offline manual drafting, paste-anywhere AI prompting, custom researcher/team branding, autonomous MCP pipelines, and CI/CD disclosure gates. Every button label, CLI flag, exit code, and MCP tool call matches v1.3.0 verbatim.
+Practical, step-by-step recipes for **Bounty Report Studio v1.4.0** covering offline manual drafting, paste-anywhere AI prompting, custom researcher/team branding, autonomous MCP pipelines, and CI/CD disclosure gates. Every button label, CLI flag, exit code, and MCP tool call matches v1.4.0 verbatim.
 
 ## Contents
 
@@ -24,15 +24,15 @@ Practical, step-by-step recipes for **Bounty Report Studio v1.3.0** covering off
 
 Choose either launch mode:
 
-- **Direct `file://` (Zero Install):** Double-click [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) in your file manager. The single-file bundle (~277 KB) enforces strict build-time SHA-256 `script-src` and `connect-src 'none'`.
+- **Direct `file://` (Zero Install):** Double-click [`dist/bounty-report-studio.html`](../dist/bounty-report-studio.html) in your file manager. The single-file bundle (~344 KB) enforces strict build-time SHA-256 `script-src` and `connect-src 'none'`.
 - **Hardened Loopback Server:** Run from the repository root:
 
 ```bash
 npm run serve
-# -> Bounty Report Studio v1.3.0 running locally at http://127.0.0.1:4180/ (100% offline, zero telemetry)
+# -> Bounty Report Studio v1.4.0 running locally at http://127.0.0.1:4180/ (100% offline, zero telemetry)
 ```
 
-**Expected topbar status:** `v1.3.0`, green `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%`, and `AUTOSAVED LOCAL`.
+**Expected topbar status:** `v1.4.0`, green `100% OFFLINE · ZERO TELEMETRY`, live `TRIAGE GATE XX%`, and `AUTOSAVED LOCAL`.
 
 ### Step 2 - Choose a Domain Preset and Program Adapter
 

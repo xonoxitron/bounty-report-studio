@@ -11,7 +11,7 @@
 | **Version / Build / Commit** | `App v5.12.0 (Android 15 Build)` |
 | **Vulnerability Class / CWE** | CWE-926 / CWE-749: Improper Export of Mobile Component Leading to Privileged Bridge Exposure |
 | **CVSS v3.1** | **9.3 (CRITICAL)** - `CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:H/I:H/A:N` |
-| **CVSS v4.0 Reference** | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N` |
+| **CVSS v4.0 (CVSS-B)** | **9.3 (CRITICAL)** - `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:A/VC:H/VI:H/VA:N/SC:H/SI:H/SA:N` |
 | **Attack Scenario / Boundary** | Verified software security boundary breach |
 | **Reproducibility** | 100% deterministic on stock unrooted test device |
 | **Blast Radius** | Authenticated Mobile Session & Local Keystore Bridge |

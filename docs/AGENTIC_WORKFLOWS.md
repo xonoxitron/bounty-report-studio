@@ -1,9 +1,9 @@
 # Agentic Workflows (MCP Server, CLI Piping & Structured Outputs)
 
-Bounty Report Studio (`v1.3.0`) is engineered from the ground up to operate **both manually (offline Web Studio) and autonomously inside AI security agent pipelines** using zero external runtime dependencies (Node.js `>= 18`).
+Bounty Report Studio (`v1.4.0`) is engineered from the ground up to operate **both manually (offline Web Studio) and autonomously inside AI security agent pipelines** using zero external runtime dependencies (Node.js `>= 18`).
 
 - [1. Native MCP Server Setup](#1-native-mcp-server-setup)
-- [2. MCP Tools Reference (12 Tools)](#2-mcp-tools-reference-12-tools)
+- [2. MCP Tools Reference (14 Tools)](#2-mcp-tools-reference-14-tools)
 - [3. MCP Resources Reference (3 Resources)](#3-mcp-resources-reference-3-resources)
 - [4. MCP Protocol and Error Contract](#4-mcp-protocol-and-error-contract)
 - [5. End-to-End CLI Pipeline (Agents and CI Gates)](#5-end-to-end-cli-pipeline-agents-and-ci-gates)
@@ -138,15 +138,18 @@ printf '%s\n' \
 
 ---
 
-## 2. MCP Tools Reference (12 Tools)
+## 2. MCP Tools Reference (14 Tools)
 
-Every successful `tools/call` returns an MCP `CallToolResult`:
+Every registered tool declares MCP `2025-11-25` `annotations` (`readOnlyHint: true`, `destructiveHint: false`, `idempotentHint: true`, `openWorldHint: false`) and a strict `outputSchema`. Every successful `tools/call` returns both `content` and `structuredContent`:
 
 ```json
 {
-  "content": [{ "type": "text", "text": "<payload>" }]
+  "content": [{ "type": "text", "text": "<payload>" }],
+  "structuredContent": { "...": "matches tool outputSchema" }
 }
 ```
+
+In addition to the 12 v1.3.0 tools, `v1.4.0` adds **`calculate_cvss40`** (official FIRST.org CVSS v4.0 MacroVector numeric scorer) and **`import_boresight_draft`** (native `xonoxitron.bounty-report-studio.draft.v1` importer).
 
 - Tools 1–5 return pretty-printed JSON inside `content[0].text`.
 - `render_markdown`, `render_html_dossier`, and `render_llm_prompt` return raw Markdown, standalone HTML, and paste-ready LLM prompt strings directly inside `content[0].text`.
@@ -419,7 +422,7 @@ Reading an unknown URI returns JSON-RPC error **`-32002`** with `data: { "uri": 
 
 | Method | Response |
 | :--- | :--- |
-| `initialize` | `{ protocolVersion, capabilities: { tools: {}, resources: {} }, serverInfo: { name: "bounty-report-studio", version: "1.3.0" } }` |
+| `initialize` | `{ protocolVersion, capabilities: { tools: {}, resources: {} }, serverInfo: { name: "bounty-report-studio", version: "1.4.0" } }` |
 | `ping` | `{}` |
 | `tools/list` | `{ tools: [ ...12 tool definitions... ] }` |
 | `tools/call` | `CallToolResult` (`{ content: [...] }` or `{ isError: true, content: [...] }`) |

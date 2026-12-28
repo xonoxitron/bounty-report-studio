@@ -4,7 +4,8 @@
  * Immune to Object.prototype key collisions and malformed/non-object inputs.
  */
 
-import { calculateCVSS31, parseVector40 } from './cvss31.mjs';
+import { calculateCVSS31 } from './cvss31.mjs';
+import { inspectVector40, parseVector40 } from './cvss40.mjs';
 import { PROGRAMS } from './programs.mjs';
 import { BUILTIN_AVATARS, DEFAULT_PROFILE, PALETTES, VECTORS } from './presets.mjs';
 
@@ -78,8 +79,11 @@ export function validateReport(input) {
       }
     }
   }
-  if (typeof input.cvss4 === 'string' && input.cvss4.trim() !== '' && !parseVector40(input.cvss4)) {
-    errors.push('Field "cvss4" must be empty or a valid FIRST.org CVSS:4.0 vector string.');
+  if (typeof input.cvss4 === 'string' && input.cvss4.trim() !== '') {
+    const v4Check = inspectVector40(input.cvss4);
+    if (!v4Check.valid) {
+      errors.push('Field "cvss4" invalid: ' + v4Check.error);
+    }
   }
   if (input.kev !== undefined && typeof input.kev !== 'boolean') {
     errors.push('Field "kev" must be a boolean when provided.');
@@ -93,7 +97,7 @@ export function validateReport(input) {
     if (!isPlainObject(input.sarifSource)) {
       errors.push('Field "sarifSource" must be a plain object when provided.');
     } else {
-      for (const sk of ['toolName', 'toolVersion', 'ruleId', 'level', 'uri', 'fingerprint']) {
+      for (const sk of ['toolName', 'toolVersion', 'ruleId', 'level', 'kind', 'uri', 'fingerprint']) {
         if (input.sarifSource[sk] !== undefined && (typeof input.sarifSource[sk] !== 'string' || hasNulByte(input.sarifSource[sk]))) {
           errors.push(`Field "sarifSource.${sk}" must be a string without NUL bytes.`);
         }
@@ -352,7 +356,7 @@ export function normalizeReport(raw = {}) {
   if (isPlainObject(src.sarifSource)) {
     const ss = src.sarifSource;
     const cleanSource = {};
-    for (const sk of ['toolName', 'toolVersion', 'ruleId', 'level', 'uri', 'fingerprint']) {
+    for (const sk of ['toolName', 'toolVersion', 'ruleId', 'level', 'kind', 'uri', 'fingerprint']) {
       if (typeof ss[sk] === 'string' && ss[sk].trim()) cleanSource[sk] = ss[sk].replace(/\0/g, '').trim();
     }
     if (Number.isInteger(ss.startLine) && ss.startLine >= 1) cleanSource.startLine = ss.startLine;

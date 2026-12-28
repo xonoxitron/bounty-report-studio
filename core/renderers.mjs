@@ -7,6 +7,7 @@
  */
 
 import { CVSS31_DEF, calculateCVSS31 } from './cvss31.mjs';
+import { calculateCVSS40, parseVector40 } from './cvss40.mjs';
 import { getProgram } from './programs.mjs';
 import {
   BUILTIN_AVATARS,
@@ -235,6 +236,8 @@ export const DOSSIER_CSS = `
 }
 .d-cvss-line{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;font-size:10.5px;color:var(--d-muted)}
 .d-cvss-pill{font-size:10px;padding:2px 8px;border:1px solid var(--d-line);background:var(--d-surf);color:var(--d-fg);letter-spacing:.04em;max-width:100%;overflow-wrap:anywhere}
+.d-cvss4-pill{border-color:var(--d-sev-border,var(--d-line));background:var(--d-sev-bg,var(--d-surf))}
+.d-cvss4-pill b{color:var(--d-sev-fg,var(--d-fg));font-weight:700}
 .d-kev-pill{border-color:color-mix(in srgb,var(--d-r) 65%,transparent);background:color-mix(in srgb,var(--d-r) 12%,transparent);color:var(--d-r);font-weight:700}
 .d-meta-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--d-line)}
 .d-meta-cell{padding:9px 12px 9px 0;border-bottom:1px solid var(--d-line-soft);min-width:0}
@@ -343,6 +346,7 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
   const r = normalizeReport(rawReport);
   const p = normalizeProfile(rawProfile);
   const cv = calculateCVSS31(r.cvss);
+  const cv4 = p.showCvss4 && r.cvss4 && parseVector40(r.cvss4) ? calculateCVSS40(r.cvss4) : null;
   const vm = Object.hasOwn(VECTORS, r.vector) ? VECTORS[r.vector] : VECTORS.offsec;
   const prog = getProgram(r.programId);
 
@@ -424,7 +428,7 @@ export function renderDossierInnerHtml(rawReport, rawProfile = DEFAULT_PROFILE) 
       <h1 class="d-title">${escHtml(r.title)}</h1>
       <div class="d-cvss-line">
         <span class="d-cvss-pill">${escHtml(cv.vector)}</span>
-        ${p.showCvss4 && r.cvss4 ? `<span class="d-cvss-pill">${escHtml(r.cvss4)}</span>` : ''}
+        ${cv4 ? `<span class="d-cvss-pill d-cvss4-pill ${cv4.cssClass}"><b>CVSS 4.0 ${cv4.score} ${cv4.tier}</b> &middot; ${escHtml(cv4.vector)}</span>` : ''}
         ${r.cve ? `<span class="d-cvss-pill">${escHtml(r.cve)}</span>` : ''}
         ${r.kev ? `<span class="d-cvss-pill d-kev-pill">CISA KEV: LISTED</span>` : ''}
         ${r.epss !== null ? `<span class="d-cvss-pill">EPSS ${(r.epss * 100).toFixed(2)}%</span>` : ''}
@@ -596,6 +600,7 @@ export function renderMarkdown(rawReport, rawProfile = DEFAULT_PROFILE, programI
   const p = normalizeProfile(rawProfile);
   const prog = getProgram(programIdOverride || r.programId);
   const cv = calculateCVSS31(r.cvss);
+  const cv4 = p.showCvss4 && r.cvss4 && parseVector40(r.cvss4) ? calculateCVSS40(r.cvss4) : null;
   const vm = Object.hasOwn(VECTORS, r.vector) ? VECTORS[r.vector] : VECTORS.offsec;
 
   const stepsMd = r.steps.filter(s => String(s || '').trim())
@@ -658,7 +663,7 @@ export function renderMarkdown(rawReport, rawProfile = DEFAULT_PROFILE, programI
 | **Version / Build / Commit** | ${escMdCode(r.version || '-')} |
 | **Vulnerability Class / CWE** | ${escMdCell(r.cwe || '-')} |
 ${r.cve ? `| **CVE Identifier(s)** | ${escMdCode(r.cve)} |\n` : ''}${r.kev ? `| **CISA KEV Status** | **LISTED (Known Exploited Vulnerability)** |\n` : ''}${r.epss !== null ? `| **EPSS Score** | **${(r.epss * 100).toFixed(2)}%** (\`${r.epss.toFixed(5)}\`) |\n` : ''}| **CVSS v3.1** | **${cv.score} (${cv.tier})** - \`${cv.vector}\` |
-${p.showCvss4 && r.cvss4 ? `| **CVSS v4.0 Reference** | ${escMdCode(r.cvss4)} |\n` : ''}${extraRows}| **Reproducibility** | ${escMdCell(r.reproRate || '-')} |
+${cv4 ? `| **CVSS v4.0 (${cv4.nomenclature})** | **${cv4.score} (${cv4.tier})** - ${escMdCode(cv4.vector)} |\n` : ''}${extraRows}| **Reproducibility** | ${escMdCell(r.reproRate || '-')} |
 | **Blast Radius** | ${escMdCell(r.blastRadius || '-')} |
 
 ---
@@ -742,8 +747,9 @@ export function renderLlmPrompt(rawReport, rawProfile = DEFAULT_PROFILE, program
 
   const gateChecklist = GATE_ITEMS.map((item, i) => `${i + 1}. ${item}`).join('\n');
 
-  const cvss4Ref = p.showCvss4 && rep.cvss4.trim()
-    ? ` | CVSS v4.0: ${codeOrDash(rep.cvss4)}`
+  const cv4Prompt = p.showCvss4 && rep.cvss4.trim() && parseVector40(rep.cvss4) ? calculateCVSS40(rep.cvss4) : null;
+  const cvss4Ref = cv4Prompt
+    ? ` | CVSS v4.0: **${cv4Prompt.score} (${cv4Prompt.tier})** ${codeOrDash(cv4Prompt.vector)}`
     : '';
 
   const redactStatus = shouldRedact

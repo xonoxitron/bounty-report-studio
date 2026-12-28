@@ -1,6 +1,6 @@
 # CLI Reference (`bounty-studio`)
 
-Complete command, flag, exit-code, piping, SARIF interop, SHA-256 manifest, PDF-export, and local-server reference for the **Bounty Report Studio v1.3.0** CLI ([`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs)).
+Complete command, flag, exit-code, piping, SARIF & Boresight draft interop, SHA-256 manifest, PDF-export, and local-server reference for the **Bounty Report Studio v1.4.0** CLI ([`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs)).
 
 - **Runtime:** Node.js `>= 18.0.0`, zero external runtime dependencies.
 - **Binaries:** `bounty-studio` (CLI) and `bounty-studio-mcp` (STDIO MCP server) declared in [`package.json`](../package.json).
@@ -17,6 +17,7 @@ Complete command, flag, exit-code, piping, SARIF interop, SHA-256 manifest, PDF-
   - [`profile-init`](#profile-init)
   - [`cvss`](#cvss)
   - [`import-sarif`](#import-sarif)
+  - [`import-boresight`](#import-boresight)
   - [`manifest`](#manifest)
   - [`redact`](#redact)
   - [`lint`](#lint)
@@ -63,7 +64,7 @@ The parser in [`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs) enforces stric
 
 | Syntax | Supported Flags | Behavior |
 | :--- | :--- | :--- |
-| Boolean flags | `--json`, `--strict`, `--redact`, `--raw-slot`, `--json-report`, `--all`, `--help` (`-h`), `--version` (`-v`) | Bare `--flag` sets `true`. Explicit `--flag=true` or `--flag=false` is supported. Any other value after `=` (for example `--strict=yes` or `--raw-slot=no`) exits with code `2`. Boolean flags never consume a following positional argument. |
+| Boolean flags | `--json`, `--strict`, `--redact`, `--no-redact`, `--strict-redact`, `--raw-slot`, `--json-report`, `--all`, `--help` (`-h`), `--version` (`-v`) | Bare `--flag` sets `true`. Explicit `--flag=true` or `--flag=false` is supported. Passing both `--redact` and `--no-redact` exits with code `2`. Any other value after `=` exits with code `2`. Boolean flags never consume a following positional argument. |
 | Value flags | `--preset`, `--program`, `--profile`, `--format`, `--prompt-mode`, `--theme`, `--port`, `--out` (`-o`), `--index`, `--verify`, `--attach`, `--root` | Accepts `--flag <value>` or `--flag=<value>`. In space-separated form (`--flag <value>` or `-o <path>`), the value must be non-empty and must not start with `-`. In `=` form (`--flag=<value>`), the value must be non-empty. `-o` accepts space-separated syntax only. |
 | End-of-options | `--` | Stops flag parsing; every subsequent token is treated as a positional argument (useful for filenames starting with `-`, such as `lint --strict -- -finding.json`). |
 | STDIN token | `-` | Treated as a positional argument (not a flag) indicating `STDIN` on `redact`, `lint`, and `render`. |
@@ -71,7 +72,7 @@ The parser in [`cli/bounty-studio.mjs`](../cli/bounty-studio.mjs) enforces stric
 
 ### Global Precedence
 
-1. **Version (`-v`, `--version`, `version`)** is evaluated first and prints `1.3.0` to `STDOUT` with exit code `0`, even when combined with another subcommand (for example `node cli/bounty-studio.mjs init --version`).
+1. **Version (`-v`, `--version`, `version`)** is evaluated first and prints `1.4.0` to `STDOUT` with exit code `0`, even when combined with another subcommand (for example `node cli/bounty-studio.mjs init --version`).
 2. **Help (`-h`, `--help`, `help`, or no arguments)** is evaluated second and prints CLI usage to `STDOUT` with exit code `0`.
 3. **Unknown subcommands** exit with code `2`.
 
@@ -112,18 +113,19 @@ node cli/bounty-studio.mjs init --preset web_api --program hackerone \
 | :--- | :--- | :--- |
 | [`init`](#init) | Generate a finding JSON from a domain preset | `--preset`, `--program`, `--profile`, `-o` |
 | [`profile-init`](#profile-init) | Generate a default researcher branding profile JSON | `-o` |
-| [`cvss`](#cvss) | Compute FIRST.org CVSS v3.1 score & mappings, or parse/validate CVSS v4.0 | *(positional vector)* |
-| [`import-sarif`](#import-sarif) | Convert OASIS SARIF 2.1.0 into validated, redacted finding draft(s) | `--program`, `--profile`, `--index`, `--all`, `--redact`, `-o` |
+| [`cvss`](#cvss) | Compute official FIRST.org CVSS v3.1 OR CVSS v4.0 MacroVector score & mappings | *(positional vector)* |
+| [`import-sarif`](#import-sarif) | Convert OASIS SARIF 2.1.0 into validated, redacted finding draft(s) | `--program`, `--profile`, `--index`, `--all`, `--redact`, `--no-redact`, `-o` |
+| [`import-boresight`](#import-boresight) | Import native BORESIGHT draft JSON (`xonoxitron.bounty-report-studio.draft.v1`; alias `import-draft`) | `--program`, `--profile`, `--redact`, `--no-redact`, `--json`, `-o` |
 | [`manifest`](#manifest) | Generate or verify a deterministic SHA-256 cryptographic evidence manifest | `--verify`, `--attach`, `--root`, `--profile`, `--redact`, `-o` |
 | [`redact`](#redact) | Scrub credentials & PII from plain text or finding JSON | `--json-report`, `-o` |
-| [`lint`](#lint) | Validate schema + run secret, tone, and program triage gate | `--program`, `--strict`, `--json` |
-| [`render`](#render) | Compile finding JSON to Markdown, HTML, A4 PDF, JSON, SARIF 2.1.0, or LLM prompt | `--format`, `--program`, `--theme`, `--prompt-mode`, `--raw-slot`, `--profile`, `--redact`, `-o` |
+| [`lint`](#lint) | Validate schema + run secret, tone, and program triage gate (auto-detects Boresight drafts) | `--program`, `--strict`, `--json` |
+| [`render`](#render) | Compile finding JSON (or Boresight draft) to Markdown, HTML, A4 PDF, JSON, SARIF 2.1.0, or LLM prompt | `--format`, `--program`, `--theme`, `--prompt-mode`, `--raw-slot`, `--profile`, `--redact`, `--no-redact`, `--strict-redact`, `-o` |
 | [`programs`](#programs) | List all 12 supported bug bounty platform adapters | `--json` |
 | [`presets`](#presets) | List all 6 domain presets | `--json` |
 | [`schema`](#schema) | Print strict JSON Schema (`report` or `profile`) | *(positional `report\|profile`)* |
 | [`serve`](#serve) | Launch hardened loopback-only Web Studio server | `--port` |
-| [`mcp`](#mcp) | Start native STDIO MCP server | *(none)* |
-| [`version`](#version) | Print version (`1.3.0`) | `-v`, `--version` |
+| [`mcp`](#mcp) | Start native STDIO MCP `2025-11-25` server | *(none)* |
+| [`version`](#version) | Print version (`1.4.0`) | `-v`, `--version` |
 
 ---
 
@@ -177,15 +179,16 @@ See [`WEB_STUDIO_GUIDE.md`](./WEB_STUDIO_GUIDE.md) for all 5 palettes, 3 built-i
 Calculate official FIRST.org CVSS v3.1 base score (with Appendix A integer `Roundup`), exploitability/impact subscores, and cross-platform ratings (Bugcrowd VRT, Microsoft MSRC, Intigriti).
 
 ```text
-bounty-studio cvss <CVSS:3.1/AV:.../AC:.../PR:.../UI:.../S:.../C:.../I:.../A:...>
+bounty-studio cvss <CVSS:3.1/... | CVSS:4.0/...>
 ```
 
-- The `CVSS:3.1/` prefix is optional; valid Temporal/Environmental suffixes are accepted and ignored for Base Score computation. Non-3.1 prefixes (`CVSS:2.0/`, `CVSS:3.0/`, `CVSS:4.0/`), duplicate keys, empty `//` segments, and unknown keys are rejected.
-- Writes pretty-printed JSON to `STDOUT`.
+- Supports both FIRST.org **CVSS v3.1** (prefix optional, valid Temporal/Environmental suffixes accepted) AND official FIRST.org **CVSS v4.0 MacroVector** (`CVSS:4.0/...`, full `EQ1`-`EQ6` interpolation across Base, Threat, Environmental, and Supplemental metrics).
+- Writes pretty-printed JSON to `STDOUT` (including `score`, `scoreNum`, `tier`, `nomenclature`, `macroVector`, and `eq` for CVSS v4.0).
 - Missing vector argument exits `2`; invalid vector string exits `1`.
 
 ```bash
 node cli/bounty-studio.mjs cvss "CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N"
+node cli/bounty-studio.mjs cvss "CVSS:4.0/AV:N/AC:L/AT:P/PR:L/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N"
 ```
 
 Example output:
@@ -213,11 +216,24 @@ Example output:
 Import an OASIS SARIF 2.1.0 document (from `BORESIGHT`, `METAMORPH`, `IRONFORGE`, `SHEARWALL`, Semgrep, CodeQL, Trivy, or Nuclei) via file path or STDIN (`-`) into schema-validated, auto-redacted finding draft(s).
 
 ```text
-bounty-studio import-sarif [file|-] [--program <id>] [--profile <file.json>] [--index <n>|--all] [--redact|--redact=false] [-o <out.json>]
+bounty-studio import-sarif [file|-] [--program <id>] [--profile <file.json>] [--index <n>|--all] [--redact|--no-redact] [-o <out.json>]
 ```
 
 - By default outputs finding `--index 0` as a standalone finding JSON ready for `lint` / `render`; pass `--all` to emit the full `{ reports, skipped, summary }` JSON bundle.
-- Auto-redacts secrets by default (`--redact=false` disables).
+- Auto-redacts secrets by default (`--no-redact` or `--redact=false` disables).
+
+---
+
+### `import-boresight`
+
+Import a native BORESIGHT export JSON (`xonoxitron.bounty-report-studio.draft.v1`, emitted by `boresight export bounty-report-studio`) via file path or STDIN (`-`) into a schema-validated, auto-redacted Bounty Report Studio finding object. Also available under the alias `import-draft`, and auto-detected directly by `lint`, `render`, and `manifest`.
+
+```text
+bounty-studio import-boresight [file|-] [--program <id>] [--profile <file.json>] [--redact|--no-redact] [--json] [-o <out.json>]
+```
+
+- Infers `programId` from the draft's target program name when `--program` is omitted (defaults to `hackerone`).
+- Auto-redacts secrets by default (`--no-redact` or `--redact=false` disables); pass `--json` to emit the full `{ report, sourceEngine, schema, redactedSecrets, priorArtCount, empiricalPayoutUsd, empiricalCvss }` wrapper.
 
 ---
 
@@ -467,7 +483,7 @@ If `dist/bounty-report-studio.html` does not exist, `serve` exits with code `1` 
 | Path | Status | Content-Type / Response |
 | :--- | :--- | :--- |
 | `/`, `/index.html`, `/bounty-report-studio.html` | `200 OK` | `text/html; charset=utf-8` (fresh read of `dist/bounty-report-studio.html`; `500` if unreadable) |
-| `/health` | `200 OK` | `application/json; charset=utf-8` (`{"status":"ok","version":"1.3.0"}`) |
+| `/health` | `200 OK` | `application/json; charset=utf-8` (`{"status":"ok","version":"1.4.0"}`) |
 | `/favicon.ico` | `204 No Content` | Empty body |
 | Any other path | `404 Not Found` | `text/plain; charset=utf-8` (`Not Found`) |
 
@@ -498,7 +514,7 @@ bounty-studio mcp
 
 ### `version`
 
-Print the installed CLI version (`1.3.0`) to `STDOUT` and exit `0`.
+Print the installed CLI version (`1.4.0`) to `STDOUT` and exit `0`.
 
 ```bash
 node cli/bounty-studio.mjs version

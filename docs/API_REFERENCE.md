@@ -1,6 +1,6 @@
 # Programmatic API Reference (Node.js ESM)
 
-Complete reference for all **8 exported ES Module subpaths** (**56 exports**) in **Bounty Report Studio v1.3.0** ([`package.json`](../package.json)).
+Complete reference for all **9 exported ES Module subpaths** (**67 exports**) in **Bounty Report Studio v1.4.0** ([`package.json`](../package.json)).
 
 - **Runtime:** Node.js `>= 18.0.0`, native ESM (`"type": "module"`), zero external runtime dependencies.
 - **Security Posture:** Prototype-pollution immune (`Object.hasOwn()` allowlists), linear-time `O(n)` ReDoS-free parsers/scanners, and strict data-URI / Markdown / HTML escaping.
@@ -11,6 +11,7 @@ Complete reference for all **8 exported ES Module subpaths** (**56 exports**) in
 - [Error-Handling Contract](#error-handling-contract)
 - [Subpath Reference](#subpath-reference)
   - [`./core/cvss31`](#corecvss31)
+  - [`./core/cvss40`](#corecvss40)
   - [`./core/programs`](#coreprograms)
   - [`./core/presets`](#corepresets)
   - [`./core/linter`](#corelinter)
@@ -25,18 +26,19 @@ Complete reference for all **8 exported ES Module subpaths** (**56 exports**) in
 
 ## Exported Subpaths and Imports
 
-[`package.json`](../package.json) declares 8 explicit subpath exports (no default root entry):
+[`package.json`](../package.json) declares 9 explicit subpath exports (no default root entry):
 
 | Subpath Export | Source File | Responsibility |
 | :--- | :--- | :--- |
-| `bounty-report-studio/core/cvss31` | [`core/cvss31.mjs`](../core/cvss31.mjs) | FIRST.org CVSS v3.1 vector parser, Appendix A `Roundup`, base score, platform severity mappings, and CVSS v4.0 vector parser/validator |
+| `bounty-report-studio/core/cvss31` | [`core/cvss31.mjs`](../core/cvss31.mjs) | FIRST.org CVSS v3.1 vector parser, Appendix A `Roundup`, base score, platform severity mappings, and backwards-compatible CVSS v4.0 re-exports |
+| `bounty-report-studio/core/cvss40` | [`core/cvss40.mjs`](../core/cvss40.mjs) | Official FIRST.org CVSS v4.0 270-MacroVector table + `EQ1`-`EQ6` distance-interpolation numeric scorer (`calculateCVSS40`, `inspectVector40`, `computeMacroVector40`, `cvss40SeverityTier`) |
 | `bounty-report-studio/core/programs` | [`core/programs.mjs`](../core/programs.mjs) | Registry of all 12 bug bounty platforms and VRP adapters (`extraLint`, `markdownExtraRows`) |
 | `bounty-report-studio/core/presets` | [`core/presets.mjs`](../core/presets.mjs) | `VERSION`, 6 domain presets, 4 vectors, 5 palettes, 3 SVG avatars, `DEFAULT_PROFILE`, and preset factory |
 | `bounty-report-studio/core/linter` | [`core/linter.mjs`](../core/linter.mjs) | 16-point triage gate, linear-time credential & PII scrubber, and program-aware report linter |
 | `bounty-report-studio/core/validate` | [`core/validate.mjs`](../core/validate.mjs) | Schema-parity validators, normalizers, NUL-byte guard, image data-URI allowlist, and code language sanitizer |
 | `bounty-report-studio/core/manifest` | [`core/manifest.mjs`](../core/manifest.mjs) | Pure-JS FIPS 180-4 SHA-256, canonical JSON serializer, and deterministic evidence manifest generator/verifier |
 | `bounty-report-studio/core/renderers` | [`core/renderers.mjs`](../core/renderers.mjs) | Platform Markdown, paste-ready LLM disclosure prompts, standalone zero-JS HTML, inner dossier HTML, theme resolver, and escaping helpers |
-| `bounty-report-studio/core/sarif` | [`core/sarif.mjs`](../core/sarif.mjs) | Bi-directional OASIS SARIF 2.1.0 importer (`parseSarif`, `importSarifToReports`) and exporter (`renderSarif`, `renderSarifJson`) |
+| `bounty-report-studio/core/sarif` | [`core/sarif.mjs`](../core/sarif.mjs) | 4-producer OASIS SARIF 2.1.0 importer/exporter (`parseSarif`, `importSarifToReports`, `renderSarif`, `renderSarifJson`) and native Boresight draft importer (`isBoresightDraft`, `importBoresightDraft`) |
 
 ### Import Styles
 
@@ -150,6 +152,23 @@ console.log({
 
 ---
 
+### `./core/cvss40`
+
+Source: [`core/cvss40.mjs`](../core/cvss40.mjs)
+
+#### Exports (8)
+
+- **`CVSS40_BASE_DEF`** - Ordered metadata for all 11 mandatory FIRST.org CVSS v4.0 base metrics (`AV`, `AC`, `AT`, `PR`, `UI`, `VC`, `VI`, `VA`, `SC`, `SI`, `SA`).
+- **`CVSS40_MACROVECTOR_LOOKUP`** - Frozen official FIRST.org 270-entry MacroVector score table.
+- **`inspectVector40(vectorStr: string)`** - Non-throwing linear-time parser/validator returning `{ valid: true, version: '4.0', vector, metrics, optional }` or `{ valid: false, error: string }`.
+- **`parseVector40(vectorStr: string)`** - Linear-time FIRST.org CVSS v4.0 parser returning `{ version: '4.0', vector, metrics, optional } | null`.
+- **`validateCvss40(vectorStr: string): boolean`** - Returns `true` iff `inspectVector40(vectorStr).valid`.
+- **`computeMacroVector40(metrics, optional = {})`** - Computes the 6-digit MacroVector string (`EQ1..EQ6`), individual `eq` integers, and effective metric values.
+- **`calculateCVSS40(metricsOrVector: string | object)`** - Computes the exact official FIRST.org CVSS v4.0 numeric score (`0.0`-`10.0`) via MacroVector + `EQ1`-`EQ6` distance interpolation across `CVSS-B`, `CVSS-BT`, `CVSS-BE`, and `CVSS-BTE` (including Safety `MSI:S`/`MSA:S`). Returns `{ valid: true, version: '4.0', nomenclature, vector, metrics, optional, score, scoreNum, tier, cssClass, vrt, msrc, intigriti, macroVector, eq }`. Throws descriptive `Error` on invalid input.
+- **`cvss40SeverityTier(scoreNum: number)`** - Maps numeric score to `{ tier, cssClass, vrt, msrc, intigriti }`.
+
+---
+
 ### `./core/programs`
 
 Source: [`core/programs.mjs`](../core/programs.mjs)
@@ -218,7 +237,7 @@ Source: [`core/presets.mjs`](../core/presets.mjs)
 
 #### Constants
 
-- **`VERSION`** - `'1.3.0'` (`string`).
+- **`VERSION`** - `'1.4.0'` (`string`).
 - **`VECTORS`** - `Record<'ai' | 'offsec' | 're_hw' | 'crypto', { id, label, short, colorDark, colorLight }>`.
 - **`PALETTES`** - `Record<'v4_prism' | 'mono_noir' | 'cobalt_corp' | 'phosphor_crt' | 'crimson_ops', { id, name, dark: PaletteTokens, light: PaletteTokens }>` where `PaletteTokens` is `{ v, a, g, c, r, prism }`.
 - **`BUILTIN_AVATARS`** - `Record<'prism_glider' | 'hex_badge' | 'minimal_shield', string>` (`data:image/svg+xml;utf8,...` URIs).
@@ -531,15 +550,18 @@ console.log({
 
 Source: [`core/sarif.mjs`](../core/sarif.mjs)
 
-#### Exports (8)
+#### Exports (11)
 
 - **`SARIF_SCHEMA_URI`** - `'https://json.schemastore.org/sarif-2.1.0.json'`.
 - **`SARIF_VERSION`** - `'2.1.0'`.
+- **`BORESIGHT_DRAFT_SCHEMA`** - `'xonoxitron.bounty-report-studio.draft.v1'`.
 - **`MAX_SARIF_BYTES`** - `16 * 1024 * 1024` (16 MiB default parser cap).
 - **`MAX_SARIF_RESULTS`** - `500` (default max results imported per invocation).
 - **`parseSarif(sarifInput: string | object, options = {}): object`** - Parses and validates OASIS SARIF 2.1.0 with NUL-byte rejection and size bounds.
-- **`importSarifToReports(sarifInput: string | object, options = {}): { reports: Report[], skipped: number, summary: object }`** - Converts OASIS SARIF 2.1.0 findings from `BORESIGHT`, `METAMORPH`, `IRONFORGE`, `SHEARWALL`, Semgrep, CodeQL, Trivy, or Nuclei into schema-validated, auto-redacted (`redact !== false`), CVSS-scored disclosure drafts preserving CWE, CVE, CISA KEV, EPSS, CVSS v3.1/v4.0, `codeFlows`, and `fixes`.
-- **`renderSarif(rawReportOrReports, rawProfile = DEFAULT_PROFILE, options = {}): object`** - Compiles one or more validated reports into deterministic OASIS SARIF 2.1.0 (auto-redacted by default, SHA-256 `partialFingerprints`).
+- **`importSarifToReports(sarifInput: string | object, options = {}): { reports: Report[], skipped: number, summary: object }`** - Converts OASIS SARIF 2.1.0 findings from `BORESIGHT`, `METAMORPH`, `IRONFORGE`, `SHEARWALL`, Semgrep, CodeQL, Trivy, or Nuclei into schema-validated, auto-redacted (`redact !== false`), CVSS-scored disclosure drafts preserving CWE, CVE (including `rule.fullDescription.text`), CISA KEV / `kevPriority` / `cisa-kev`, EPSS, exact FIRST.org CVSS v3.1 & v4.0 MacroVector scores, `rule.help.markdown`, `regulations`, `logicalLocations`, `kind: "review"`, `h1_precedents`, `empirical_median_bounty_usd`, `codeFlows`, and `fixes`.
+- **`isBoresightDraft(obj: unknown): boolean`** - Returns `true` iff `obj` is a plain object with `schema === BORESIGHT_DRAFT_SCHEMA`.
+- **`importBoresightDraft(draftInput: string | object, options = {}): { report: Report, sourceEngine: string, schema: string, redactedSecrets: number, priorArtCount: number, empiricalPayoutUsd: object, empiricalCvss: object }`** - Natively ingests `xonoxitron.bounty-report-studio.draft.v1` JSON (emitted by `boresight export bounty-report-studio`) into a schema-validated, auto-redacted `BountyReportStudioFinding`.
+- **`renderSarif(rawReportOrReports, rawProfile = DEFAULT_PROFILE, options = {}): object`** - Compiles one or more validated reports into deterministic OASIS SARIF 2.1.0 (auto-redacted by default, `ruleIndex`, `semanticVersion`, `invocations`, exact CVSS v4.0 properties, and SHA-256 `partialFingerprints`).
 - **`renderSarifJson(rawReportOrReports, rawProfile = DEFAULT_PROFILE, options = {}): string`** - Pretty-printed JSON string wrapper around `renderSarif()`.
 
 ---
@@ -601,7 +623,7 @@ console.log({
 ## Related Documentation
 
 - [`CLI_REFERENCE.md`](./CLI_REFERENCE.md) - Command-line flags, exit codes, piping, PDF export, and `serve` hardening
-- [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) - Native STDIO MCP server (8 tools, 3 resources) and agent workflows
+- [`AGENTIC_WORKFLOWS.md`](./AGENTIC_WORKFLOWS.md) - Native STDIO MCP `2025-11-25` server (14 tools, 3 resources) and agent workflows
 - [`WEB_STUDIO_GUIDE.md`](./WEB_STUDIO_GUIDE.md) - Offline browser workbench and `profile.json` customization guide
 - [`SECURITY_REDACTION.md`](./SECURITY_REDACTION.md) - Offline CSP, XSS defenses, and credential-redaction rulebook
 - [`PROGRAMS_MATRIX.md`](./PROGRAMS_MATRIX.md) - 12 bug bounty platform adapters and `extraLint` rules

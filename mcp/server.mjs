@@ -4,8 +4,10 @@
  * for Bounty Report Studio.
  *
  * Compatible with Claude Code, Cursor, Codex, Antigravity, LangGraph, and any MCP client.
- * Supports both newline-delimited JSON-RPC 2.0 AND multi-header Content-Length framing,
- * batch requests, protocol version negotiation, and bounded memory limits.
+ * Supports MCP 2025-11-25, 2025-06-18, 2025-03-26, and 2024-11-05 protocol negotiation,
+ * tool annotations, structured outputSchema + structuredContent, dual STDIO framing
+ * (newline-delimited JSON-RPC 2.0 & multi-header Content-Length), batch requests, and
+ * bounded memory / nesting / NUL-byte security limits.
  */
 
 import fs from 'node:fs';
@@ -13,18 +15,20 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { calculateCVSS31 } from '../core/cvss31.mjs';
+import { calculateCVSS40 } from '../core/cvss40.mjs';
 import { PROGRAM_LIST, PROGRAMS } from '../core/programs.mjs';
 import { DEFAULT_PROFILE, PRESETS, VERSION, createReportFromPreset } from '../core/presets.mjs';
 import { lintReport, redactReport, redactSecrets } from '../core/linter.mjs';
 import { buildEvidenceManifest, verifyEvidenceManifest } from '../core/manifest.mjs';
 import { renderLlmPrompt, renderMarkdown, renderStandaloneHtml } from '../core/renderers.mjs';
-import { importSarifToReports, renderSarifJson } from '../core/sarif.mjs';
+import { importBoresightDraft, importSarifToReports, renderSarifJson } from '../core/sarif.mjs';
 import { normalizeProfile, validateProfile, validateReport } from '../core/validate.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const SUPPORTED_PROTOCOL_VERSIONS = new Set(['2024-11-05', '2025-03-26', '2025-06-18']);
+const SUPPORTED_PROTOCOL_VERSIONS = new Set(['2024-11-05', '2025-03-26', '2025-06-18', '2025-11-25']);
+const DEFAULT_PROTOCOL_VERSION = '2025-11-25';
 const MAX_HEADER_BYTES = 8 * 1024;
 const MAX_MESSAGE_BYTES = 32 * 1024 * 1024;
 const MAX_JSON_DEPTH = 32;
@@ -65,48 +69,151 @@ function loadWoff2() {
   return fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim() : '';
 }
 
+const READ_ONLY_ANNOTATIONS = Object.freeze({
+  readOnlyHint: true,
+  destructiveHint: false,
+  idempotentHint: true,
+  openWorldHint: false
+});
+
 const TOOLS = [
   {
     name: 'list_programs',
     description: 'List all 12 supported bug bounty platforms and flagship VRPs along with severity scales, payout multipliers, and rejection traps.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false }
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'List Bug Bounty Programs' },
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    outputSchema: {
+      type: 'object',
+      required: ['count', 'programs'],
+      properties: {
+        count: { type: 'integer' },
+        programs: {
+          type: 'array',
+          items: {
+            type: 'object',
+            required: ['id', 'name', 'category', 'severityScale'],
+            properties: {
+              id: { type: 'string' },
+              name: { type: 'string' },
+              category: { type: 'string' },
+              severityScale: { type: 'string' },
+              payoutMultipliers: { type: 'array', items: { type: 'string' } },
+              rejectionTraps: { type: 'array', items: { type: 'string' } }
+            }
+          }
+        }
+      }
+    }
   },
   {
     name: 'get_report_template',
     description: 'Return a structured starter report JSON payload for a target domain preset and bug bounty program.',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Get Report Template' },
     inputSchema: {
       type: 'object',
       properties: {
         preset: { type: 'string', enum: Object.keys(PRESETS), default: 'web_api' },
         programId: { type: 'string', enum: PROGRAM_LIST.map(p => p.id) }
       }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['title', 'programId', 'vector', 'tldr', 'cvss', 'steps'],
+      properties: {
+        title: { type: 'string' },
+        programId: { type: 'string' },
+        vector: { type: 'string' },
+        tldr: { type: 'string' },
+        cvss: { type: 'object' },
+        steps: { type: 'array', items: { type: 'string' } }
+      }
     }
   },
   {
     name: 'calculate_cvss31',
     description: 'Calculate official FIRST.org CVSS v3.1 base score, severity tier, subscores, Bugcrowd VRT, MSRC, and Intigriti mappings from metrics or a CVSS:3.1 vector string.',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Calculate CVSS v3.1 Score' },
     inputSchema: {
       type: 'object',
       properties: {
         vector: { type: 'string', description: 'CVSS:3.1 vector string (e.g., CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N)' },
         metrics: { type: 'object', description: 'Base metrics object {AV,AC,PR,UI,S,C,I,A}' }
       }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['score', 'scoreNum', 'tier', 'vector', 'metrics'],
+      properties: {
+        score: { type: 'string' },
+        scoreNum: { type: 'number' },
+        tier: { type: 'string' },
+        vrt: { type: 'string' },
+        msrc: { type: 'string' },
+        intigriti: { type: 'string' },
+        vector: { type: 'string' },
+        impact: { type: 'string' },
+        exploitability: { type: 'string' },
+        metrics: { type: 'object' }
+      }
+    }
+  },
+  {
+    name: 'calculate_cvss40',
+    description: 'Calculate official FIRST.org CVSS v4.0 MacroVector numeric score (0.0-10.0), severity tier, nomenclature (CVSS-B/BT/BE/BTE), EQ1-EQ6 breakdown, and cross-program mappings from a CVSS:4.0 vector string or metrics object.',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Calculate CVSS v4.0 MacroVector Score' },
+    inputSchema: {
+      type: 'object',
+      properties: {
+        vector: { type: 'string', description: 'CVSS:4.0 vector string (e.g., CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N)' },
+        metrics: { type: 'object', description: 'CVSS v4.0 metrics object {AV,AC,AT,PR,UI,VC,VI,VA,SC,SI,SA,...}' }
+      }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['valid', 'version', 'nomenclature', 'vector', 'score', 'scoreNum', 'tier', 'macroVector', 'eq', 'metrics'],
+      properties: {
+        valid: { type: 'boolean' },
+        version: { type: 'string' },
+        nomenclature: { type: 'string' },
+        vector: { type: 'string' },
+        score: { type: 'string' },
+        scoreNum: { type: 'number' },
+        tier: { type: 'string' },
+        vrt: { type: 'string' },
+        msrc: { type: 'string' },
+        intigriti: { type: 'string' },
+        macroVector: { type: 'string' },
+        eq: { type: 'object' },
+        metrics: { type: 'object' },
+        optional: { type: 'object' }
+      }
     }
   },
   {
     name: 'redact_secrets',
     description: 'Deterministically scrub live JWTs, Bearer tokens, API keys, cloud secrets, private keys, and session cookies from raw text or a report JSON object.',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Redact Secrets & PII' },
     inputSchema: {
       type: 'object',
       properties: {
         text: { type: 'string', description: 'Raw HTTP request, trace, or log text to sanitize' },
         report: { type: 'object', description: 'Structured report JSON object to sanitize in full' }
       }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['replacements'],
+      properties: {
+        text: { type: 'string' },
+        report: { type: 'object' },
+        replacements: { type: 'integer' }
+      }
     }
   },
   {
     name: 'lint_report',
     description: 'Validate a structured report JSON against schema, secret-leak rules, hype-language rules, and program-specific triage criteria. Returns blockers, advisories, and readiness score (0-100).',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Lint Vulnerability Report' },
     inputSchema: {
       type: 'object',
       required: ['report'],
@@ -114,11 +221,27 @@ const TOOLS = [
         report: { type: 'object' },
         programId: { type: 'string', enum: PROGRAM_LIST.map(p => p.id) }
       }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['schema', 'program', 'passed', 'strictPassed', 'errCount', 'warnCount', 'readiness', 'findings'],
+      properties: {
+        schema: { type: 'object' },
+        program: { type: 'string' },
+        programName: { type: 'string' },
+        passed: { type: 'boolean' },
+        strictPassed: { type: 'boolean' },
+        errCount: { type: 'integer' },
+        warnCount: { type: 'integer' },
+        readiness: { type: 'number' },
+        findings: { type: 'array', items: { type: 'object' } }
+      }
     }
   },
   {
     name: 'render_markdown',
     description: 'Compile a validated report JSON into submission-ready platform-native Markdown for any of the 12 top bug bounty programs.',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Render Platform Markdown' },
     inputSchema: {
       type: 'object',
       required: ['report'],
@@ -128,11 +251,21 @@ const TOOLS = [
         profile: { type: 'object', description: 'Optional researcher customization profile' },
         autoRedact: { type: 'boolean', default: true }
       }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['format', 'programId', 'markdown'],
+      properties: {
+        format: { type: 'string' },
+        programId: { type: 'string' },
+        markdown: { type: 'string' }
+      }
     }
   },
   {
     name: 'render_html_dossier',
     description: 'Compile a validated report JSON into a standalone, zero-JS, offline V4-styled HTML dossier (Obsidian Dark or Boardroom Light, ready for full-bleed A4 PDF export).',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Render Standalone HTML Dossier' },
     inputSchema: {
       type: 'object',
       required: ['report'],
@@ -143,11 +276,21 @@ const TOOLS = [
         profile: { type: 'object', description: 'Optional researcher branding, palette, and font profile' },
         autoRedact: { type: 'boolean', default: true }
       }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['format', 'theme', 'html'],
+      properties: {
+        format: { type: 'string' },
+        theme: { type: 'string' },
+        html: { type: 'string' }
+      }
     }
   },
   {
     name: 'render_llm_prompt',
     description: 'Generate a self-contained, paste-ready, auto-redacted LLM / agent prompt bundling target-program payout multipliers, rejection traps, the 16-point triage gate, researcher branding, and a carefully styled Markdown or JSON report template.',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Render LLM Disclosure Prompt' },
     inputSchema: {
       type: 'object',
       required: ['report'],
@@ -159,11 +302,21 @@ const TOOLS = [
         autoRedact: { type: 'boolean', default: true, description: 'Auto-redact live secrets before prompt export (default: true)' },
         includeRawSlot: { type: 'boolean', default: true, description: 'Append raw finding notes paste-slot marker (default: true)' }
       }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['format', 'mode', 'prompt'],
+      properties: {
+        format: { type: 'string' },
+        mode: { type: 'string' },
+        prompt: { type: 'string' }
+      }
     }
   },
   {
     name: 'import_sarif',
     description: 'Import an OASIS SARIF 2.1.0 payload (JSON string or object from BORESIGHT, METAMORPH, IRONFORGE, SHEARWALL, Semgrep, or CodeQL) into schema-validated, auto-redacted, CVSS-scored Bounty Report Studio finding drafts.',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Import OASIS SARIF 2.1.0' },
     inputSchema: {
       type: 'object',
       required: ['sarif'],
@@ -174,11 +327,49 @@ const TOOLS = [
         autoRedact: { type: 'boolean', default: true },
         maxResults: { type: 'integer', minimum: 1, maximum: 500, default: 500 }
       }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['reports', 'skipped', 'summary'],
+      properties: {
+        reports: { type: 'array', items: { type: 'object' } },
+        skipped: { type: 'integer' },
+        summary: { type: 'object' }
+      }
+    }
+  },
+  {
+    name: 'import_boresight_draft',
+    description: 'Import a native BORESIGHT export payload (xonoxitron.bounty-report-studio.draft.v1 JSON string or object) into a schema-validated, auto-redacted Bounty Report Studio finding object.',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Import Boresight Draft JSON' },
+    inputSchema: {
+      type: 'object',
+      required: ['draft'],
+      properties: {
+        draft: { description: 'BORESIGHT xonoxitron.bounty-report-studio.draft.v1 JSON string or parsed object' },
+        programId: { type: 'string', enum: Object.keys(PROGRAMS), description: 'Optional bug bounty program adapter override' },
+        profile: { type: 'object', description: 'Optional researcher branding profile for reportId prefixing' },
+        autoRedact: { type: 'boolean', default: true }
+      }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['report', 'sourceEngine', 'schema', 'redactedSecrets', 'priorArtCount'],
+      properties: {
+        report: { type: 'object' },
+        sourceEngine: { type: 'string' },
+        schema: { type: 'string' },
+        redactedSecrets: { type: 'integer' },
+        priorArtCount: { type: 'integer' },
+        empiricalPayoutUsd: { type: 'object' },
+        empiricalCvss: { type: 'object' }
+      }
     }
   },
   {
     name: 'render_sarif',
     description: 'Export one validated report JSON (or an array of reports) into deterministic OASIS SARIF 2.1.0 JSON for downstream security suites or GitHub Code Scanning.',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Export OASIS SARIF 2.1.0' },
     inputSchema: {
       type: 'object',
       required: ['report'],
@@ -188,11 +379,21 @@ const TOOLS = [
         profile: { type: 'object', description: 'Optional researcher branding profile' },
         autoRedact: { type: 'boolean', default: true }
       }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['version', 'runs'],
+      properties: {
+        $schema: { type: 'string' },
+        version: { type: 'string' },
+        runs: { type: 'array', items: { type: 'object' } }
+      }
     }
   },
   {
     name: 'create_evidence_manifest',
     description: 'Generate a deterministic SHA-256 cryptographic evidence manifest covering the canonical finding JSON, all PoC blocks, and all visual exhibits.',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Create SHA-256 Evidence Manifest' },
     inputSchema: {
       type: 'object',
       required: ['report'],
@@ -201,17 +402,42 @@ const TOOLS = [
         profile: { type: 'object', description: 'Optional researcher branding profile' },
         autoRedact: { type: 'boolean', default: false }
       }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['schemaVersion', 'algorithm', 'reportId', 'programId', 'reportSha256', 'bundleDigest'],
+      properties: {
+        schemaVersion: { type: 'string' },
+        algorithm: { type: 'string' },
+        reportId: { type: 'string' },
+        programId: { type: 'string' },
+        reportSha256: { type: 'string' },
+        bundleDigest: { type: 'string' },
+        pocs: { type: 'array', items: { type: 'object' } },
+        evidence: { type: 'array', items: { type: 'object' } },
+        attachments: { type: 'array', items: { type: 'object' } }
+      }
     }
   },
   {
     name: 'verify_evidence_manifest',
     description: 'Deterministically verify a finding JSON against a SHA-256 cryptographic evidence manifest (bounty-report-studio.manifest/v1).',
+    annotations: { ...READ_ONLY_ANNOTATIONS, title: 'Verify SHA-256 Evidence Manifest' },
     inputSchema: {
       type: 'object',
       required: ['report', 'manifest'],
       properties: {
         report: { type: 'object', description: 'Finding JSON object to verify' },
         manifest: { type: 'object', description: 'SHA-256 evidence manifest JSON object' }
+      }
+    },
+    outputSchema: {
+      type: 'object',
+      required: ['valid', 'mismatches', 'computedBundleDigest'],
+      properties: {
+        valid: { type: 'boolean' },
+        mismatches: { type: 'array', items: { type: 'string' } },
+        computedBundleDigest: { type: 'string' }
       }
     }
   }
@@ -257,7 +483,10 @@ function callTool(name, args = {}) {
       const data = PROGRAM_LIST.map(({ id, name: n, category, severityScale, payoutMultipliers, rejectionTraps }) => ({
         id, name: n, category, severityScale, payoutMultipliers, rejectionTraps
       }));
-      return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+      return {
+        content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+        structuredContent: { count: data.length, programs: data }
+      };
     }
     case 'get_report_template': {
       const presetId = args.preset === undefined ? 'web_api' : args.preset;
@@ -268,7 +497,10 @@ function callTool(name, args = {}) {
         return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
       }
       const tpl = createReportFromPreset(presetId, args.programId || null, DEFAULT_PROFILE);
-      return { content: [{ type: 'text', text: JSON.stringify(tpl, null, 2) }] };
+      return {
+        content: [{ type: 'text', text: JSON.stringify(tpl, null, 2) }],
+        structuredContent: tpl
+      };
     }
     case 'calculate_cvss31': {
       if (!args.vector && !args.metrics) {
@@ -276,7 +508,24 @@ function callTool(name, args = {}) {
       }
       try {
         const res = calculateCVSS31(args.vector || args.metrics);
-        return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+        return {
+          content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
+          structuredContent: res
+        };
+      } catch (e) {
+        return toolErr(e.message);
+      }
+    }
+    case 'calculate_cvss40': {
+      if (!args.vector && !args.metrics) {
+        return toolErr('Provide either "vector" (CVSS:4.0/...) or "metrics" ({AV,AC,AT,PR,UI,VC,VI,VA,SC,SI,SA,...}).');
+      }
+      try {
+        const res = calculateCVSS40(args.vector || args.metrics);
+        return {
+          content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
+          structuredContent: res
+        };
       } catch (e) {
         return toolErr(e.message);
       }
@@ -284,12 +533,20 @@ function callTool(name, args = {}) {
     case 'redact_secrets': {
       if (args.report !== undefined) {
         if (!isPlainObject(args.report)) return toolErr('Argument "report" must be a plain JSON object.');
-        return { content: [{ type: 'text', text: JSON.stringify(redactReport(args.report), null, 2) }] };
+        const res = redactReport(args.report);
+        return {
+          content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
+          structuredContent: res
+        };
       }
       if (typeof args.text !== 'string') {
         return toolErr('Provide either "text" (string) or "report" (object).');
       }
-      return { content: [{ type: 'text', text: JSON.stringify(redactSecrets(args.text), null, 2) }] };
+      const res = redactSecrets(args.text);
+      return {
+        content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
+        structuredContent: res
+      };
     }
     case 'lint_report': {
       if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
@@ -298,7 +555,11 @@ function callTool(name, args = {}) {
       }
       const schema = validateReport(args.report);
       const lint = lintReport(args.report, args.programId || null);
-      return { content: [{ type: 'text', text: JSON.stringify({ schema, ...lint }, null, 2) }] };
+      const out = { schema, ...lint };
+      return {
+        content: [{ type: 'text', text: JSON.stringify(out, null, 2) }],
+        structuredContent: out
+      };
     }
     case 'render_markdown': {
       if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
@@ -313,8 +574,12 @@ function callTool(name, args = {}) {
       if (args.autoRedact !== false) rep = redactReport(rep).report;
       const check = validateReport(rep);
       if (!check.valid) return toolErr('Validation errors: ' + check.errors.join('; '));
+      const effProg = args.programId || rep.programId;
       const md = renderMarkdown(rep, normalizeProfile(args.profile), args.programId || null);
-      return { content: [{ type: 'text', text: md }] };
+      return {
+        content: [{ type: 'text', text: md }],
+        structuredContent: { format: 'markdown', programId: effProg, markdown: md }
+      };
     }
     case 'render_html_dossier': {
       if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
@@ -333,11 +598,15 @@ function callTool(name, args = {}) {
       const check = validateReport(rep);
       if (!check.valid) return toolErr('Validation errors: ' + check.errors.join('; '));
       const effective = args.programId ? { ...rep, programId: args.programId } : rep;
+      const theme = args.theme === 'light' ? 'light' : 'dark';
       const html = renderStandaloneHtml(effective, normalizeProfile(args.profile), {
-        theme: args.theme === 'light' ? 'light' : 'dark',
+        theme,
         woff2Base64: loadWoff2()
       });
-      return { content: [{ type: 'text', text: html }] };
+      return {
+        content: [{ type: 'text', text: html }],
+        structuredContent: { format: 'html', theme, html }
+      };
     }
     case 'render_llm_prompt': {
       if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
@@ -364,11 +633,10 @@ function callTool(name, args = {}) {
       if (!check.valid) return toolErr('Validation errors: ' + check.errors.join('; '));
       const prof = normalizeProfile(args.profile);
       const progId = args.programId || null;
+      const prompt = renderLlmPrompt(args.report, prof, progId, { mode, redact: autoRedact, includeRawSlot });
       return {
-        content: [{
-          type: 'text',
-          text: renderLlmPrompt(args.report, prof, progId, { mode, redact: autoRedact, includeRawSlot })
-        }]
+        content: [{ type: 'text', text: prompt }],
+        structuredContent: { format: 'prompt', mode, prompt }
       };
     }
     case 'import_sarif': {
@@ -395,7 +663,38 @@ function callTool(name, args = {}) {
           redact: args.autoRedact !== false,
           maxResults: args.maxResults
         });
-        return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+        return {
+          content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
+          structuredContent: res
+        };
+      } catch (e) {
+        return toolErr(e.message);
+      }
+    }
+    case 'import_boresight_draft': {
+      if (args.draft === undefined || (typeof args.draft !== 'string' && !isPlainObject(args.draft))) {
+        return toolErr('Argument "draft" must be a Boresight draft JSON string or plain object.');
+      }
+      if (args.programId !== undefined && (typeof args.programId !== 'string' || !Object.hasOwn(PROGRAMS, args.programId))) {
+        return toolErr(`Unknown programId "${args.programId}". Valid programs: ${Object.keys(PROGRAMS).join(', ')}`);
+      }
+      if (args.profile !== undefined) {
+        const pCheck = validateProfile(args.profile);
+        if (!pCheck.valid) return toolErr('Profile errors: ' + pCheck.errors.join('; '));
+      }
+      if (args.autoRedact !== undefined && typeof args.autoRedact !== 'boolean') {
+        return toolErr('Argument "autoRedact" must be a boolean.');
+      }
+      try {
+        const res = importBoresightDraft(args.draft, {
+          programId: args.programId || undefined,
+          profile: normalizeProfile(args.profile),
+          redact: args.autoRedact !== false
+        });
+        return {
+          content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
+          structuredContent: res
+        };
       } catch (e) {
         return toolErr(e.message);
       }
@@ -427,7 +726,10 @@ function callTool(name, args = {}) {
         programId: args.programId || null,
         redact: autoRedact
       });
-      return { content: [{ type: 'text', text: sarifText }] };
+      return {
+        content: [{ type: 'text', text: sarifText }],
+        structuredContent: JSON.parse(sarifText)
+      };
     }
     case 'create_evidence_manifest': {
       if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
@@ -443,13 +745,19 @@ function callTool(name, args = {}) {
       const manifest = buildEvidenceManifest(args.report, normalizeProfile(args.profile), {
         redact: args.autoRedact === true
       });
-      return { content: [{ type: 'text', text: JSON.stringify(manifest, null, 2) }] };
+      return {
+        content: [{ type: 'text', text: JSON.stringify(manifest, null, 2) }],
+        structuredContent: manifest
+      };
     }
     case 'verify_evidence_manifest': {
       if (!isPlainObject(args.report)) return toolErr('Argument "report" (plain object) is required.');
       if (!isPlainObject(args.manifest)) return toolErr('Argument "manifest" (plain object) is required.');
       const res = verifyEvidenceManifest(args.manifest, args.report);
-      return { content: [{ type: 'text', text: JSON.stringify(res, null, 2) }] };
+      return {
+        content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
+        structuredContent: res
+      };
     }
     default:
       throw rpcErr(-32602, `Unknown tool: ${name}`);
@@ -509,7 +817,7 @@ function processSingleMessage(msg) {
   try {
     if (method === 'initialize') {
       const reqVer = typeof params?.protocolVersion === 'string' ? params.protocolVersion : '';
-      const negotiated = SUPPORTED_PROTOCOL_VERSIONS.has(reqVer) ? reqVer : '2025-06-18';
+      const negotiated = SUPPORTED_PROTOCOL_VERSIONS.has(reqVer) ? reqVer : DEFAULT_PROTOCOL_VERSION;
       return {
         jsonrpc: '2.0',
         id: respId,

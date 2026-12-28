@@ -1,6 +1,6 @@
 # Security Architecture & Secret-Redaction Rulebook
 
-Authoritative security model, offline Content Security Policy (CSP), XSS/breakout hardening, linear-time `O(n)` ReDoS guarantees, and complete credential-redaction specification for **Bounty Report Studio v1.3.0**.
+Authoritative security model, offline Content Security Policy (CSP), XSS/breakout hardening, linear-time `O(n)` ReDoS guarantees, and complete credential-redaction specification for **Bounty Report Studio v1.4.0**.
 
 For vulnerability disclosure instructions regarding Bounty Report Studio itself, see [`SECURITY.md`](../SECURITY.md).
 

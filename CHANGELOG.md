@@ -2,6 +2,23 @@
 
 All notable changes to **Bounty Report Studio** follow [Semantic Versioning](https://semver.org/).
 
+## [1.4.0] - 2026-12-28
+
+### Added - Real FIRST.org CVSS v4.0 MacroVector Engine, 4-Producer SARIF Parity, Boresight Draft Importer, Multi-Finding Studio Switcher & MCP `2025-11-25`
+- **Official FIRST.org CVSS v4.0 MacroVector Numeric Scorer (`core/cvss40.mjs`, exported as `bounty-report-studio/core/cvss40`):** Implemented the complete zero-dependency FIRST.org CVSS v4.0 270-MacroVector lookup table + `EQ1`-`EQ6` distance-interpolation engine (`CVSS40_BASE_DEF`, `CVSS40_MACROVECTOR_LOOKUP`, `inspectVector40`, `parseVector40`, `validateCvss40`, `computeMacroVector40`, `calculateCVSS40`, `cvss40SeverityTier`), supporting full `CVSS-B`, `CVSS-BT`, `CVSS-BE`, and `CVSS-BTE` scoring (including Safety `MSI:S`/`MSA:S`) and cross-verified 100% against official FIRST.org / Red Hat reference vectors. Re-exported backwards-compatible helpers from `core/cvss31.mjs`.
+- **Live CVSS v4.0 Scoring & Validation Across All Surfaces (`core/renderers.mjs`, `core/validate.mjs`, `core/linter.mjs`, `cli/bounty-studio.mjs`, `mcp/server.mjs`, `studio/build.mjs`):** Rendered live computed CVSS v4.0 numeric scores and severity tiers in Markdown metadata tables, HTML dossier `.d-cvss4-pill` badges, LLM prompts, CLI `cvss`, CLI `render --format json`, MCP `calculate_cvss40`, and Web Studio (with live MacroVector badge + inline `aria-invalid` error banner instead of silent input wipe, plus `CVSS:4.0/` support in Quick-Paste Vector Parser).
+- **Real 4-Producer OASIS SARIF 2.1.0 & Native Boresight Draft Importer (`core/sarif.mjs`):**
+  - **`SHEARWALL` SARIF:** Added support for `rule.properties.kevPriority`, `"cisa-kev"` tags, `rule.help.markdown` remediation snippets, `regulations` compliance mappings, `partialFingerprints["shearwallControlFingerprint/v1"]`, `locations[0].logicalLocations` fallback, `result.properties.severity`, and `kind: "review"` (`ManualVerify`, tagged `[MANUAL VERIFY]` without auto-escalating to Critical).
+  - **`IRONFORGE` SARIF:** Added `tool.driver.semanticVersion` fallback and CVE/CWE extraction from `rule.fullDescription.text`, `rule.shortDescription.text`, and `rule.help` (capturing CVEs such as `CVE-2021-42574` in `TR39_BIDI_OVERRIDE`).
+  - **`METAMORPH` SARIF:** Preserved exact CVSS v4.0 MacroVector score and vector, mapping `AT:P` to `AC:H` and calibrating v3.1 baseline to eliminate silent severity inflation on precondition-gated findings; added `cvssV4_0Score`, `cvssV4_0Severity`, `cvssV4_0MacroVector`, `ruleIndex`, `semanticVersion`, and `invocations` to exported SARIF.
+  - **`BORESIGHT` SARIF & Native Draft Importer (`importBoresightDraft`, `isBoresightDraft`, `BORESIGHT_DRAFT_SCHEMA`):** Surfaced `h1_precedents` and `empirical_median_bounty_usd` from Boresight SARIF and added native ingestion of `xonoxitron.bounty-report-studio.draft.v1` JSON (`boresight export bounty-report-studio`) across ESM, CLI (`import-boresight` / `import-draft`, plus auto-detection in `lint`, `render`, and `manifest`), MCP (`import_boresight_draft`), and Web Studio (`Load JSON`).
+- **Offline Web Studio Multi-Finding SARIF Switcher & 1-Click Manifest Verifier (`studio/build.mjs`, `dist/bounty-report-studio.html`):**
+  - Replaced single-finding SARIF load with a persistent **SARIF Findings Switcher** pill bar (`#sarifQueueBar`) displaying every imported finding (`#idx`, score/tier, `KEV`/`REVIEW` tags, `ruleId`, asset), preserving edits across switches, and supporting `Export All .SARIF` / `Export All .JSON`.
+  - Added 1-click **`Verify SHA-256`** button and accessible **SHA-256 Evidence Manifest Verifier** modal (`#manifestModal`) verifying `bounty-report-studio.manifest/v1` digests directly in the browser offline with zero console or CSP errors.
+- **CLI Redaction Safety & MCP `2025-11-25` Upgrade (`cli/bounty-studio.mjs`, `mcp/server.mjs`):**
+  - Added CLI `--no-redact` (with conflicting-flag guard), `--strict-redact`, loud `stderr` secret-leak warnings when rendering unredacted `md`/`html`/`pdf`/`json`, and `import-boresight` (`import-draft`).
+  - Upgraded MCP STDIO server to negotiate **`2025-11-25`** (alongside `2025-06-18`, `2025-03-26`, `2024-11-05`), expanded to **14 tools** (added `calculate_cvss40` and `import_boresight_draft`), and added `annotations` (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`), `outputSchema`, and `structuredContent` across every tool.
+
 ## [1.3.0] - 2026-12-28
 
 ### Added - OASIS SARIF 2.1.0 Bi-Directional Interop, SHA-256 Evidence Manifests & AI-Agent Indexing

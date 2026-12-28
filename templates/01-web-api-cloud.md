@@ -11,7 +11,7 @@
 | **Version / Build / Commit** | `Production (Observed API v2.4)` |
 | **Vulnerability Class / CWE** | CWE-639: Authorization Bypass Through User-Controlled Key (BOLA / IDOR) |
 | **CVSS v3.1** | **7.7 (HIGH)** - `CVSS:3.1/AV:N/AC:L/PR:L/UI:N/S:C/C:H/I:N/A:N` |
-| **CVSS v4.0 Reference** | `CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N` |
+| **CVSS v4.0 (CVSS-B)** | **8.3 (HIGH)** - `CVSS:4.0/AV:N/AC:L/AT:N/PR:L/UI:N/VC:H/VI:N/VA:N/SC:H/SI:N/SA:N` |
 | **HackerOne Severity Alignment** | **HIGH** (7.7) |
 | **Reproducibility** | 100% deterministic (5/5 verification runs) |
 | **Blast Radius** | Cross-Tenant Production Data |

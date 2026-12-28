@@ -11,7 +11,7 @@
 | **Version / Build / Commit** | `Release v3.8.2 (Linux x86_64 & Embedded Target Build)` |
 | **Vulnerability Class / CWE** | CWE-190 / CWE-787: Integer Overflow Leading to Heap Out-of-Bounds Write |
 | **CVSS v3.1** | **9.8 (CRITICAL)** - `CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H` |
-| **CVSS v4.0 Reference** | `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` |
+| **CVSS v4.0 (CVSS-B)** | **9.3 (CRITICAL)** - `CVSS:4.0/AV:N/AC:L/AT:N/PR:N/UI:N/VC:H/VI:H/VA:H/SC:N/SI:N/SA:N` |
 | **Attack Scenario / Boundary** | Verified software security boundary breach |
 | **Reproducibility** | 100% deterministic under ASan and Release builds |
 | **Blast Radius** | Privileged Parser Process / Sandbox Boundary |

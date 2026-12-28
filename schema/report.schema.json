@@ -115,6 +115,7 @@
         "toolVersion": { "type": "string" },
         "ruleId": { "type": "string" },
         "level": { "type": "string" },
+        "kind": { "type": "string" },
         "uri": { "type": "string" },
         "startLine": { "type": ["integer", "null"], "minimum": 1 },
         "fingerprint": { "type": "string" }
