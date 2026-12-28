@@ -1842,3 +1842,59 @@ test('Web Studio v1.4.0 E2E: Multi-Finding SARIF Switcher, 1-Click Manifest Veri
     fs.rmSync(userDataDir, { recursive: true, force: true });
   }
 });
+
+test('MCP server CLI flags: --help, -h, --version, -v exit 0 immediately without waiting on stdin', async () => {
+  const runMcpWithOpenStdin = (args) => new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [MCP, ...args], {
+      stdio: ['pipe', 'pipe', 'pipe']
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.setEncoding('utf8');
+    child.stderr.setEncoding('utf8');
+    child.stdout.on('data', chunk => { stdout += chunk; });
+    child.stderr.on('data', chunk => { stderr += chunk; });
+    const timer = setTimeout(() => {
+      child.kill('SIGKILL');
+      reject(new Error(`mcp/server.mjs ${args.join(' ')} hung waiting on stdin`));
+    }, 3000);
+    child.on('close', code => {
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr });
+    });
+    child.on('error', err => {
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+
+  for (const flag of ['--help', '-h']) {
+    const res = await runMcpWithOpenStdin([flag]);
+    assert.equal(res.code, 0, `${flag} must exit 0`);
+    assert.ok(res.stdout.includes('bounty-studio-mcp'), `${flag} output must name bounty-studio-mcp`);
+    assert.ok(res.stdout.includes(VERSION), `${flag} output must include version ${VERSION}`);
+    assert.ok(res.stdout.includes('--help') && res.stdout.includes('--version'), `${flag} output must list CLI flags`);
+    assert.ok(!res.stdout.includes('\u2014'), `${flag} output must not contain em-dash`);
+  }
+
+  for (const flag of ['--version', '-v']) {
+    const res = await runMcpWithOpenStdin([flag]);
+    assert.equal(res.code, 0, `${flag} must exit 0`);
+    assert.equal(res.stdout.trim(), VERSION, `${flag} must print exact version ${VERSION}`);
+  }
+
+  const bad = await runMcpWithOpenStdin(['--nonexistent-flag']);
+  assert.equal(bad.code, 2, 'Unknown flag must exit 2');
+  assert.ok(bad.stderr.includes('Unknown argument'), 'Unknown flag must report clear error on stderr');
+
+  // Verify --stdio still runs normal JSON-RPC STDIO protocol cleanly
+  const stdioRes = spawnSync(process.execPath, [MCP, '--stdio'], {
+    input: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) + '\n',
+    encoding: 'utf8',
+    timeout: 3000
+  });
+  assert.equal(stdioRes.status, 0);
+  const parsed = JSON.parse(stdioRes.stdout.trim());
+  assert.equal(parsed.id, 1);
+  assert.deepEqual(parsed.result, {});
+});

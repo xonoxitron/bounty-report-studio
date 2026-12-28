@@ -988,6 +988,45 @@ function drainBuffer(isEof = false) {
   }
 }
 
+function printHelp() {
+  process.stdout.write(`bounty-studio-mcp v${VERSION} - Native Zero-Dependency MCP STDIO Server for Bounty Report Studio
+
+Usage:
+  bounty-studio-mcp [options]
+  node mcp/server.mjs [options]
+
+Options:
+  -h, --help       Show this help message and exit 0
+  -v, --version    Print server version (${VERSION}) and exit 0
+  --stdio          Run JSON-RPC 2.0 STDIO server (default)
+
+Transport:
+  JSON-RPC 2.0 over STDIO (newline-delimited JSON or Content-Length framing)
+  Protocols: 2025-11-25, 2025-06-18, 2025-03-26, 2024-11-05
+  Surface:   ${TOOLS.length} read-only tools (annotations + outputSchema), ${RESOURCES.length} resources
+`);
+}
+
+function handleCliArgs(argv) {
+  for (const arg of argv) {
+    if (arg === '--help' || arg === '-h') {
+      printHelp();
+      process.exit(0);
+    }
+    if (arg === '--version' || arg === '-v') {
+      process.stdout.write(`${VERSION}\n`);
+      process.exit(0);
+    }
+    if (arg === '--stdio') {
+      continue;
+    }
+    process.stderr.write(`Unknown argument: ${arg}\nRun with --help for usage.\n`);
+    process.exit(2);
+  }
+}
+
+handleCliArgs(process.argv.slice(2));
+
 process.stdin.on('data', chunk => {
   if (buf.length + chunk.length > MAX_MESSAGE_BYTES + MAX_HEADER_BYTES) {
     buf = Buffer.alloc(0);
